@@ -8,7 +8,7 @@
  * GitHub: https://github.com/banisterious/obsidian-charted-roots
  *
  * BUILD INFORMATION:
- * - Generated: 2027-01-01 17:29:32 UTC
+ * - Generated: 2027-01-01 17:37:38 UTC
  * - Components: 52 files
  * - Build System: Node.js CSS Build Script v1.0.0
  *
@@ -18726,7 +18726,7 @@ settings:
    COMPONENT: HERITAGE-TREE.CSS
    ========================================================================== */
 
-/* Component Size: 970 lines, 19.89 KB */
+/* Component Size: 1189 lines, 25.43 KB */
 
 /* Heritage tree — inherits Obsidian theme tokens (e.g. "mono black / Monochrome Charcoal").
    Sex/branch colors are thin accents only; cards stay neutral for WCAG AA contrast. */
@@ -19696,6 +19696,225 @@ settings:
 .cr-heritage-tree .cr-heritage-search-years {
   margin-left: auto;
   color: var(--text-muted);
+}
+
+/* Heritage pedigree inspired by MyHeritage */
+.cr-heritage-tree .cr-ht-pedigree {
+  --cr-ped-paternal: color-mix(in srgb, var(--color-pink) 22%, var(--background-primary));
+  --cr-ped-maternal: color-mix(in srgb, var(--color-yellow) 22%, var(--background-primary));
+  --cr-ped-male: color-mix(in srgb, var(--color-blue) 75%, var(--background-primary));
+  --cr-ped-female: color-mix(in srgb, var(--color-pink) 80%, var(--background-primary));
+
+  position: relative;
+  flex: 0 0 auto;
+  box-sizing: border-box;
+}
+
+.cr-heritage-tree .cr-ht-pedigree-connectors {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  overflow: visible;
+}
+
+.cr-heritage-tree .cr-ht-pedigree-connectors .cr-ht-connector-path {
+  fill: none;
+  stroke: color-mix(in srgb, var(--text-muted) 75%, var(--background-primary));
+  stroke-width: 1.6;
+  stroke-linecap: square;
+  stroke-linejoin: miter;
+}
+
+.cr-heritage-tree .cr-ht-pedigree .cr-ht-card.cr-ht-pedigree-card {
+  position: absolute;
+  z-index: 1;
+  box-sizing: border-box;
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  min-width: 0;
+  max-width: none;
+  gap: 10px;
+  padding: 4px 16px 4px 10px;
+  border: 1.5px solid var(--background-modifier-border);
+  border-radius: 999px;
+  background: var(--ped-bg, var(--background-primary));
+  color: var(--text-normal);
+  box-shadow: none;
+}
+
+.cr-heritage-tree .cr-ht-pedigree .cr-ht-pedigree-card.lineage-paternal {
+  --ped-bg: var(--cr-ped-paternal);
+}
+
+.cr-heritage-tree .cr-ht-pedigree .cr-ht-pedigree-card.lineage-maternal {
+  --ped-bg: var(--cr-ped-maternal);
+}
+
+.cr-heritage-tree .cr-ht-pedigree .cr-ht-card.cr-ht-pedigree-card.is-male {
+  border-color: var(--cr-ped-male);
+}
+
+.cr-heritage-tree .cr-ht-pedigree .cr-ht-card.cr-ht-pedigree-card.is-female {
+  border-color: var(--cr-ped-female);
+}
+
+.cr-heritage-tree .cr-ht-pedigree .cr-ht-card.cr-ht-pedigree-card:hover,
+.cr-heritage-tree .cr-ht-pedigree .cr-ht-card.cr-ht-pedigree-card:focus-visible {
+  background: color-mix(in srgb, var(--text-normal) 7%, var(--ped-bg, var(--background-primary)));
+  outline: none;
+}
+
+.cr-heritage-tree .cr-ht-pedigree .cr-ht-card.cr-ht-pedigree-card:focus-visible,
+.cr-heritage-tree .cr-ht-pedigree .cr-ht-card.cr-ht-pedigree-card.is-search-highlight {
+  outline: 3px solid var(--interactive-accent);
+  outline-offset: 2px;
+}
+
+.cr-heritage-tree .cr-ht-pedigree .cr-ht-avatar {
+  width: 62px;
+  height: 62px;
+  flex: 0 0 62px;
+  margin: 0;
+}
+
+.cr-heritage-tree .cr-ht-pedigree .cr-ht-avatar img,
+.cr-heritage-tree .cr-ht-pedigree .cr-ht-avatar-initials,
+.cr-heritage-tree .cr-ht-pedigree .cr-ht-avatar-placeholder {
+  box-sizing: border-box;
+  border-radius: 50%;
+}
+
+.cr-heritage-tree .cr-ht-pedigree .cr-ht-card-text {
+  flex: 1 1 0;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.cr-heritage-tree .cr-ht-pedigree-name {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  color: var(--text-normal);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 16px;
+}
+
+.cr-heritage-tree .cr-ht-pedigree-date {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--text-muted);
+  font-size: 12px;
+  line-height: 16px;
+}
+
+.cr-heritage-tree .cr-ht-pedigree .cr-ht-card.pedigree-root {
+  padding: 8px 20px 8px 10px;
+  gap: 14px;
+}
+
+.cr-heritage-tree .cr-ht-pedigree .pedigree-root .cr-ht-avatar {
+  width: 88px;
+  height: 88px;
+  flex-basis: 88px;
+}
+
+.cr-heritage-tree .cr-ht-pedigree .pedigree-root .cr-ht-avatar-initials {
+  font-size: 24px;
+}
+
+.cr-heritage-tree .cr-ht-pedigree .pedigree-root .cr-ht-pedigree-name {
+  font-size: 17px;
+  line-height: 21px;
+  font-weight: 700;
+}
+
+.cr-heritage-tree .cr-ht-pedigree .pedigree-root .cr-ht-pedigree-date {
+  margin-top: 4px;
+  font-size: 13px;
+}
+
+.cr-heritage-tree .cr-ht-pedigree .cr-ht-card[data-generation="2"] .cr-ht-avatar {
+  width: 54px;
+  height: 54px;
+  flex-basis: 54px;
+}
+
+.cr-heritage-tree .cr-ht-pedigree .cr-ht-card.pedigree-compact {
+  padding: 3px 12px 3px 7px;
+  gap: 7px;
+}
+
+.cr-heritage-tree .cr-ht-pedigree .pedigree-compact .cr-ht-avatar {
+  width: 34px;
+  height: 34px;
+  flex-basis: 34px;
+}
+
+.cr-heritage-tree .cr-ht-pedigree .pedigree-compact .cr-ht-avatar-initials {
+  font-size: 11px;
+}
+
+.cr-heritage-tree .cr-ht-pedigree .pedigree-compact .cr-ht-pedigree-name,
+.cr-heritage-tree .cr-ht-pedigree .pedigree-pill .cr-ht-pedigree-name {
+  display: block;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  overflow-wrap: normal;
+  font-size: 12px;
+  line-height: 16px;
+}
+
+.cr-heritage-tree .cr-ht-pedigree .pedigree-compact .cr-ht-pedigree-date {
+  font-size: 11px;
+  line-height: 14px;
+}
+
+.cr-heritage-tree .cr-ht-pedigree .cr-ht-card.pedigree-pill {
+  padding: 2px 12px;
+  gap: 0;
+}
+
+.cr-heritage-tree .cr-ht-pedigree .pedigree-pill .cr-ht-pedigree-name {
+  font-size: 11px;
+  font-weight: 500;
+}
+
+.cr-heritage-tree .cr-ht-pedigree .cr-ht-pedigree-next {
+  position: absolute;
+  z-index: 2;
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--background-modifier-border);
+  border-radius: 50%;
+  background: var(--background-secondary);
+  color: var(--text-normal);
+  box-shadow: none;
+  cursor: pointer;
+}
+
+.cr-heritage-tree .cr-ht-pedigree .cr-ht-pedigree-next svg {
+  width: 16px;
+  height: 16px;
+}
+
+.cr-heritage-tree .cr-ht-pedigree .cr-ht-pedigree-next:hover,
+.cr-heritage-tree .cr-ht-pedigree .cr-ht-pedigree-next:focus-visible {
+  background: var(--interactive-accent);
+  color: var(--text-on-accent);
+  border-color: var(--interactive-accent);
 }
 
 
@@ -42745,11 +42964,11 @@ body.cr-media-linker-active .suggestion-container {
    ========================================================================== */
 
 /*
- * Build completed: 2027-01-01 17:29:32 UTC
+ * Build completed: 2027-01-01 17:37:38 UTC
  * Components processed: 52
- * Total lines: 42258
- * Total size: 866.95 KB
- * Build duration: 0.02 seconds
+ * Total lines: 42477
+ * Total size: 872.49 KB
+ * Build duration: 0.01 seconds
  *
  * Component breakdown:
  * - variables.css: 80 lines, 2.48 KB
@@ -42772,7 +42991,7 @@ body.cr-media-linker-active .suggestion-container {
  * - folder-scan.css: 155 lines, 2.6 KB
  * - relationship-calculator.css: 302 lines, 5.27 KB
  * - family-chart-view.css: 1551 lines, 40.94 KB
- * - heritage-tree.css: 970 lines, 19.89 KB
+ * - heritage-tree.css: 1189 lines, 25.43 KB
  * - person-profile.css: 416 lines, 6.9 KB
  * - family-chart-export.css: 699 lines, 14.78 KB
  * - report-wizard.css: 908 lines, 19.89 KB

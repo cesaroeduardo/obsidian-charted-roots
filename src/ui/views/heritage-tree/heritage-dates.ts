@@ -182,3 +182,25 @@ export function formatFanLifeLabel(card: HeritagePersonCard, today: Date = new D
 	if (birth) return String(birth.year) + ' †';
 	return '† ' + String(death!.year);
 }
+
+/** Progressive date details for each generation of the horizontal pedigree. */
+export function formatPedigreeDates(card: HeritagePersonCard, generation: number): string[] {
+	if (generation >= 4) return [];
+	const birth = parseLifeDate(card.birthDate || card.birthYear);
+	const death = parseLifeDate(card.deathDate || card.deathYear);
+
+	if (generation === 0) {
+		return birth ? ['Nasceu: ' + birth.text] : [];
+	}
+	if (generation <= 2) {
+		const lines: string[] = [];
+		if (birth) lines.push(birth.text);
+		if (death) lines.push('† ' + death.text);
+		else if (!card.isLiving) lines.push('†');
+		return lines;
+	}
+	if (birth && death) return [String(birth.year) + ' - ' + String(death.year)];
+	if (birth) return [card.isLiving ? String(birth.year) : String(birth.year) + ' †'];
+	if (death) return ['† ' + String(death.year)];
+	return card.isLiving ? [] : ['†'];
+}

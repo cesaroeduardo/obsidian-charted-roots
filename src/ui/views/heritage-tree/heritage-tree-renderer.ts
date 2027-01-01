@@ -6,7 +6,8 @@
 import { getIcon, Platform, setIcon, setTooltip } from 'obsidian';
 import type { HeritagePersonCard, HeritagePlaceholder, HeritageTreeModel, HeritageTreeViewMode } from './types';
 import { formatLifeLabel } from './heritage-tree-model';
-import { formatFanLifeLabel } from './heritage-dates';
+import { formatFanLifeLabel, formatPedigreeDates } from './heritage-dates';
+import { layoutPedigree } from './heritage-pedigree';
 import { avatarInitials } from './heritage-avatar';
 import {
 	searchHeritagePeople,
@@ -972,27 +973,95 @@ export class HeritageTreeRenderer {
 		}
 	}
 
-	/** Pedigree: root left, ancestors branching right. */
+	/** Pedigree: root on the left, ancestors branching to the right. */
 	private renderPedigree(model: HeritageTreeModel, stage: HTMLElement): void {
+		const layout = layoutPedigree(model);
 		const wrap = stage.createDiv({ cls: 'cr-ht-pedigree' });
-		const bySosa = new Map(model.people.map(p => [p.sosa, p]));
-		const maxGen = model.generations;
+		wrap.style.width = String(layout.width) + 'px';
+		wrap.style.height = String(layout.height) + 'px';
 
-		const columns = wrap.createDiv({ cls: 'cr-ht-pedigree-columns' });
-		for (let gen = 0; gen <= maxGen; gen++) {
-			const col = columns.createDiv({ cls: 'cr-ht-pedigree-col', attr: { 'data-generation': String(gen) } });
-			const start = 2 ** gen;
-			const end = 2 ** (gen + 1) - 1;
-			for (let sosa = start; sosa <= end; sosa++) {
-				const slot = col.createDiv({ cls: 'cr-ht-pedigree-slot' });
-				const person = bySosa.get(sosa);
-				if (person) {
-					this.createPersonCard(slot, person, { showDates: true });
-				} else {
-					const ph = model.placeholders.find(p => p.sosa === sosa);
-					if (ph) this.createPlaceholder(slot, ph);
-					else slot.createDiv({ cls: 'cr-ht-pedigree-empty' });
+		const doc = wrap.ownerDocument;
+		const NS = 'http://www.w3.org/2000/svg';
+		const svg = doc.createElementNS(NS, 'svg');
+		svg.setAttribute('class', 'cr-ht-connector-svg cr-ht-pedigree-connectors');
+		svg.setAttribute('width', String(layout.width));
+		svg.setAttribute('height', String(layout.height));
+		svg.setAttribute('viewBox', '0 0 ' + String(layout.width) + ' ' + String(layout.height));
+		svg.setAttribute('aria-hidden', 'true');
+		for (const connector of layout.connectors) {
+			const path = doc.createElementNS(NS, 'path');
+			path.setAttribute('class', 'cr-ht-connector-path');
+			path.setAttribute('d', connector.d);
+			path.setAttribute('data-sosa', String(connector.sosa));
+			svg.appendChild(path);
+		}
+		wrap.appendChild(svg);
+
+		for (const node of layout.nodes) {
+			const person = node.person;
+			const gen = node.generation;
+			const size = gen === 0 ? 'root' : gen <= 2 ? 'medium' : gen === 3 ? 'compact' : 'pill';
+			const sex = person.sex === 'M' || person.sex === 'F'
+				? person.sex
+				: (!person.sex || person.sex === 'U') && gen > 0
+					? (node.sosa % 2 === 0 ? 'M' : 'F')
+					: person.sex;
+			const card = this.createPersonCard(wrap, person, { showDates: false });
+			card.classList.remove('is-male', 'is-female');
+			card.classList.add('cr-ht-pedigree-card', 'pedigree-' + size, 'lineage-' + node.lineage);
+			if (sex === 'M') card.classList.add('is-male');
+			if (sex === 'F') card.classList.add('is-female');
+			card.dataset.sosa = String(node.sosa);
+			card.dataset.generation = String(gen);
+			card.style.left = String(node.x) + 'px';
+			card.style.top = String(node.y) + 'px';
+			card.style.width = String(node.width) + 'px';
+			card.style.height = String(node.height) + 'px';
+
+			const avatar = card.querySelector<HTMLElement>('.cr-ht-avatar');
+			if (size === 'pill') {
+				avatar?.remove();
+			} else {
+				avatar?.querySelector('.cr-ht-living-dot')?.remove();
+				const img = avatar?.querySelector('img');
+				if (avatar && img) {
+					img.addEventListener('error', () => {
+						img.remove();
+						avatar.createDiv({ cls: 'cr-ht-avatar-initials', text: avatarInitials(person.name) });
+					});
 				}
+			}
+			const text = card.querySelector<HTMLElement>('.cr-ht-card-text');
+			if (text) {
+				text.empty();
+				text.createDiv({ cls: 'cr-ht-pedigree-name', text: person.name });
+				for (const line of formatPedigreeDates(person, gen)) {
+					text.createDiv({ cls: 'cr-ht-pedigree-date', text: line });
+				}
+			}
+
+			if (layout.lastGeneration > 0 && gen === layout.lastGeneration) {
+				const label = 'Centralizar Linhagem em ' + person.name;
+				const button = wrap.createEl('button', {
+					cls: 'cr-ht-pedigree-next',
+					attr: {
+						type: 'button',
+						'aria-label': label,
+						'data-reroot': person.crId,
+					},
+				});
+				button.style.left = String(node.x + node.width + 8) + 'px';
+				button.style.top = String(node.y + node.height / 2 - 13) + 'px';
+				if (getIcon('chevron-right')) setIcon(button, 'chevron-right');
+				else button.textContent = '>';
+				button.querySelector('svg')?.setAttribute('aria-hidden', 'true');
+				setTooltip(button, label);
+				button.addEventListener('click', (e) => {
+					e.preventDefault();
+					e.stopPropagation();
+					if (this.search) this.search.select(person.crId);
+					else this.callbacks.onFocusPerson?.(person.crId);
+				});
 			}
 		}
 	}
@@ -1016,7 +1085,11 @@ export class HeritageTreeRenderer {
 		svg.setAttribute('height', String(cy + 84));
 		wrap.appendChild(svg);
 
-		const bySosa = new Map(model.people.map(p => [p.sosa, p]));
+		const bySosa = new Map<number, HeritagePersonCard>();
+		// Ancestors come first; enriched spouses reuse their partner's Sosa number.
+		for (const person of model.people) {
+			if (!bySosa.has(person.sosa)) bySosa.set(person.sosa, person);
+		}
 		const maxGen = model.generations;
 
 		const root = bySosa.get(1);
