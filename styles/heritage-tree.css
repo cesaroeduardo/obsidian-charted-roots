@@ -21,6 +21,15 @@
   --cr-ht-branch-maternal: color-mix(in srgb, var(--text-faint) 22%, transparent);
   --cr-ht-branch-maternal-gf: color-mix(in srgb, var(--text-faint) 26%, transparent);
   --cr-ht-branch-maternal-gm: color-mix(in srgb, var(--text-faint) 18%, transparent);
+
+  /* Spacing (comfortable defaults; the renderer overrides these per preset). */
+  --cr-ht-card-width: 208px;
+  --cr-ht-avatar-size: 52px;
+  --cr-ht-couple-gap: 36px;
+  --cr-ht-unit-gap: 64px;
+  --cr-ht-generation-gap: 120px;
+  --cr-ht-pedigree-col-gap: 84px;
+  --cr-ht-pedigree-row-gap: 40px;
   position: relative;
   display: flex;
   flex-direction: column;
@@ -164,10 +173,12 @@
 .cr-ht-card {
   display: flex;
   align-items: center;
-  gap: 10px;
-  min-width: 156px;
-  max-width: 240px;
-  padding: 8px 12px 8px 8px;
+  gap: 12px;
+  box-sizing: border-box;
+  width: var(--cr-ht-card-width);
+  min-width: var(--cr-ht-card-width);
+  max-width: var(--cr-ht-card-width);
+  padding: 12px 16px 12px 12px;
   background: var(--cr-ht-card-bg);
   border: 1px solid var(--cr-ht-border);
   border-radius: 10px;
@@ -215,19 +226,31 @@
 
 .cr-ht-avatar {
   position: relative;
-  width: 40px;
-  height: 40px;
-  flex: 0 0 40px;
+  width: var(--cr-ht-avatar-size);
+  height: var(--cr-ht-avatar-size);
+  flex: 0 0 var(--cr-ht-avatar-size);
+  margin: 2px;
 }
 
 .cr-ht-avatar img,
-.cr-ht-avatar-placeholder {
-  width: 40px;
-  height: 40px;
+.cr-ht-avatar-placeholder,
+.cr-ht-avatar-initials {
+  width: 100%;
+  height: 100%;
   border-radius: 50%;
   object-fit: cover;
+  object-position: center top;
   background: var(--cr-ht-surface);
   border: 1px solid var(--cr-ht-border);
+}
+
+.cr-ht-avatar-initials {
+  display: grid;
+  place-items: center;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--cr-ht-ink);
+  letter-spacing: 0.02em;
 }
 
 .cr-ht-avatar-placeholder {
@@ -253,14 +276,28 @@
   flex: 1;
 }
 
+/* Full name: given name on the first line, surnames below. */
 .cr-ht-card-name {
   font-size: 13px;
-  font-weight: 700;
-  line-height: 1.25;
+  line-height: 1.3;
   color: var(--cr-ht-ink);
+  min-width: 0;
+}
+
+.cr-ht-card-given,
+.cr-ht-card-surname {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.cr-ht-card-given {
+  font-weight: 700;
+}
+
+.cr-ht-card-surname {
+  font-weight: 500;
+  color: var(--cr-ht-ink);
 }
 
 .cr-ht-card-dates {
@@ -292,7 +329,7 @@
   flex-direction: column;
   align-items: center;
   min-width: max-content;
-  padding: 20px 40px 48px;
+  padding: 32px 56px 64px;
 }
 
 .cr-ht-connectors {
@@ -321,30 +358,41 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 56px;
+  gap: var(--cr-ht-generation-gap);
 }
 
 .cr-ht-family-row {
   display: flex;
   align-items: flex-start;
   justify-content: center;
-  gap: 28px;
+  gap: var(--cr-ht-unit-gap);
   position: relative;
 }
 
 .cr-ht-couple {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 0;
   position: relative;
 }
 
+/* Positioned layout: units are placed so parents are centered over their children. */
+.cr-ht-family.is-positioned .cr-ht-family-row {
+  display: block;
+}
+
+.cr-ht-family.is-positioned .cr-ht-couple {
+  position: absolute;
+  top: 0;
+  left: 0;
+}
+
 .cr-ht-couple-link {
-  width: 20px;
+  width: var(--cr-ht-couple-gap);
   height: 2px;
   background: var(--cr-ht-line);
   position: relative;
-  flex: 0 0 20px;
+  flex: 0 0 var(--cr-ht-couple-gap);
 }
 
 .cr-ht-couple-link::after {
@@ -362,25 +410,25 @@
 
 .cr-ht-inline-placeholders {
   display: flex;
-  gap: 8px;
-  margin-left: 8px;
+  gap: 12px;
+  margin-left: 16px;
 }
 
 /* Pedigree layout */
 .cr-ht-pedigree-columns {
   display: flex;
   align-items: stretch;
-  gap: 36px;
+  gap: var(--cr-ht-pedigree-col-gap);
   min-width: max-content;
-  padding: 20px 40px;
+  padding: 32px 56px;
 }
 
 .cr-ht-pedigree-col {
   display: flex;
   flex-direction: column;
   justify-content: space-around;
-  gap: 18px;
-  min-width: 188px;
+  gap: var(--cr-ht-pedigree-row-gap);
+  min-width: var(--cr-ht-card-width);
 }
 
 .cr-ht-pedigree-slot {
@@ -398,7 +446,7 @@
 .cr-ht-fan {
   display: flex;
   justify-content: center;
-  padding: 12px 24px 36px;
+  padding: 24px 40px 48px;
 }
 
 .cr-ht-fan-svg {
@@ -441,6 +489,12 @@
   stroke-width: 2;
 }
 
+.cr-ht-fan-root-initials {
+  font-size: 14px;
+  font-weight: 700;
+  fill: var(--cr-ht-ink);
+}
+
 .cr-ht-fan-root-name {
   font-size: 13px;
   font-weight: 700;
@@ -453,8 +507,16 @@
   font-weight: 500;
 }
 
+.cr-ht-fan-label-given {
+  font-weight: 700;
+}
+
+.cr-ht-fan-root-surname {
+  font-weight: 500;
+}
+
 .cr-ht-fan-label {
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
   fill: var(--cr-ht-ink);
   pointer-events: none;
@@ -490,10 +552,6 @@
 @media (max-width: 720px) {
   .cr-heritage-chrome {
     padding: 8px 10px;
-  }
-
-  .cr-ht-card {
-    min-width: 128px;
   }
 
   .cr-heritage-fab {
