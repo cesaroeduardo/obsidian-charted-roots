@@ -1,215 +1,260 @@
-<p align="center">
-  <img src="docs/assets/branding/charted-roots-oxblood-on-cream.svg" width="280" alt="Charted Roots">
-</p>
+# Charted Roots: enhanced fork for Obsidian
 
-# Charted Roots: Genealogical Family Tree Plugin for Obsidian
+> This is an unofficial, modified fork of [Charted Roots](https://github.com/banisterious/obsidian-charted-roots), originally created by **banisterious** and its contributors. The new tree, profile and calendar interface in this fork is primarily in Brazilian Portuguese. This fork is not endorsed by the original project.
 
-[![Version](https://img.shields.io/badge/version-0.22.76-blue.svg)](https://github.com/banisterious/obsidian-charted-roots/releases) [![Status](https://img.shields.io/badge/status-stable-green.svg)](docs/roadmap.md) [![Website](https://img.shields.io/badge/website-chartedroots.com-purple.svg)](https://chartedroots.com)
+The fork adds a family tree inspired by MyHeritage, a sidebar profile for each person, and a dedicated birthday calendar. It keeps the original plugin's GEDCOM and Gramps import and export, maps, reports, evidence tracking and worldbuilding tools.
 
-**Charted Roots** brings professional genealogical tools to Obsidian. Import, organize, visualize, and share family histories and fictional worlds without leaving your vault. From GEDCOM imports to PDF reports, interactive charts to map views, manage your research with the power of linked Markdown notes. Built for genealogists, historians, writers, and worldbuilders.
+![Linhagem pedigree view](docs/images/fork-pedigree.png)
 
-## Demo
+*All screenshots in the sections about this fork use a fictional demo family.*
 
-| Quick tour (~2 min) | Full feature tour (~15 min) |
-|:-------------------:|:---------------------------:|
-| [![Quick tour](https://img.youtube.com/vi/elQfn1fk1VQ/maxresdefault.jpg)](https://youtu.be/elQfn1fk1VQ) | [![Full feature tour](https://img.youtube.com/vi/GnOHrG_nVvY/maxresdefault.jpg)](https://www.youtube.com/watch?v=GnOHrG_nVvY) |
-| Import GEDCOM → family tree → interactive chart → map view | Dynamic notes, highlight groups, custom-relationship overlay, maps, reports, worldbuilding |
+## Credits and license
 
----
+Charted Roots is distributed under the MIT License. See [LICENSE.md](LICENSE.md) for the full license text.
 
-## Screenshots
+```text
+MIT License
 
-| Interactive Family Chart | Canvas Trees |
-|:------------------------:|:------------:|
-| ![Family Chart](docs/images/cr-family-chart-live.png) | ![Canvas Tree](docs/images/cr-canvas-tree-multi-generational.png) |
+Copyright (c) 2025 banisterious
 
-| Geographic Map View | Worldbuilding & Universes |
-|:-------------------:|:-------------------------:|
-| ![Map View](docs/images/cr-map-migration-paths.png) | ![Universe Overview](docs/images/cr-universe-overview.png) |
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
 
-| Evidence & Sources | Control Center |
-|:------------------:|:--------------:|
-| ![Attribution](docs/images/cr-entity-attribution.png) | ![Control Center](docs/images/cr-control-center-collections.png) |
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
 
----
-
-## Features
-
-### Visualize
-
-- [**Interactive family chart**](https://github.com/banisterious/obsidian-charted-roots/wiki/Family-Chart-View) with pan/zoom, direct relationship editing, bidirectional sync, multiple color schemes, and export to PNG, SVG, PDF, or ODT
-- [**Canvas trees**](https://github.com/banisterious/obsidian-charted-roots/wiki/Visual-Trees) with 4 layout algorithms (Standard, Compact, Timeline, Hourglass), multi-family detection, and PNG/SVG/PDF export
-- [**Visual tree charts**](https://github.com/banisterious/obsidian-charted-roots/wiki/Statistics-And-Reports) — printable pedigree, descendant, hourglass, and fan charts as PDF, Canvas, Excalidraw, or ODT
-- [**Entity profile view**](https://github.com/banisterious/obsidian-charted-roots/wiki/Entity-Profile-View) — auto-syncing sidebar with collapsible sections for all five entity types (person, place, event, source, organization)
-
-### Import & Export
-
-- [**GEDCOM 5.5.1**](https://github.com/banisterious/obsidian-charted-roots/wiki/Import-Export) with comprehensive field coverage and near-lossless roundtrips (name components, person attributes, family events, date ranges, burial data, cause of death, age at event)
-- **GEDCOM X**, **Gramps XML** (with `.gpkg` media extraction), **CSV/TSV**, and **Excalidraw** export
-- Selective branch export, privacy-aware anonymization, staging workflow for review before commit
-
-### Research & Reports
-
-- [**17 report types**](https://github.com/banisterious/obsidian-charted-roots/wiki/Statistics-And-Reports) — family group sheets, Ahnentafel, kinship, brick wall, gaps, timeline, and more — export as PDF, ODT, or markdown
-- [**Book builder**](https://github.com/banisterious/obsidian-charted-roots/wiki/Book-Builder) — compile reports, trees, and vault notes into a single PDF or ODT with cover page, TOC, bibliography, and name index
-- [**Statistics dashboard**](https://github.com/banisterious/obsidian-charted-roots/wiki/Statistics-And-Reports) with record superlatives, longevity analysis, family size patterns, migration flows, and data quality alerts
-- [**Calendar view**](https://github.com/banisterious/obsidian-charted-roots/wiki/Calendar-View) — monthly grid of birthdays, death anniversaries, and marriage dates with filtering, text labels, and date navigation
-- [**Evidence tracking**](https://github.com/banisterious/obsidian-charted-roots/wiki/Evidence-And-Sources) with GPS methodology — source quality classification, fact-level citations, proof summaries, conflict detection, citation generation, and [source hierarchies](https://github.com/banisterious/obsidian-charted-roots/wiki/Evidence-And-Sources#source-hierarchies) for multi-document record groups
-
-### Geographic
-
-- [**Interactive map view**](https://github.com/banisterious/obsidian-charted-roots/wiki/Geographic-Features) with marker clustering, migration paths, heat maps, time slider animation, [journey mode](https://github.com/banisterious/obsidian-charted-roots/wiki/Geographic-Features#journey-mode), and geocoding lookup
-- [**Custom image maps**](https://github.com/banisterious/obsidian-charted-roots/wiki/Custom-Maps) for fictional worlds with pixel or geographic coordinate systems
-- Place hierarchies (city -> state -> country) with six categories (real, historical, disputed, legendary, mythological, fictional)
-
-### Data Management
-
-- Bidirectional relationship sync with dual storage (wikilinks + `cr_id` references)
-- Smart duplicate detection, merge wizard, and post-import cleanup wizard
-- [Dynamic note content](https://github.com/banisterious/obsidian-charted-roots/wiki/Dynamic-Note-Content) — live-rendered timelines with historical context overlays and age annotations, relationship blocks, media galleries, research timelines, negative findings, and source lists
-- [Schema validation](https://github.com/banisterious/obsidian-charted-roots/wiki/Schema-Validation), [data quality tools](https://github.com/banisterious/obsidian-charted-roots/wiki/Data-Quality), and family creation wizard
-
-### For Worldbuilders
-
-- [**Fictional date systems**](https://github.com/banisterious/obsidian-charted-roots/wiki/Fictional-Date-Systems) — custom calendars and eras (Middle-earth, Westeros, Star Wars, or your own)
-- [**Universe notes**](https://github.com/banisterious/obsidian-charted-roots/wiki/Universe-Notes) — first-class entities for organizing fictional worlds with linked calendars, maps, and validation schemas
-- [**Organization notes**](https://github.com/banisterious/obsidian-charted-roots/wiki/Organization-Notes) — noble houses, guilds, military units, corporations, religious orders
-- Custom image maps, place categories for legendary/mythological/fictional locations
-
-### Integration
-
-- [**Obsidian Bases**](https://github.com/banisterious/obsidian-charted-roots/wiki/Bases-Integration) templates for all entity types
-- [**Property aliases**](https://github.com/banisterious/obsidian-charted-roots/wiki/Settings-And-Configuration#property-aliases) and [**value aliases**](https://github.com/banisterious/obsidian-charted-roots/wiki/Settings-And-Configuration#value-aliases) — use your own frontmatter names without renaming
-- [Calendarium](https://github.com/javalent/calendarium) integration, [Style Settings](https://github.com/mgmeyers/obsidian-style-settings) support, [context menu actions](https://github.com/banisterious/obsidian-charted-roots/wiki/Context-Menus)
-- YAML-first data model — compatible with Dataview, Bases, and other Obsidian tools
-
----
-
-## Quick Start
-
-### 1. Enter your data
-
-**Import existing data:** Control Center -> Import/Export tab
-- Supports GEDCOM 5.5.1, GEDCOM X, Gramps XML, and CSV
-
-**Or create notes manually:**
-
-```yaml
----
-cr_id: abc-123-def-456
-name: John Robert Smith
-father: "[[John Smith Sr]]"
-mother: "[[Jane Doe]]"
-spouse: "[[Mary Jones]]"
-born: 1888-05-15
-died: 1952-08-20
----
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
 ```
-
-**Or use Obsidian Bases:** Control Center -> Guide -> "Create all bases"
-
-### 2. Visualize your tree
-
-**Interactive Family Chart:** Right-click a person note -> "Open family chart"
-- Pan, zoom, and click to explore
-- Edit relationships directly in the chart
-
-**Or generate a canvas:** Control Center -> Canvas Trees tab
-- Creates a static, shareable family tree document
-- Right-click canvas -> "Regenerate canvas" to update
-
-### 3. Explore further
-
-- **Map view:** Visualize birth/death locations geographically
-- **Statistics:** Open the Statistics Dashboard for vault health, metrics, and data quality
-- **Reports:** Generate 17 report types — export as PDF, ODT, or Markdown
-- **Book builder:** Compile multiple reports and trees into a single document
-
-See the [Wiki](https://github.com/banisterious/obsidian-charted-roots/wiki) for complete documentation.
-
----
 
 ## Installation
 
-### From Community Plugins (Recommended)
+### BRAT
 
-Click [**Install in Obsidian**](https://community.obsidian.md/plugins/charted-roots) on the plugin's Community page, or search for "Charted Roots" in Obsidian Settings → Community plugins.
+1. Install [BRAT](https://github.com/TfTHacker/obsidian42-brat) from Obsidian's Community plugins.
+2. Open the command palette and run **BRAT: Add a beta plugin for testing**.
+3. Enter `cesaroeduardo/obsidian-charted-roots`.
+4. Enable **Charted Roots** in Settings → Community plugins.
 
-### Using BRAT (Beta access)
+This fork uses the same plugin ID, `charted-roots`, as the original plugin. Installing it into the same vault replaces the original plugin's files. Back up your vault and plugin settings first if you are switching. The Obsidian Community plugins directory provides the original plugin.
 
-For early access to releases before they reach the Community Plugins directory:
+### Manual installation
 
-1. Install [BRAT](https://github.com/TfTHacker/obsidian42-brat) from Community Plugins
-2. Run command: `BRAT: Add a beta plugin for testing`
-3. Enter: `https://github.com/banisterious/obsidian-charted-roots`
-4. Enable Charted Roots in Settings → Community Plugins
+1. Download `main.js`, `styles.css` and `manifest.json` from the [fork's releases](https://github.com/cesaroeduardo/obsidian-charted-roots/releases).
+2. Copy them to `<vault>/.obsidian/plugins/charted-roots/`.
+3. Reload Obsidian and enable the plugin.
 
-### Manual Installation
-
-1. Download from [Releases](https://github.com/banisterious/obsidian-charted-roots/releases)
-2. Extract to `<vault>/.obsidian/plugins/charted-roots/`
-3. Reload Obsidian and enable the plugin
-
-### From Source
+### From source
 
 ```bash
-git clone https://github.com/banisterious/obsidian-charted-roots
+git clone https://github.com/cesaroeduardo/obsidian-charted-roots
 cd obsidian-charted-roots
-npm install && npm run build
+npm install
+npm run build
 ```
 
-Copy `main.js`, `styles.css`, and `manifest.json` to your vault's plugins folder.
+Copy the same three files into your vault's plugin folder.
 
+## Getting started
+
+Create a Markdown note for each person and link relatives with wikilinks. Set the default starting person's `cr_id` in the plugin settings under **Árvore genealógica → Pessoa raiz padrão (cr_id)**. There you can also choose the initial view and the number of generations.
+
+Run **Open heritage tree** from the command palette, or embed a tree in a note:
+
+````markdown
+```charted-roots-tree
+root: lucas
+view: pedigree
+generations: 3
+```
+````
+
+## What this fork adds
+
+### Family trees
+
+- **Árvore**: a top-down tree showing partners, children and surrounding generations. Multiple unions are drawn separately. Connections to former partners (divorced, separated or annulled) are dashed.
+- **Linhagem**: a horizontal, MyHeritage-style pedigree. Neutral cards show each ancestor's relationship to the starting person, such as Pai, Mãe or Avó paterna. Cards in the same generation have the same height. Use the arrow beside a card to make that person the new root.
+- **Descendentes**: the starting person, their partners and descendants. Each card also has an arrow for changing the root.
+- **Leque**: a fan chart of ancestors.
+- People without a photo, or whose photo cannot be loaded, are shown with a silhouette chosen from the `sex` field.
+
+![Family tree with multiple unions](docs/images/fork-family.png)
+
+| Descendentes | Leque |
+|---|---|
+| ![Descendants view](docs/images/fork-descendants.png) | ![Fan chart](docs/images/fork-fan.png) |
+
+### Navigation and search
+
+- Scroll with two fingers on a trackpad, use the mouse wheel, or drag the canvas to pan.
+- Pinch on a trackpad, or hold Ctrl or Cmd while scrolling, to zoom around the cursor.
+- Search for a person by name. Selecting a search result focuses that person in the tree and updates the sidebar profile if one is already open.
+
+![Tree search beside the sidebar profile](docs/images/fork-search.png)
+
+### Sidebar profile
+
+Click a person to open their profile in the right sidebar, or configure the plugin to open the note in a tab.
+
+- Shows the person's relationship to the root, including relationships by marriage and other affinity relationships marked **afinidade**.
+- Shows nicknames, birth and death details, locations, occupation and the paternal or maternal side of the family.
+- Shows a countdown to the next birthday when a living person's birthday is less than 90 days away.
+- **Redes sociais** displays links with the logo of each social network.
+- Lists parents, partners, siblings and children as clickable avatars.
+- **Uniões** lists each union with its partner and status. Child avatars under a union open that child's profile, and clicking the union opens the partner's profile.
+- **Documentos** collects linked PDFs, images and document notes.
+- **Pendências** is a to-do list. Checking or unchecking an item updates the corresponding Markdown task in the person's note.
+- The profile also displays **Linha do tempo** and **Fontes** when those sections exist.
+
+![Sidebar profile, unions, documents and tasks](docs/images/fork-profile.png)
+
+### Birthday calendar
+
+Run **Abrir calendário de aniversários** to open the monthly calendar. Use the **Nascimento** and **Falecimento** filters to choose which events appear. **Mostrar falecidos** controls whether deceased people's birthdays are shown. The calendar also lists upcoming birthdays.
+
+![Birthday calendar](docs/images/fork-calendar.png)
+
+### The 110-year rule
+
+A person born 110 or more years ago, calculated from the difference between the current year and the birth year, is treated as deceased if no death date is recorded. The inference does not write a death date to the note.
+
+### Mobile
+
+The trees, search, sidebar profile and birthday calendar adapt to Obsidian mobile, with touch controls for moving and zooming the tree.
+
+<img src="docs/images/fork-mobile.png" alt="Person profile on a 390 by 844 mobile screen" width="300">
+
+## Frontmatter
+
+```yaml
 ---
-
-## Documentation
-
-🌐 **[Website](https://chartedroots.com)** — feature tour, guides, changelog
-📖 **[Wiki](https://github.com/banisterious/obsidian-charted-roots/wiki)** — full reference docs
-
-**Getting started:** [Installation](https://github.com/banisterious/obsidian-charted-roots/wiki/Getting-Started) · [Data entry](https://github.com/banisterious/obsidian-charted-roots/wiki/Data-Entry) · [FAQ](https://github.com/banisterious/obsidian-charted-roots/wiki/FAQ) · [Troubleshooting](https://github.com/banisterious/obsidian-charted-roots/wiki/Troubleshooting)
-
-**Core features:** [Canvas trees](https://github.com/banisterious/obsidian-charted-roots/wiki/Visual-Trees) · [Family chart](https://github.com/banisterious/obsidian-charted-roots/wiki/Family-Chart-View) · [Import & export](https://github.com/banisterious/obsidian-charted-roots/wiki/Import-Export) · [Maps](https://github.com/banisterious/obsidian-charted-roots/wiki/Geographic-Features) · [Reports](https://github.com/banisterious/obsidian-charted-roots/wiki/Statistics-And-Reports) · [Evidence & sources](https://github.com/banisterious/obsidian-charted-roots/wiki/Evidence-And-Sources)
-
-**Worldbuilding:** [Universe notes](https://github.com/banisterious/obsidian-charted-roots/wiki/Universe-Notes) · [Organizations](https://github.com/banisterious/obsidian-charted-roots/wiki/Organization-Notes) · [Fictional dates](https://github.com/banisterious/obsidian-charted-roots/wiki/Fictional-Date-Systems)
-
-**Reference:** [Settings](https://github.com/banisterious/obsidian-charted-roots/wiki/Settings-And-Configuration) · [Frontmatter reference](https://github.com/banisterious/obsidian-charted-roots/wiki/Frontmatter-Reference) · [Changelog](CHANGELOG.md) · [Roadmap](https://github.com/banisterious/obsidian-charted-roots/wiki/Roadmap)
-
-**For developers:** [Getting started](docs/developer/getting-started.md) · [Project structure](docs/developer/project-structure.md) · [Coding standards](docs/developer/coding-standards.md) · [Contributing](CONTRIBUTING.md)
-
+cr_type: person
+cr_id: lucas
+name: Lucas Valverde
+apelido: [Lu]
+sex: M
+born: 1990-01-13
+father: "[[Tomás Valverde]]"
+mother: "[[Laura Monteiro]]"
+children:
+  - "[[Nora Valverde]]"
+spouse1: "[[Sofia Lacerda]]"
+spouse1_id: sofia
+spouse1_marriage_status: current
+spouse1_marriage_date: 2016
+foto: "[[Fotos/Lucas Valverde.jpg]]"
+local_nascimento: Vila Aurora
+cidade: Porto Claro
+profissao: Designer
+instagram: lucas.demo
+facebook: lucas.demo
+documentos:
+  - "[[Documentos/Registro familiar.pdf]]"
 ---
+```
 
-## Contributing
+| Field | Description |
+|---|---|
+| `cr_type`, `cr_id`, `name` | Identify a person note (`person`), give it a unique ID and set the display name. |
+| `father`, `mother`, `children` | Links to parents and children. |
+| `born`, `died` | Birth and death dates. Use `YYYY-MM-DD`, or a year when only the year is known. |
+| `sex` | `M` or `F` selects the corresponding silhouette; missing or other values use a neutral silhouette. |
+| `status` | `falecido` or `falecida` marks the person as deceased in the sidebar profile. `cr_living` is also used by the tree. |
+| `foto`, `media` | `foto` is the preferred portrait. The first resolvable image in `media` is the fallback. |
+| `apelido` | One nickname or a list of nicknames. If absent, the profile uses the person's `nickname`. |
+| `local_nascimento`, `local_falecimento`, `local_sepultamento`, `local_casamento`, `local_batismo`, `cidade` | Birth, death, burial, marriage and baptism locations, and city. |
+| `profissao` | Occupation. |
+| `lado` | Family side, for example `paterno` or `materno`. |
 
-Contributions welcome! See [CONTRIBUTING.md](CONTRIBUTING.md) for guidelines.
+### Social networks
 
----
+| Field | Network |
+|---|---|
+| `instagram` | Instagram |
+| `facebook` | Facebook |
+| `linkedin` | LinkedIn |
+| `youtube` | YouTube |
+| `x` | X (`twitter` is accepted as a fallback) |
+| `threads` | Threads |
+| `tiktok` | TikTok |
+| `github` | GitHub |
+| `site` | Personal website (`website` is accepted as a fallback) |
 
-## Support
+Each social field accepts a username, with or without `@`, or a URL. `site` requires a domain or URL. The profile can also read lines such as `Instagram: https://www.instagram.com/lucas.demo` from the note body.
 
-If you find this plugin useful, please consider supporting its development!
+### Multiple unions
 
-<a href="https://www.buymeacoffee.com/banisterious" target="_blank"><img src="docs/assets/branding/buy-me-a-coffee.png" alt="Buy Me A Coffee" style="height: 60px !important;width: 217px !important;" ></a>
+Start with `spouse1` and continue with `spouse2`, `spouse3` and so on. Replace `N` below with the union number. A single partner can also be recorded with `spouse`.
 
----
+| Field | Description |
+|---|---|
+| `spouseN` | Link to the partner, for example `"[[Sofia Lacerda]]"`. |
+| `spouseN_id` | Partner's `cr_id`. |
+| `spouseN_marriage_status` | `current`, `divorced`, `widowed`, `separated` or `annulled`. |
+| `spouseN_marriage_date` | Marriage or union start date. |
+| `spouseN_divorce_date` | Divorce date. |
+| `spouseN_marriage_location`, `spouseN_marriage_location_id` | Marriage location and the location's `cr_id`. |
+| `spouseN_marriage_type` | Type of union. |
 
-## Issues & Support
+### Portuguese property names
 
-- **Bug reports:** [GitHub Issues](https://github.com/banisterious/obsidian-charted-roots/issues)
-- **Feature requests:** [GitHub Discussions](https://github.com/banisterious/obsidian-charted-roots/discussions)
-- **Security:** See [SECURITY.md](SECURITY.md)
+The tree reads the standard fields above directly. To use names such as `pai`, `mae`, `filhos`, `nascimento` and `falecimento`, map them with the plugin's [property aliases](https://github.com/banisterious/obsidian-charted-roots/wiki/Settings-And-Configuration#property-aliases). The sidebar-specific fields such as `apelido`, `local_nascimento` and `documentos` work without alias configuration.
 
----
+### Note sections
 
-## License
+```markdown
+## Linha do tempo
 
-MIT License — see [LICENSE](LICENSE)
+### Mudança para Porto Claro
+- **Data:** 2012-03-01
+- **Local:** Porto Claro
+- **Descrição:** Início de um novo trabalho.
 
----
+## Documentos
+- [[Documentos/Registro familiar.pdf]]
+
+## Fontes
+- Registro familiar fictício
+
+## Pendências
+- [ ] Digitalizar as fotos do álbum de família.
+- [x] Registrar a data de nascimento.
+```
+
+Documents can be linked from the frontmatter (`documentos`, `documents`, `fontes`, `sources`, `media`, `anexos`, `attachments` and similar fields), from the note body, or from a document note that links back to the person. A document note can list its people in `pessoas`. Checking a task changes only its checkbox.
+
+## Inherited features
+
+- Interactive classic family chart, canvas trees and printable pedigree, descendant, hourglass and fan charts.
+- Import and export: GEDCOM 5.5.1, GEDCOM X, Gramps XML, CSV and other formats.
+- Maps, reports, book builder, statistics, evidence tracking and data quality tools.
+- Dynamic content blocks embedded in notes, Obsidian Bases and property aliases.
+- Fictional date systems and worldbuilding tools for universes, places and organizations.
+
+See the [original project's wiki](https://github.com/banisterious/obsidian-charted-roots/wiki) for documentation of these features, and [CHANGELOG.md](CHANGELOG.md) for version history.
+
+## Resumo em português
+
+Este é um fork não oficial do [Charted Roots](https://github.com/banisterious/obsidian-charted-roots), criado originalmente por **banisterious** e distribuído sob a [licença MIT](LICENSE.md). O fork adiciona as visões Árvore, Linhagem, Leque e Descendentes, navegação por trackpad, um perfil lateral com redes sociais, uniões, documentos e pendências, e um calendário de aniversários, com suporte a celular.
+
+Para instalar, use o **BRAT** com o repositório `cesaroeduardo/obsidian-charted-roots`. Defina a pessoa inicial em **Árvore genealógica → Pessoa raiz padrão (cr_id)** e execute o comando **Open heritage tree**. Os campos aceitos estão descritos na seção [Frontmatter](#frontmatter).
+
+## Issues
+
+Report problems specific to this fork in [this repository's issues](https://github.com/cesaroeduardo/obsidian-charted-roots/issues). For the original plugin, see the [upstream repository](https://github.com/banisterious/obsidian-charted-roots).
 
 ## Acknowledgments
 
+- [Charted Roots](https://github.com/banisterious/obsidian-charted-roots), by banisterious and contributors
 - [Obsidian Plugin API](https://docs.obsidian.md/Plugins)
-- [family-chart](https://github.com/donatso/family-chart) library
-- [JSON Canvas 1.0 specification](https://jsoncanvas.org/)
-- Compatible with [Obsidian Bases](https://help.obsidian.md/bases) and [Advanced Canvas](https://github.com/Developer-Mike/obsidian-advanced-canvas)
+- [family-chart](https://github.com/donatso/family-chart)
