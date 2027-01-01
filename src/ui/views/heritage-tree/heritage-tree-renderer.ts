@@ -579,7 +579,7 @@ export class HeritageTreeRenderer {
 			}
 		}
 		if (card.isLiving) {
-			avatar.createDiv({ cls: 'cr-ht-living-dot', attr: { title: 'Vivo(a)' } });
+			avatar.createDiv({ cls: 'cr-ht-living-dot' });
 		}
 
 		const text = el.createDiv({ cls: 'cr-ht-card-text' });
@@ -592,7 +592,13 @@ export class HeritageTreeRenderer {
 		const life = formatLifeLabel(card);
 		el.setAttribute('title', life ? `${card.name} (${life})` : card.name);
 		if (showDates && life) {
-			text.createDiv({ cls: 'cr-ht-card-dates', text: life });
+			// Use the full card width so complete dates and ages remain readable.
+			const datesEl = el.createDiv({ cls: 'cr-ht-card-dates' });
+			const chunks = life.match(/~?[0-9]+ anos?|[^\s]+/g) ?? [life];
+			chunks.forEach((chunk, i) => {
+				if (i > 0) datesEl.appendText(' ');
+				datesEl.createSpan({ cls: 'cr-ht-card-date-part', text: chunk });
+			});
 		}
 
 		el.addEventListener('click', (e) => {
@@ -785,6 +791,19 @@ export class HeritageTreeRenderer {
 			}
 		}
 
+		const unitById = new Map(units.map(u => [u.id, u]));
+		for (const link of links) {
+			const parent = unitById.get(link.parentId);
+			const child = unitById.get(link.childId);
+			if (!parent || !child || child.members.length !== 2) continue;
+			child.initialMembers ??= [...child.members];
+			const related = child.initialMembers.map(m => parent.members.some(p =>
+				m.fatherCrId === p.crId || m.motherCrId === p.crId || p.childrenCrIds.includes(m.crId)
+			));
+			if (related[0] && !related[1]) link.childSide = 'left';
+			if (related[1] && !related[0]) link.childSide = 'right';
+		}
+
 		const result = layoutFamilyUnits(layoutUnits, links, metrics.unitGap);
 		familyRoot.addClass('is-positioned');
 		rowsHost.style.width = `${Math.ceil(result.width)}px`;
@@ -796,6 +815,43 @@ export class HeritageTreeRenderer {
 			}
 			if (h > 0) row.style.height = `${h}px`;
 		}
+		// Turn each couple toward the families of its partners, so each partner
+		// faces the parent side from which their connector arrives.
+		for (const unit of units) {
+			if (unit.members.length !== 2) continue;
+			const parentCenter = (person: HeritagePersonCard): number | null => {
+				const parentIds = new Set<string>();
+				if (person.fatherCrId) parentIds.add(person.fatherCrId);
+				if (person.motherCrId) parentIds.add(person.motherCrId);
+				for (const other of units) {
+					if (other.generation !== unit.generation - 1) continue;
+					for (const member of other.members) {
+						if (member.childrenCrIds.includes(person.crId)) parentIds.add(member.crId);
+					}
+				}
+				const centers: number[] = [];
+				const seenParents = new Set<string>();
+				for (const id of parentIds) {
+					const parent = unitOfPerson.get(id);
+					if (!parent || parent.generation !== unit.generation - 1 || seenParents.has(parent.id)) continue;
+					seenParents.add(parent.id);
+					centers.push((result.left.get(parent.id) ?? 0) + parent.el.offsetWidth / 2);
+				}
+				return centers.length ? centers.reduce((a, b) => a + b, 0) / centers.length : null;
+			};
+			const [first, second] = unit.members;
+			const a = parentCenter(first);
+			const b = parentCenter(second);
+			if (a === null || b === null || a <= b) continue;
+			const cards = Array.from(unit.el.children).filter(child => child.classList.contains('cr-ht-card'));
+			const link = Array.from(unit.el.children).find(child => child.classList.contains('cr-ht-couple-link'));
+			if (cards.length === 2 && link) {
+				unit.el.insertBefore(cards[1], cards[0]);
+				unit.el.insertBefore(cards[0], link.nextSibling);
+				unit.members = [second, first];
+			}
+		}
+
 		for (const unit of units) {
 			const x = result.left.get(unit.id) ?? 0;
 			unit.el.style.left = `${Math.round(x)}px`;
@@ -993,7 +1049,8 @@ export class HeritageTreeRenderer {
 				name.appendChild(rootLine2);
 			}
 			const rootTitle = document.createElementNS('http://www.w3.org/2000/svg', 'title');
-			rootTitle.textContent = root.name;
+			const rootLife = formatLifeLabel(root);
+			rootTitle.textContent = rootLife ? root.name + ' (' + rootLife + ')' : root.name;
 			rootGroup.appendChild(rootTitle);
 			rootGroup.appendChild(name);
 
@@ -1006,6 +1063,72 @@ export class HeritageTreeRenderer {
 				dates.setAttribute('class', 'cr-ht-fan-root-dates');
 				dates.textContent = life;
 				rootGroup.appendChild(dates);
+
+				const radius = innerR - 10;
+				const available = (dy: number): number =>
+					2 * Math.sqrt(Math.max(0, radius * radius - dy * dy));
+				const measure = (value: string): number => {
+					dates.textContent = value;
+					try {
+						const len = dates.getComputedTextLength();
+						if (len > 0) return len;
+					} catch {
+						// Not rendered yet.
+					}
+					return value.length * 6.2;
+				};
+				const hasSurname = Boolean(splitPersonName(root.name).surnames);
+				const firstY = hasSurname ? 62 : 46;
+				if (measure(life) > available(firstY)) {
+					let lines = life.split(' · ');
+					if (!root.isLiving && lines.length === 2 && measure(lines[0]) > available(43)) {
+						const endpoints = lines[0].split(' – ');
+						if (endpoints.length === 2) {
+							lines = [endpoints[0] + ' –', endpoints[1], lines[1]];
+						}
+					}
+					let positions: number[];
+					if (lines.length === 1) {
+						positions = [firstY];
+					} else if (lines.length === 2) {
+						if (hasSurname) name.setAttribute('y', String(cy + 21));
+						positions = [47, 60];
+					} else {
+						name.setAttribute('y', String(cy + (hasSurname ? 14 : 22)));
+						for (const child of Array.from(rootGroup.children)) {
+							if (child.tagName.toLowerCase() === 'image') {
+								child.setAttribute('x', String(cx - 23));
+								child.setAttribute('y', String(cy - 64));
+								child.setAttribute('width', '46');
+								child.setAttribute('height', '46');
+								const clipRef = child.getAttribute('clip-path') ?? '';
+								const id = clipRef.startsWith('url(#') ? clipRef.slice(5, -1) : '';
+								const clip = Array.from(svg.querySelectorAll('clipPath')).find(c => c.id === id);
+								const clipCircle = clip?.querySelector('circle');
+								clipCircle?.setAttribute('cy', String(cy - 41));
+								clipCircle?.setAttribute('r', '23');
+							} else if (child.classList.contains('cr-ht-fan-root-initials')) {
+								child.setAttribute('y', String(cy - 28));
+							}
+						}
+						positions = hasSurname ? [43, 55, 66] : [39, 52, 65];
+					}
+					const widths = lines.map(line => measure(line));
+					dates.textContent = '';
+					dates.setAttribute('y', String(cy + positions[0]));
+					lines.forEach((line, i) => {
+						const span = document.createElementNS('http://www.w3.org/2000/svg', 'tspan');
+						span.setAttribute('x', String(cx));
+						span.setAttribute('y', String(cy + positions[i]));
+						span.textContent = line;
+						const max = available(positions[i]);
+						if (widths[i] > max) {
+							span.setAttribute('textLength', String(Math.max(1, max)));
+							span.setAttribute('lengthAdjust', 'spacingAndGlyphs');
+						}
+						dates.appendChild(span);
+					});
+				}
 			}
 
 			rootGroup.addEventListener('click', (e) => this.handleCardActivate(root.crId, e));
@@ -1130,4 +1253,5 @@ interface FamilyUnit {
 	generation: number;
 	members: HeritagePersonCard[];
 	order: number;
+	initialMembers?: HeritagePersonCard[];
 }

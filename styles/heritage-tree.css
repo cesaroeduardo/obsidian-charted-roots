@@ -170,8 +170,10 @@
 /* Person cards — neutral surface with a uniform border */
 .cr-ht-card {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 12px;
+  row-gap: 0;
   box-sizing: border-box;
   width: var(--cr-ht-card-width);
   min-width: var(--cr-ht-card-width);
@@ -263,7 +265,7 @@
 
 .cr-ht-card-text {
   min-width: 0;
-  flex: 1;
+  flex: 1 1 0;
 }
 
 /* Full name: given name on the first line, surnames below. */
@@ -291,10 +293,24 @@
 }
 
 .cr-ht-card-dates {
+  box-sizing: border-box;
+  flex: 0 0 100%;
+  width: 100%;
+  max-width: 100%;
   font-size: 11px;
+  line-height: 1.35;
   color: var(--cr-ht-muted);
-  margin-top: 2px;
+  margin-top: 6px;
   font-weight: 500;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.cr-ht-card-date-part {
+  display: inline-block;
+  max-width: 100%;
+  white-space: nowrap;
+  overflow-wrap: normal;
 }
 
 .cr-ht-placeholder {
