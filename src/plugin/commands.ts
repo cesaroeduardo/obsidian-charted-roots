@@ -589,19 +589,20 @@ export function registerCommandsAndEvents(plugin: CanvasRootsPlugin): void {
 	});
 
 	// Add command: Open Family Chart
-	// If a person note is active, use it as the root; otherwise show picker/empty state
+	// Resolves root from active note → settings → root_person → first person
 	plugin.addCommand({
 		id: 'open-family-chart',
 		name: 'Open Family Chart',
 		callback: () => {
-			// Try to get cr_id from active note if it's a person note
-			const activeFile = plugin.app.workspace.getActiveFile();
-			let crId: string | undefined;
-			if (activeFile && activeFile.extension === 'md') {
-				const cache = plugin.app.metadataCache.getFileCache(activeFile);
-				crId = plugin.resolveFrontmatterProperty<string>(cache?.frontmatter, 'cr_id');
-			}
-			void plugin.activateFamilyChartView(crId);
+			void import('../core/chart-root-resolver').then(({ resolveChartRootCrId }) => {
+				const familyGraph = plugin.createFamilyGraphService();
+				const crId = resolveChartRootCrId({
+					app: plugin.app,
+					settings: plugin.settings,
+					familyGraph,
+				}) ?? undefined;
+				void plugin.activateFamilyChartView(crId);
+			});
 		}
 	});
 
@@ -648,7 +649,34 @@ export function registerCommandsAndEvents(plugin: CanvasRootsPlugin): void {
 		id: 'open-new-family-chart',
 		name: 'Open new Family Chart',
 		callback: () => {
-			void plugin.activateFamilyChartView(undefined, true, true);
+			void import('../core/chart-root-resolver').then(({ resolveChartRootCrId }) => {
+				const familyGraph = plugin.createFamilyGraphService();
+				const crId = resolveChartRootCrId({
+					app: plugin.app,
+					settings: plugin.settings,
+					familyGraph,
+				}) ?? undefined;
+				void plugin.activateFamilyChartView(crId, true, true);
+			});
+		}
+	});
+
+	// Add command: Open heritage tree (MyHeritage-style layouts)
+	plugin.addCommand({
+		id: 'open-heritage-tree',
+		name: 'Open heritage tree',
+		callback: () => {
+			void import('../core/chart-root-resolver').then(({ resolveChartRootCrId }) => {
+				const familyGraph = plugin.createFamilyGraphService();
+				const crId = resolveChartRootCrId({
+					app: plugin.app,
+					settings: plugin.settings,
+					familyGraph,
+				}) ?? undefined;
+				void plugin.activateFamilyChartView(crId, true, false, {
+					heritageView: plugin.settings.defaultHeritageTreeView,
+				});
+			});
 		}
 	});
 
