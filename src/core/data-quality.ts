@@ -667,9 +667,10 @@ export class DataQualityService {
 		const cache = this.app.metadataCache.getFileCache(person.file);
 		const fm = cache?.frontmatter as Record<string, unknown> | undefined;
 
-		// Get raw date values from frontmatter (handle Date objects and numbers)
-		const rawBorn = fm?.['born'];
-		const rawDied = fm?.['died'];
+		// Get raw date values from frontmatter (handle Date objects and numbers).
+		// Honor property aliases (nascimento → born, falecimento → died).
+		const rawBorn = fm ? this.resolveFrontmatterField(fm, 'born') : undefined;
+		const rawDied = fm ? this.resolveFrontmatterField(fm, 'died') : undefined;
 		const birthDate = rawBorn instanceof Date
 			? rawBorn.toISOString().split('T')[0]
 			: typeof rawBorn === 'number'
@@ -708,7 +709,8 @@ export class DataQualityService {
 		// Non-standard gender value - flag values that cannot be normalized to canonical GEDCOM codes
 		// Canonical values are: M, F, X (nonbinary/other), U (unknown)
 		// Also accept common synonyms like male/female that map to M/F via value alias system
-		const rawSex = fm?.['sex'] as string | undefined;
+		const rawSexValue = fm ? this.resolveFrontmatterField(fm, 'sex') : undefined;
+		const rawSex = typeof rawSexValue === 'string' ? rawSexValue : undefined;
 		if (rawSex) {
 			const normalizedKey = rawSex.toLowerCase().trim();
 			const isCanonical = CANONICAL_SEX_VALUES.includes(rawSex as CanonicalSex);
@@ -730,13 +732,75 @@ export class DataQualityService {
 	}
 
 	/**
-	 * Check if a cr_id has a valid format (xxx-123-xxx-123)
-	 * Valid format: 3 letters - 3 digits - 3 letters - 3 digits
+	 * Check if a cr_id has a valid format.
+	 * Accepts generated ids (`abc-123-def-456`) and custom slugs (`eduardo-de-cesaro`).
 	 */
 	private isValidCrIdFormat(crId: string): boolean {
 		if (!crId) return false;
-		const pattern = /^[a-z]{3}-\d{3}-[a-z]{3}-\d{3}$/;
-		return pattern.test(crId);
+		if (/^[a-z]{3}-\d{3}-[a-z]{3}-\d{3}$/.test(crId)) return true;
+		return /^[a-z0-9]+(-[a-z0-9]+)*$/.test(crId);
+	}
+
+	/**
+	 * Read a frontmatter field, preferring the canonical key and falling back
+	 * to a property alias (user key → canonical), same idea as FamilyGraphService.resolveProperty.
+	 * `children` also matches aliases mapped to `child` (filhos → child).
+	 */
+	private resolveFrontmatterField(fm: Record<string, unknown>, canonical: string): unknown {
+		if (fm[canonical] !== undefined) {
+			return fm[canonical];
+		}
+
+		const accepted = new Set<string>([canonical]);
+		if (canonical === 'children' || canonical === 'child') {
+			accepted.add('children');
+			accepted.add('child');
+		}
+
+		const aliases = this.settings?.propertyAliases ?? {};
+		for (const [userProp, canonicalProp] of Object.entries(aliases)) {
+			if (accepted.has(canonicalProp) && fm[userProp] !== undefined) {
+				return fm[userProp];
+			}
+		}
+
+		return undefined;
+	}
+
+	/**
+	 * Flag a relationship cr_id.
+	 * A reference that exists in peopleMap is valid regardless of format.
+	 * Format is only an error when the id does not resolve.
+	 */
+	private issueForReference(
+		person: PersonNode,
+		crId: string,
+		relationship: 'father' | 'mother' | 'spouse' | 'child',
+		peopleMap: Map<string, PersonNode>,
+		orphanCode: string,
+		orphanMessage: string
+	): DataQualityIssue | null {
+		if (peopleMap.has(crId)) {
+			return null;
+		}
+		if (!this.isValidCrIdFormat(crId)) {
+			return {
+				code: 'CORRUPT_CRID_FORMAT',
+				message: `${relationship.charAt(0).toUpperCase()}${relationship.slice(1)} reference has invalid cr_id format: ${crId}`,
+				severity: 'error',
+				category: 'orphan_reference',
+				person,
+				details: { corruptCrId: crId, relationship },
+			};
+		}
+		return {
+			code: orphanCode,
+			message: orphanMessage,
+			severity: 'warning',
+			category: 'orphan_reference',
+			person,
+			details: { missingCrId: crId, relationship },
+		};
 	}
 
 	/**
@@ -751,94 +815,54 @@ export class DataQualityService {
 
 		// Father reference
 		if (person.fatherCrId) {
-			if (!this.isValidCrIdFormat(person.fatherCrId)) {
-				issues.push({
-					code: 'CORRUPT_CRID_FORMAT',
-					message: `Father reference has invalid cr_id format: ${person.fatherCrId}`,
-					severity: 'error',
-					category: 'orphan_reference',
-					person,
-					details: { corruptCrId: person.fatherCrId, relationship: 'father' },
-				});
-			} else if (!peopleMap.has(person.fatherCrId)) {
-				issues.push({
-					code: 'ORPHAN_FATHER_REF',
-					message: `Father reference (${person.fatherCrId}) points to non-existent person`,
-					severity: 'warning',
-					category: 'orphan_reference',
-					person,
-					details: { missingCrId: person.fatherCrId, relationship: 'father' },
-				});
-			}
+			const issue = this.issueForReference(
+				person,
+				person.fatherCrId,
+				'father',
+				peopleMap,
+				'ORPHAN_FATHER_REF',
+				`Father reference (${person.fatherCrId}) points to non-existent person`
+			);
+			if (issue) issues.push(issue);
 		}
 
 		// Mother reference
 		if (person.motherCrId) {
-			if (!this.isValidCrIdFormat(person.motherCrId)) {
-				issues.push({
-					code: 'CORRUPT_CRID_FORMAT',
-					message: `Mother reference has invalid cr_id format: ${person.motherCrId}`,
-					severity: 'error',
-					category: 'orphan_reference',
-					person,
-					details: { corruptCrId: person.motherCrId, relationship: 'mother' },
-				});
-			} else if (!peopleMap.has(person.motherCrId)) {
-				issues.push({
-					code: 'ORPHAN_MOTHER_REF',
-					message: `Mother reference (${person.motherCrId}) points to non-existent person`,
-					severity: 'warning',
-					category: 'orphan_reference',
-					person,
-					details: { missingCrId: person.motherCrId, relationship: 'mother' },
-				});
-			}
+			const issue = this.issueForReference(
+				person,
+				person.motherCrId,
+				'mother',
+				peopleMap,
+				'ORPHAN_MOTHER_REF',
+				`Mother reference (${person.motherCrId}) points to non-existent person`
+			);
+			if (issue) issues.push(issue);
 		}
 
 		// Spouse references
 		for (const spouseCrId of person.spouseCrIds) {
-			if (!this.isValidCrIdFormat(spouseCrId)) {
-				issues.push({
-					code: 'CORRUPT_CRID_FORMAT',
-					message: `Spouse reference has invalid cr_id format: ${spouseCrId}`,
-					severity: 'error',
-					category: 'orphan_reference',
-					person,
-					details: { corruptCrId: spouseCrId, relationship: 'spouse' },
-				});
-			} else if (!peopleMap.has(spouseCrId)) {
-				issues.push({
-					code: 'ORPHAN_SPOUSE_REF',
-					message: `Spouse reference (${spouseCrId}) points to non-existent person`,
-					severity: 'warning',
-					category: 'orphan_reference',
-					person,
-					details: { missingCrId: spouseCrId, relationship: 'spouse' },
-				});
-			}
+			const issue = this.issueForReference(
+				person,
+				spouseCrId,
+				'spouse',
+				peopleMap,
+				'ORPHAN_SPOUSE_REF',
+				`Spouse reference (${spouseCrId}) points to non-existent person`
+			);
+			if (issue) issues.push(issue);
 		}
 
 		// Child references
 		for (const childCrId of person.childrenCrIds) {
-			if (!this.isValidCrIdFormat(childCrId)) {
-				issues.push({
-					code: 'CORRUPT_CRID_FORMAT',
-					message: `Child reference has invalid cr_id format: ${childCrId}`,
-					severity: 'error',
-					category: 'orphan_reference',
-					person,
-					details: { corruptCrId: childCrId, relationship: 'child' },
-				});
-			} else if (!peopleMap.has(childCrId)) {
-				issues.push({
-					code: 'ORPHAN_CHILD_REF',
-					message: `Child reference (${childCrId}) points to non-existent person`,
-					severity: 'warning',
-					category: 'orphan_reference',
-					person,
-					details: { missingCrId: childCrId, relationship: 'child' },
-				});
-			}
+			const issue = this.issueForReference(
+				person,
+				childCrId,
+				'child',
+				peopleMap,
+				'ORPHAN_CHILD_REF',
+				`Child reference (${childCrId}) points to non-existent person`
+			);
+			if (issue) issues.push(issue);
 		}
 
 		return issues;
@@ -1018,13 +1042,13 @@ export class DataQualityService {
 		];
 
 		for (const field of wikilinkFields) {
-			// Skip if _id field exists (takes precedence)
+			// Skip if _id field exists (takes precedence). Aliases (pai → father) count.
 			const idField = `${field}_id`;
-			if (fm[idField]) {
+			if (this.resolveFrontmatterField(fm, idField) || (field === 'children' && this.resolveFrontmatterField(fm, 'child_id'))) {
 				continue;
 			}
 
-			const value = fm[field];
+			const value = this.resolveFrontmatterField(fm, field);
 			if (!value) {
 				continue;
 			}
@@ -1097,8 +1121,9 @@ export class DataQualityService {
 
 		for (const field of relationshipFields) {
 			const idField = `${field}_id`;
-			const value = fm[field];
-			const idValue = fm[idField];
+			const value = this.resolveFrontmatterField(fm, field);
+			const idValue = this.resolveFrontmatterField(fm, idField)
+				?? (field === 'children' ? this.resolveFrontmatterField(fm, 'child_id') : undefined);
 
 			if (!value) {
 				continue;
@@ -1454,9 +1479,13 @@ export class DataQualityService {
 		// Calculate quality score (0-100)
 		// Weighted: errors=-10, warnings=-3, info=-1
 		// Base score starts at 100
-		const errorPenalty = bySeverity.error * 10;
-		const warningPenalty = bySeverity.warning * 3;
-		const infoPenalty = bySeverity.info * 1;
+		// Completeness infos (missing birth date / parents) are reported but
+		// excluded from the penalty so a normal genealogy vault is not scored at 0.
+		const scoreExcluded = new Set(['NO_BIRTH_DATE', 'NO_PARENTS']);
+		const scored = issues.filter(i => !scoreExcluded.has(i.code));
+		const errorPenalty = scored.filter(i => i.severity === 'error').length * 10;
+		const warningPenalty = scored.filter(i => i.severity === 'warning').length * 3;
+		const infoPenalty = scored.filter(i => i.severity === 'info').length * 1;
 		const totalPenalty = errorPenalty + warningPenalty + infoPenalty;
 
 		// Scale penalty relative to number of people
@@ -3065,8 +3094,9 @@ export class DataQualityService {
 
 		for (const field of relationshipFields) {
 			const idField = `${field}_id`;
-			const value = fm[field];
-			const idValue = fm[idField];
+			const value = this.resolveFrontmatterField(fm, field);
+			const idValue = this.resolveFrontmatterField(fm, idField)
+				?? (field === 'children' ? this.resolveFrontmatterField(fm, 'child_id') : undefined);
 
 			if (!value) {
 				continue;
