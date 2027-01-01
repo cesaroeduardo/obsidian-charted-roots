@@ -131,3 +131,7 @@ docs/samples/
 # motion (.webm / .mp4) captures are tracked. Optimized variants for the
 # website live separately in chartedroots.com's static/img/. Wiki pages,
 # in-repo docs, and future surfaces can reference these assets directly.
+
+# Personal screenshots and local plugin settings
+profile-screenshots/
+data.json
