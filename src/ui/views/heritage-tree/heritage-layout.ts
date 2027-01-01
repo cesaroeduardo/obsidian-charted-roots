@@ -94,7 +94,7 @@ export function heritageSpacingCssVars(spacing: unknown): Record<string, string>
 
 /**
  * Split a full name into the given name (first token) and the surnames (rest).
- * "Eduardo de Cesaro Amarante" -> { given: "Eduardo", surnames: "de Cesaro Amarante" }.
+ * "Ernesto de Cordova Almeida" -> { given: "Ernesto", surnames: "de Cordova Almeida" }.
  */
 export function splitPersonName(name: string): { given: string; surnames: string } {
 	const clean = (name ?? '').trim().replace(/\s+/g, ' ');

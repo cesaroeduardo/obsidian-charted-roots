@@ -46,21 +46,21 @@ function call<T>(svc: DataQualityService, method: string, ...args: unknown[]): T
 
 describe('data quality slug cr_ids and Portuguese aliases', () => {
 	it('accepts a custom slug that resolves and only flags format when it does not', () => {
-		const eduardo = person({ path: 'Pessoas/Eduardo.md', crId: 'eduardo-de-cesaro' });
-		const rudimar = person({
-			path: 'Pessoas/Rudimar.md',
-			crId: 'rudimar-ebone-amarante',
-			fatherCrId: 'eduardo-de-cesaro',
+		const ernesto = person({ path: 'Pessoas/Ernesto.md', crId: 'ernesto-de-cordova' });
+		const ricardo = person({
+			path: 'Pessoas/Ricardo.md',
+			crId: 'ricardo-elias-almeida',
+			fatherCrId: 'ernesto-de-cordova',
 			motherCrId: 'missing-parent',
 			spouseCrIds: ['not a slug!!!'],
 			childrenCrIds: ['abc-123-def-456'],
 		});
 		const people = new Map<string, PersonNode>([
-			[eduardo.crId, eduardo],
-			[rudimar.crId, rudimar],
+			[ernesto.crId, ernesto],
+			[ricardo.crId, ricardo],
 		]);
 
-		const issues = call<DataQualityIssue[]>(service(), 'checkOrphanReferences', rudimar, people);
+		const issues = call<DataQualityIssue[]>(service(), 'checkOrphanReferences', ricardo, people);
 		const codes = issues.map(issue => issue.code);
 		expect(codes.filter(code => code === 'ORPHAN_MOTHER_REF')).toHaveLength(1);
 		expect(codes).toContain('ORPHAN_CHILD_REF');
@@ -70,7 +70,7 @@ describe('data quality slug cr_ids and Portuguese aliases', () => {
 
 	it('reads nascimento/falecimento/sexo through property aliases', () => {
 		const app = new App();
-		const node = person({ path: 'Pessoas/Carla.md', crId: 'carla-de-cesaro' });
+		const node = person({ path: 'Pessoas/Celina.md', crId: 'celina-de-cordova' });
 		app.metadataCache._setFrontmatter(node.file, {
 			nascimento: '15 Mar 1920',
 			falecimento: 'not-a-date',
@@ -83,15 +83,15 @@ describe('data quality slug cr_ids and Portuguese aliases', () => {
 
 	it('checks pai/mae/filhos wikilinks instead of only canonical keys', () => {
 		const app = new App();
-		const node = person({ path: 'Pessoas/Eduardo.md', crId: 'eduardo-de-cesaro' });
+		const node = person({ path: 'Pessoas/Ernesto.md', crId: 'ernesto-de-cordova' });
 		app.metadataCache._setFrontmatter(node.file, {
-			pai: '[[Rudimar Ebone Amarante]]',
-			filhos: ['[[Anna Paternoster]]'],
+			pai: '[[Ricardo Elias Almeida]]',
+			filhos: ['[[Adriana Pedrosa]]'],
 		});
 		const index = {
-			hasAmbiguousFilename: (name: string) => name === 'Rudimar Ebone Amarante',
+			hasAmbiguousFilename: (name: string) => name === 'Ricardo Elias Almeida',
 			getFilesWithBasename: () => [{}, {}],
-			getCrIdByWikilink: (name: string) => (name === 'Anna Paternoster' ? 'anna-paternoster' : null),
+			getCrIdByWikilink: (name: string) => (name === 'Adriana Pedrosa' ? 'adriana-pedrosa' : null),
 		} as unknown as PersonIndexService;
 		const svc = service(app);
 		svc.setPersonIndex(index);

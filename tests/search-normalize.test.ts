@@ -5,19 +5,19 @@ describe('foldSearchText / foldedIncludes', () => {
 	it('folds Portuguese accents', () => {
 		expect(foldSearchText('João')).toBe('joao');
 		expect(foldSearchText('Árvore')).toBe('arvore');
-		expect(foldSearchText('Cesaro')).toBe(foldSearchText('Césaro'));
+		expect(foldSearchText('Cordova')).toBe(foldSearchText('Córdova'));
 	});
 
 	it('matches names with accents ignored', () => {
-		expect(foldedIncludes('Giovanni (João) Rodegher', 'joao')).toBe(true);
-		expect(foldedIncludes('Giovanni (João) Rodegher', 'JOÃO')).toBe(true);
-		expect(foldedIncludes('Angela (mãe de Anna Paternoster)', 'mae')).toBe(true);
-		expect(foldedIncludes('Angela (mãe de Anna Paternoster)', 'mãe')).toBe(true);
-		expect(foldedIncludes('Armando de Cesaro (irmão de Modesto)', 'irmao')).toBe(true);
-		expect(foldedIncludes('giovanni-joao-rodegher', 'joao')).toBe(true);
+		expect(foldedIncludes('Gustavo (João) Rinaldo', 'joao')).toBe(true);
+		expect(foldedIncludes('Gustavo (João) Rinaldo', 'JOÃO')).toBe(true);
+		expect(foldedIncludes('Alice (mãe de Adriana Pedrosa)', 'mae')).toBe(true);
+		expect(foldedIncludes('Alice (mãe de Adriana Pedrosa)', 'mãe')).toBe(true);
+		expect(foldedIncludes('Augusto de Cordova (irmão de Marcelo)', 'irmao')).toBe(true);
+		expect(foldedIncludes('gustavo-joao-rinaldo', 'joao')).toBe(true);
 	});
 
 	it('does not false-positive on unrelated text', () => {
-		expect(foldedIncludes('Eduardo de Cesaro', 'carla')).toBe(false);
+		expect(foldedIncludes('Ernesto de Cordova', 'celina')).toBe(false);
 	});
 });

@@ -10,9 +10,9 @@ import {
 
 describe('splitPersonName', () => {
 	it('puts the given name first and the surnames after', () => {
-		expect(splitPersonName('Eduardo de Cesaro Amarante')).toEqual({
-			given: 'Eduardo',
-			surnames: 'de Cesaro Amarante',
+		expect(splitPersonName('Ernesto de Cordova Almeida')).toEqual({
+			given: 'Ernesto',
+			surnames: 'de Cordova Almeida',
 		});
 	});
 	it('handles a single name', () => {
@@ -107,10 +107,10 @@ describe('layoutFamilyUnits', () => {
 describe('fitText', () => {
 	const measure = (s: string) => s.length * 10;
 	it('keeps text that fits', () => {
-		expect(fitText('Amarante', 100, measure)).toBe('Amarante');
+		expect(fitText('Almeida', 100, measure)).toBe('Almeida');
 	});
 	it('adds an ellipsis when too long', () => {
-		const out = fitText('Amarante', 50, measure);
+		const out = fitText('Almeida', 50, measure);
 		expect(out.endsWith('…')).toBe(true);
 		expect(measure(out)).toBeLessThanOrEqual(50);
 	});

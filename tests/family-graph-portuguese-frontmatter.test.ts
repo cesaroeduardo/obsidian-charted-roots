@@ -8,7 +8,7 @@ import { DEFAULT_SETTINGS, type CanvasRootsSettings } from '../src/settings';
 import { buildHeritageTreeModel } from '../src/ui/views/heritage-tree/heritage-tree-model';
 
 /**
- * Fixture mirroring Eduardo's Portuguese frontmatter vault:
+ * Fixture mirroring Ernesto's Portuguese frontmatter vault:
  * aliases pai/mae/conjuge/filhos, wikilink relations, numeric birth year,
  * empty strings/arrays, and foto for media.
  */
@@ -43,108 +43,108 @@ function portugueseAliases(): Record<string, string> {
 }
 
 function seedFamily(app: App): {
-	eduardo: TFile;
-	rudimar: TFile;
-	carla: TFile;
+	ernesto: TFile;
+	ricardo: TFile;
+	celina: TFile;
 } {
-	const eduardo = makeTFile({
-		path: 'Pessoas/Eduardo de Cesaro.md',
-		basename: 'Eduardo de Cesaro',
+	const ernesto = makeTFile({
+		path: 'Pessoas/Ernesto de Cordova.md',
+		basename: 'Ernesto de Cordova',
 		extension: 'md',
 	});
-	const rudimar = makeTFile({
-		path: 'Pessoas/Rudimar Ebone Amarante.md',
-		basename: 'Rudimar Ebone Amarante',
+	const ricardo = makeTFile({
+		path: 'Pessoas/Ricardo Elias Almeida.md',
+		basename: 'Ricardo Elias Almeida',
 		extension: 'md',
 	});
-	const carla = makeTFile({
-		path: 'Pessoas/Carla de Cesaro.md',
-		basename: 'Carla de Cesaro',
+	const celina = makeTFile({
+		path: 'Pessoas/Celina de Cordova.md',
+		basename: 'Celina de Cordova',
 		extension: 'md',
 	});
 
-	app.vault.files.set(eduardo.path, eduardo);
-	app.vault.files.set(rudimar.path, rudimar);
-	app.vault.files.set(carla.path, carla);
+	app.vault.files.set(ernesto.path, ernesto);
+	app.vault.files.set(ricardo.path, ricardo);
+	app.vault.files.set(celina.path, celina);
 
-	app.metadataCache._setFrontmatter(eduardo, {
+	app.metadataCache._setFrontmatter(ernesto, {
 		type: 'pessoa',
 		cr_type: 'person',
-		cr_id: 'eduardo-de-cesaro',
-		name: 'Eduardo de Cesaro',
+		cr_id: 'ernesto-de-cordova',
+		name: 'Ernesto de Cordova',
 		tipo: 'pessoa',
-		apelido: ['Duda'],
+		apelido: ['Nene'],
 		nascimento: '',
-		pai: '[[Rudimar Ebone Amarante]]',
-		mae: '[[Carla de Cesaro]]',
+		pai: '[[Ricardo Elias Almeida]]',
+		mae: '[[Celina de Cordova]]',
 		conjuge: [],
 		filhos: [],
 		lado: ['paterno', 'materno'],
 		status: 'vivo',
-		foto: '[[Fotos/Eduardo.jpg]]',
+		foto: '[[Fotos/Ernesto.jpg]]',
 	});
 
-	app.metadataCache._setFrontmatter(rudimar, {
+	app.metadataCache._setFrontmatter(ricardo, {
 		cr_type: 'person',
-		cr_id: 'rudimar-ebone-amarante',
-		name: 'Rudimar Ebone Amarante',
+		cr_id: 'ricardo-elias-almeida',
+		name: 'Ricardo Elias Almeida',
 		nascimento: 1977,
-		conjuge: ['[[Carla de Cesaro]]'],
-		filhos: ['[[Eduardo de Cesaro]]'],
+		conjuge: ['[[Celina de Cordova]]'],
+		filhos: ['[[Ernesto de Cordova]]'],
 		pai: '',
 		mae: '',
 	});
 
-	app.metadataCache._setFrontmatter(carla, {
+	app.metadataCache._setFrontmatter(celina, {
 		cr_type: 'person',
-		cr_id: 'carla-de-cesaro',
-		name: 'Carla de Cesaro',
+		cr_id: 'celina-de-cordova',
+		name: 'Celina de Cordova',
 		pai: '',
 		mae: '',
-		conjuge: ['[[Rudimar Ebone Amarante]]'],
-		filhos: ['[[Eduardo de Cesaro]]'],
+		conjuge: ['[[Ricardo Elias Almeida]]'],
+		filhos: ['[[Ernesto de Cordova]]'],
 	});
 
-	return { eduardo, rudimar, carla };
+	return { ernesto, ricardo, celina };
 }
 
-describe('Portuguese frontmatter fixture (Eduardo vault)', () => {
+describe('Portuguese frontmatter fixture (Ernesto vault)', () => {
 	it('resolves pai/mae when stored as single-item Obsidian list properties', () => {
 		const app = new App();
-		const eduardo = makeTFile({
-			path: 'Pessoas/Eduardo List.md',
-			basename: 'Eduardo List',
+		const ernesto = makeTFile({
+			path: 'Pessoas/Ernesto List.md',
+			basename: 'Ernesto List',
 			extension: 'md',
 		});
-		const rudimar = makeTFile({
-			path: 'Pessoas/Rudimar List.md',
-			basename: 'Rudimar List',
+		const ricardo = makeTFile({
+			path: 'Pessoas/Ricardo List.md',
+			basename: 'Ricardo List',
 			extension: 'md',
 		});
-		const carla = makeTFile({
-			path: 'Pessoas/Carla List.md',
-			basename: 'Carla List',
+		const celina = makeTFile({
+			path: 'Pessoas/Celina List.md',
+			basename: 'Celina List',
 			extension: 'md',
 		});
-		app.vault.files.set(eduardo.path, eduardo);
-		app.vault.files.set(rudimar.path, rudimar);
-		app.vault.files.set(carla.path, carla);
-		app.metadataCache._setFrontmatter(rudimar, {
+		app.vault.files.set(ernesto.path, ernesto);
+		app.vault.files.set(ricardo.path, ricardo);
+		app.vault.files.set(celina.path, celina);
+		app.metadataCache._setFrontmatter(ricardo, {
 			cr_type: 'person',
-			cr_id: 'rudimar-list',
-			name: 'Rudimar List',
+			cr_id: 'ricardo-list',
+			name: 'Ricardo List',
 		});
-		app.metadataCache._setFrontmatter(carla, {
+		app.metadataCache._setFrontmatter(celina, {
 			cr_type: 'person',
-			cr_id: 'carla-list',
-			name: 'Carla List',
+			cr_id: 'celina-list',
+			name: 'Celina List',
 		});
-		app.metadataCache._setFrontmatter(eduardo, {
+		app.metadataCache._setFrontmatter(ernesto, {
 			cr_type: 'person',
-			cr_id: 'eduardo-list',
-			name: 'Eduardo List',
-			pai: ['[[Rudimar List]]'],
-			mae: ['[[Carla List]]'],
+			cr_id: 'ernesto-list',
+			name: 'Ernesto List',
+			pai: ['[[Ricardo List]]'],
+			mae: ['[[Celina List]]'],
 		});
 
 		const service = new FamilyGraphService(app);
@@ -158,17 +158,17 @@ describe('Portuguese frontmatter fixture (Eduardo vault)', () => {
 			},
 		});
 
-		const node = privates(service).extractPersonNode(eduardo) as {
+		const node = privates(service).extractPersonNode(ernesto) as {
 			fatherCrId?: string;
 			motherCrId?: string;
 		} | null;
-		expect(node?.fatherCrId).toBe('rudimar-list');
-		expect(node?.motherCrId).toBe('carla-list');
+		expect(node?.fatherCrId).toBe('ricardo-list');
+		expect(node?.motherCrId).toBe('celina-list');
 	});
 
 	it('resolves pai/mae/conjuge/filhos aliases and wikilink relations', () => {
 		const app = new App();
-		const { eduardo, rudimar } = seedFamily(app);
+		const { ernesto, ricardo } = seedFamily(app);
 		const service = new FamilyGraphService(app);
 		service.setPropertyAliases(portugueseAliases());
 		service.setSettings({
@@ -180,28 +180,28 @@ describe('Portuguese frontmatter fixture (Eduardo vault)', () => {
 			},
 		});
 
-		const eduardoNode = privates(service).extractPersonNode(eduardo) as {
+		const ernestoNode = privates(service).extractPersonNode(ernesto) as {
 			crId: string;
 			fatherCrId?: string;
 			motherCrId?: string;
 			birthDate?: string;
 			media?: string[];
 		} | null;
-		const rudimarNode = privates(service).extractPersonNode(rudimar) as {
+		const ricardoNode = privates(service).extractPersonNode(ricardo) as {
 			birthDate?: string;
 			spouseCrIds: string[];
 			childrenCrIds: string[];
 		} | null;
 
-		expect(eduardoNode).not.toBeNull();
-		expect(eduardoNode?.fatherCrId).toBe('rudimar-ebone-amarante');
-		expect(eduardoNode?.motherCrId).toBe('carla-de-cesaro');
-		expect(eduardoNode?.media).toEqual(['[[Fotos/Eduardo.jpg]]']);
+		expect(ernestoNode).not.toBeNull();
+		expect(ernestoNode?.fatherCrId).toBe('ricardo-elias-almeida');
+		expect(ernestoNode?.motherCrId).toBe('celina-de-cordova');
+		expect(ernestoNode?.media).toEqual(['[[Fotos/Ernesto.jpg]]']);
 
-		expect(rudimarNode).not.toBeNull();
-		expect(rudimarNode?.birthDate).toBe('1977');
-		expect(rudimarNode?.spouseCrIds).toContain('carla-de-cesaro');
-		expect(rudimarNode?.childrenCrIds).toContain('eduardo-de-cesaro');
+		expect(ricardoNode).not.toBeNull();
+		expect(ricardoNode?.birthDate).toBe('1977');
+		expect(ricardoNode?.spouseCrIds).toContain('celina-de-cordova');
+		expect(ricardoNode?.childrenCrIds).toContain('ernesto-de-cordova');
 	});
 
 	it('resolves wikilinks without PersonIndexService via metadata link dest', () => {
@@ -210,8 +210,8 @@ describe('Portuguese frontmatter fixture (Eduardo vault)', () => {
 		const service = new FamilyGraphService(app);
 		service.setPropertyAliases(portugueseAliases());
 
-		const crId = privates(service).extractCrIdFromWikilink('[[Rudimar Ebone Amarante]]');
-		expect(crId).toBe('rudimar-ebone-amarante');
+		const crId = privates(service).extractCrIdFromWikilink('[[Ricardo Elias Almeida]]');
+		expect(crId).toBe('ricardo-elias-almeida');
 	});
 
 	it('parses foto as media with or without alias, including embeds', () => {
@@ -246,19 +246,19 @@ describe('Portuguese frontmatter fixture (Eduardo vault)', () => {
 
 		const model = buildHeritageTreeModel({
 			familyGraph: service,
-			rootCrId: 'eduardo-de-cesaro',
+			rootCrId: 'ernesto-de-cordova',
 			view: 'family',
 			generations: 5,
 		});
 
 		expect(model).not.toBeNull();
-		expect(model!.people.some(p => p.crId === 'eduardo-de-cesaro')).toBe(true);
-		expect(model!.people.some(p => p.crId === 'rudimar-ebone-amarante')).toBe(true);
-		expect(model!.people.some(p => p.crId === 'carla-de-cesaro')).toBe(true);
+		expect(model!.people.some(p => p.crId === 'ernesto-de-cordova')).toBe(true);
+		expect(model!.people.some(p => p.crId === 'ricardo-elias-almeida')).toBe(true);
+		expect(model!.people.some(p => p.crId === 'celina-de-cordova')).toBe(true);
 
-		const eduardo = model!.people.find(p => p.crId === 'eduardo-de-cesaro')!;
-		expect(eduardo.fatherCrId).toBe('rudimar-ebone-amarante');
-		expect(eduardo.motherCrId).toBe('carla-de-cesaro');
+		const ernesto = model!.people.find(p => p.crId === 'ernesto-de-cordova')!;
+		expect(ernesto.fatherCrId).toBe('ricardo-elias-almeida');
+		expect(ernesto.motherCrId).toBe('celina-de-cordova');
 	});
 
 	it('resolves default chart root from settings cr_id', () => {
@@ -278,7 +278,7 @@ describe('Portuguese frontmatter fixture (Eduardo vault)', () => {
 
 		const settings = {
 			...DEFAULT_SETTINGS,
-			defaultRootPersonCrId: 'eduardo-de-cesaro',
+			defaultRootPersonCrId: 'ernesto-de-cordova',
 		} as CanvasRootsSettings;
 
 		const crId = resolveChartRootCrId({
@@ -287,7 +287,7 @@ describe('Portuguese frontmatter fixture (Eduardo vault)', () => {
 			familyGraph: service,
 			ignoreActiveNote: true,
 		});
-		expect(crId).toBe('eduardo-de-cesaro');
+		expect(crId).toBe('ernesto-de-cordova');
 	});
 
 	it('falls back to a person when no root is configured', () => {
@@ -311,78 +311,78 @@ describe('Portuguese frontmatter fixture (Eduardo vault)', () => {
 			ignoreActiveNote: true,
 		});
 		expect(crId).toBeTruthy();
-		expect(['carla-de-cesaro', 'eduardo-de-cesaro', 'rudimar-ebone-amarante']).toContain(crId);
+		expect(['celina-de-cordova', 'ernesto-de-cordova', 'ricardo-elias-almeida']).toContain(crId);
 	});
 
 	it('resolves accented/parenthetical names, MyHeritage foto paths, and full family network', () => {
 		const app = new App();
-		const folder = '02 - Areas/Família/Árvore genealógica/Pessoas';
-		const giovanni = makeTFile({
-			path: `${folder}/Giovanni (João) Rodegher.md`,
-			basename: 'Giovanni (João) Rodegher',
+		const folder = 'Demo/Família/Árvore genealógica/Pessoas';
+		const gustavo = makeTFile({
+			path: `${folder}/Gustavo (João) Rinaldo.md`,
+			basename: 'Gustavo (João) Rinaldo',
 			extension: 'md',
 		});
-		const angela = makeTFile({
-			path: `${folder}/Angela (mãe de Anna Paternoster).md`,
-			basename: 'Angela (mãe de Anna Paternoster)',
+		const alice = makeTFile({
+			path: `${folder}/Alice (mãe de Adriana Pedrosa).md`,
+			basename: 'Alice (mãe de Adriana Pedrosa)',
 			extension: 'md',
 		});
-		const armando = makeTFile({
-			path: `${folder}/Armando de Cesaro (irmão de Modesto).md`,
-			basename: 'Armando de Cesaro (irmão de Modesto)',
+		const augusto = makeTFile({
+			path: `${folder}/Augusto de Cordova (irmão de Marcelo).md`,
+			basename: 'Augusto de Cordova (irmão de Marcelo)',
 			extension: 'md',
 		});
-		const elisa = makeTFile({
-			path: `${folder}/Elisa Silvestrin.md`,
-			basename: 'Elisa Silvestrin',
+		const ester = makeTFile({
+			path: `${folder}/Ester Salgado.md`,
+			basename: 'Ester Salgado',
 			extension: 'md',
 		});
 		const child = makeTFile({
-			path: `${folder}/Anna Paternoster.md`,
-			basename: 'Anna Paternoster',
+			path: `${folder}/Adriana Pedrosa.md`,
+			basename: 'Adriana Pedrosa',
 			extension: 'md',
 		});
 
-		for (const f of [giovanni, angela, armando, elisa, child]) {
+		for (const f of [gustavo, alice, augusto, ester, child]) {
 			app.vault.files.set(f.path, f);
 		}
 
 		// YAML-quoted wikilinks arrive in frontmatter without the surrounding quotes
-		app.metadataCache._setFrontmatter(giovanni, {
+		app.metadataCache._setFrontmatter(gustavo, {
 			cr_type: 'person',
-			cr_id: 'giovanni-joao-rodegher',
-			name: 'Giovanni (João) Rodegher',
-			conjuge: ['[[Angela (mãe de Anna Paternoster)]]'],
-			filhos: ['[[Anna Paternoster]]'],
+			cr_id: 'gustavo-joao-rinaldo',
+			name: 'Gustavo (João) Rinaldo',
+			conjuge: ['[[Alice (mãe de Adriana Pedrosa)]]'],
+			filhos: ['[[Adriana Pedrosa]]'],
 		});
-		app.metadataCache._setFrontmatter(angela, {
+		app.metadataCache._setFrontmatter(alice, {
 			cr_type: 'person',
-			cr_id: 'angela-mae-de-anna-paternoster',
-			name: 'Angela (mãe de Anna Paternoster)',
-			conjuge: ['[[Giovanni (João) Rodegher]]'],
-			filhos: ['[[Anna Paternoster]]'],
+			cr_id: 'alice-mae-de-adriana-pedrosa',
+			name: 'Alice (mãe de Adriana Pedrosa)',
+			conjuge: ['[[Gustavo (João) Rinaldo]]'],
+			filhos: ['[[Adriana Pedrosa]]'],
 		});
-		app.metadataCache._setFrontmatter(armando, {
+		app.metadataCache._setFrontmatter(augusto, {
 			cr_type: 'person',
-			cr_id: 'armando-de-cesaro-irmao-de-modesto',
-			name: 'Armando de Cesaro (irmão de Modesto)',
+			cr_id: 'augusto-de-cordova-irmao-de-marcelo',
+			name: 'Augusto de Cordova (irmão de Marcelo)',
 			pai: '',
 			mae: '',
-			conjuge: ['[[Elisa Silvestrin]]'],
+			conjuge: ['[[Ester Salgado]]'],
 		});
-		app.metadataCache._setFrontmatter(elisa, {
+		app.metadataCache._setFrontmatter(ester, {
 			cr_type: 'person',
-			cr_id: 'elisa-silvestrin',
-			name: 'Elisa Silvestrin',
-			foto: '[[Fotos/MyHeritage/Elisa Silvestrin - Elisa Silvestrin.jpg]]',
-			conjuge: ['[[Armando de Cesaro (irmão de Modesto)]]'],
+			cr_id: 'ester-salgado',
+			name: 'Ester Salgado',
+			foto: '[[Fotos/Album/Ester Salgado - Ester Salgado.jpg]]',
+			conjuge: ['[[Augusto de Cordova (irmão de Marcelo)]]'],
 		});
 		app.metadataCache._setFrontmatter(child, {
 			cr_type: 'person',
-			cr_id: 'anna-paternoster',
-			name: 'Anna Paternoster',
-			pai: '[[Giovanni (João) Rodegher]]',
-			mae: '[[Angela (mãe de Anna Paternoster)]]',
+			cr_id: 'adriana-pedrosa',
+			name: 'Adriana Pedrosa',
+			pai: '[[Gustavo (João) Rinaldo]]',
+			mae: '[[Alice (mãe de Adriana Pedrosa)]]',
 		});
 
 		const service = new FamilyGraphService(app);
@@ -397,26 +397,26 @@ describe('Portuguese frontmatter fixture (Eduardo vault)', () => {
 		});
 		service.ensureCacheLoaded();
 
-		const giovanniNode = service.getPersonByCrId('giovanni-joao-rodegher');
-		expect(giovanniNode?.name).toContain('João');
-		expect(giovanniNode?.file.path).toContain('Árvore genealógica');
+		const gustavoNode = service.getPersonByCrId('gustavo-joao-rinaldo');
+		expect(gustavoNode?.name).toContain('João');
+		expect(gustavoNode?.file.path).toContain('Árvore genealógica');
 
-		const elisaNode = privates(service).extractPersonNode(elisa) as { media?: string[] } | null;
-		expect(elisaNode?.media?.[0]).toContain('Elisa Silvestrin - Elisa Silvestrin.jpg');
+		const esterNode = privates(service).extractPersonNode(ester) as { media?: string[] } | null;
+		expect(esterNode?.media?.[0]).toContain('Ester Salgado - Ester Salgado.jpg');
 
 		const model = buildHeritageTreeModel({
 			familyGraph: service,
-			rootCrId: 'giovanni-joao-rodegher',
+			rootCrId: 'gustavo-joao-rinaldo',
 			view: 'family',
 			generations: 5,
 		});
 		expect(model).not.toBeNull();
 		const ids = new Set(model!.people.map(p => p.crId));
-		expect(ids.has('giovanni-joao-rodegher')).toBe(true);
-		expect(ids.has('angela-mae-de-anna-paternoster')).toBe(true);
-		expect(ids.has('anna-paternoster')).toBe(true);
+		expect(ids.has('gustavo-joao-rinaldo')).toBe(true);
+		expect(ids.has('alice-mae-de-adriana-pedrosa')).toBe(true);
+		expect(ids.has('adriana-pedrosa')).toBe(true);
 		// Spouse of a collateral relative is reached through the connected network
-		// when linked; Armando is linked via Elisa only — include when related.
+		// when linked; Augusto is linked via Ester only — include when related.
 		expect(model!.visibleCount).toBeGreaterThanOrEqual(3);
 		expect(model!.totalPeople).toBe(5);
 	});

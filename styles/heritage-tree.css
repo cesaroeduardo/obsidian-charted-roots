@@ -290,9 +290,13 @@
 }
 
 .cr-ht-living-dot {
-  position: absolute;
-  right: -1px;
-  bottom: -1px;
+  position: relative;
+  grid-column: 1;
+  grid-row: 1;
+  align-self: end;
+  justify-self: end;
+  box-sizing: border-box;
+  margin: 0 -1px 1px 0;
   width: 10px;
   height: 10px;
   border-radius: 50%;
@@ -1342,37 +1346,6 @@
   white-space: nowrap;
 }
 
-.cr-heritage-tree .cr-ht-pedigree .cr-ht-pedigree-sex {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  flex: 0 0 12px;
-  width: 12px;
-  height: 12px;
-  color: var(--text-muted);
-}
-
-.cr-heritage-tree .cr-ht-pedigree .cr-ht-pedigree-sex svg {
-  display: block;
-  width: 12px;
-  height: 12px;
-}
-
-.cr-heritage-tree .cr-ht-pedigree:not(.cr-ht-descendants) .cr-ht-card-text.has-inline-sex {
-  display: grid;
-  grid-template-columns: 12px minmax(0, 1fr);
-  align-items: center;
-  column-gap: 4px;
-}
-
-.cr-heritage-tree .cr-ht-pedigree:not(.cr-ht-descendants) .has-inline-sex > .cr-ht-pedigree-name {
-  min-width: 0;
-}
-
-.cr-heritage-tree .cr-ht-pedigree:not(.cr-ht-descendants) .has-inline-sex > .cr-ht-pedigree-date {
-  grid-column: 1 / -1;
-}
-
 /* Header segmented control and matching control heights */
 .cr-heritage-tree .cr-heritage-chrome {
   --cr-heritage-control-height: 36px;
@@ -1669,11 +1642,6 @@
   white-space: nowrap;
   text-overflow: ellipsis;
   line-height: 16px;
-}
-
-.cr-heritage-tree .cr-ht-pedigree:not(.cr-ht-descendants) .cr-ht-card-text.has-inline-sex {
-  display: grid;
-  grid-template-columns: 12px minmax(0, 1fr);
 }
 
 .cr-heritage-tree .cr-ht-family .cr-ht-card-name[title],
