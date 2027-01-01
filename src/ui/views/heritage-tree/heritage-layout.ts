@@ -258,6 +258,35 @@ export function layoutFamilyUnits(
 }
 
 /**
+ * Break a label into lines that each fit `maxWidth`.
+ * A single token that is still too wide is shortened with an ellipsis.
+ */
+export function wrapLabelLines(
+	text: string,
+	maxWidth: number,
+	measure: (s: string) => number
+): string[] {
+	const clean = (text ?? '').trim().replace(/\s+/g, ' ');
+	if (!clean) return [];
+	if (measure(clean) <= maxWidth) return [clean];
+
+	const words = clean.split(' ');
+	const lines: string[] = [];
+	let current = '';
+	for (const word of words) {
+		const next = current ? `${current} ${word}` : word;
+		if (current && measure(next) > maxWidth) {
+			lines.push(current);
+			current = word;
+		} else {
+			current = next;
+		}
+	}
+	if (current) lines.push(current);
+	return lines.map(line => (measure(line) <= maxWidth ? line : fitText(line, maxWidth, measure)));
+}
+
+/**
  * Truncate `text` with an ellipsis so it fits `maxWidth`, using `measure`.
  */
 export function fitText(text: string, maxWidth: number, measure: (s: string) => number): string {

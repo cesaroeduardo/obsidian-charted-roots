@@ -415,7 +415,14 @@
 }
 
 /* Pedigree layout */
+.cr-ht-pedigree {
+  position: relative;
+  min-width: max-content;
+}
+
 .cr-ht-pedigree-columns {
+  position: relative;
+  z-index: 1;
   display: flex;
   align-items: stretch;
   gap: var(--cr-ht-pedigree-col-gap);

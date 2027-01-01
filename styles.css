@@ -8,7 +8,7 @@
  * GitHub: https://github.com/banisterious/obsidian-charted-roots
  *
  * BUILD INFORMATION:
- * - Generated: 2027-01-01 15:37:31 UTC
+ * - Generated: 2027-01-01 15:41:11 UTC
  * - Components: 51 files
  * - Build System: Node.js CSS Build Script v1.0.0
  *
@@ -18726,7 +18726,7 @@ settings:
    COMPONENT: HERITAGE-TREE.CSS
    ========================================================================== */
 
-/* Component Size: 562 lines, 11.8 KB */
+/* Component Size: 569 lines, 11.9 KB */
 
 /* Heritage tree — inherits Obsidian theme tokens (e.g. "mono black / Monochrome Charcoal").
    Sex/branch colors are thin accents only; cards stay neutral for WCAG AA contrast. */
@@ -19145,7 +19145,14 @@ settings:
 }
 
 /* Pedigree layout */
+.cr-ht-pedigree {
+  position: relative;
+  min-width: max-content;
+}
+
 .cr-ht-pedigree-columns {
+  position: relative;
+  z-index: 1;
   display: flex;
   align-items: stretch;
   gap: var(--cr-ht-pedigree-col-gap);
@@ -41912,11 +41919,11 @@ body.cr-media-linker-active .suggestion-container {
    ========================================================================== */
 
 /*
- * Build completed: 2027-01-01 15:37:31 UTC
+ * Build completed: 2027-01-01 15:41:11 UTC
  * Components processed: 51
- * Total lines: 41434
- * Total size: 851.95 KB
- * Build duration: 0.01 seconds
+ * Total lines: 41441
+ * Total size: 852.05 KB
+ * Build duration: 0.02 seconds
  *
  * Component breakdown:
  * - variables.css: 80 lines, 2.48 KB
@@ -41939,7 +41946,7 @@ body.cr-media-linker-active .suggestion-container {
  * - folder-scan.css: 155 lines, 2.6 KB
  * - relationship-calculator.css: 302 lines, 5.27 KB
  * - family-chart-view.css: 1551 lines, 40.94 KB
- * - heritage-tree.css: 562 lines, 11.8 KB
+ * - heritage-tree.css: 569 lines, 11.9 KB
  * - family-chart-export.css: 699 lines, 14.78 KB
  * - report-wizard.css: 908 lines, 19.89 KB
  * - book-builder.css: 373 lines, 7.45 KB

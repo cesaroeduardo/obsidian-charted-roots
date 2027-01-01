@@ -5,6 +5,7 @@ import {
 	layoutFamilyUnits,
 	normalizeHeritageSpacing,
 	splitPersonName,
+	wrapLabelLines,
 } from '../src/ui/views/heritage-tree/heritage-layout';
 
 describe('splitPersonName', () => {
@@ -112,5 +113,18 @@ describe('fitText', () => {
 		const out = fitText('Almeida', 50, measure);
 		expect(out.endsWith('…')).toBe(true);
 		expect(measure(out)).toBeLessThanOrEqual(50);
+	});
+});
+
+describe('wrapLabelLines', () => {
+	const measure = (s: string) => s.length * 10;
+	it('keeps a short surname on one line', () => {
+		expect(wrapLabelLines('de Cordova', 120, measure)).toEqual(['de Cordova']);
+	});
+	it('wraps a long surname instead of cutting it', () => {
+		const lines = wrapLabelLines('de Cordova Almeida', 100, measure);
+		expect(lines.length).toBeGreaterThan(1);
+		expect(lines.join(' ')).toBe('de Cordova Almeida');
+		for (const line of lines) expect(measure(line)).toBeLessThanOrEqual(100);
 	});
 });

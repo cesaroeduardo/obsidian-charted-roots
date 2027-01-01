@@ -8,12 +8,12 @@ import type { HeritagePersonCard, HeritagePlaceholder, HeritageTreeModel, Herita
 import { formatLifeLabel } from './heritage-tree-model';
 import { avatarInitials } from './heritage-avatar';
 import {
-	fitText,
 	heritageSpacingCssVars,
 	heritageSpacingMetrics,
 	normalizeHeritageSpacing,
 	splitPersonName,
 	layoutFamilyUnits,
+	wrapLabelLines,
 	type FamilyLayoutLink,
 	type FamilyLayoutUnit,
 	type HeritageSpacing,
@@ -477,7 +477,11 @@ export class HeritageTreeRenderer {
 		const layoutUnits: FamilyLayoutUnit[] = units.map(u => ({
 			id: u.id,
 			generation: u.generation,
-			width: u.el.offsetWidth || metrics.cardWidth,
+			width: u.el.offsetWidth || (
+				u.members.length > 1
+					? metrics.cardWidth * 2 + metrics.coupleGap
+					: metrics.cardWidth
+			),
 			order: u.order,
 		}));
 
@@ -571,17 +575,17 @@ export class HeritageTreeRenderer {
 			);
 			if (children.length === 0) continue;
 
-			const link = couple.el.querySelector('.cr-ht-couple-link') as HTMLElement | null;
+			const link = couple.el.querySelector<HTMLElement>('.cr-ht-couple-link');
 			const originEl = link ?? couple.el;
 			const origin = toLocal(originEl);
 			let childTop = Infinity;
-		for (const child of children) {
-			const childEl = cardEls.get(child.crId);
-			if (childEl) childTop = Math.min(childTop, toLocal(childEl).top);
-		}
-		const midY = Number.isFinite(childTop) && childTop > origin.bottom
-			? (origin.bottom + childTop) / 2
-			: origin.bottom + 18;
+			for (const child of children) {
+				const childEl = cardEls.get(child.crId);
+				if (childEl) childTop = Math.min(childTop, toLocal(childEl).top);
+			}
+			const midY = Number.isFinite(childTop) && childTop > origin.bottom
+				? (origin.bottom + childTop) / 2
+				: origin.bottom + 18;
 
 			const childCenters: number[] = [];
 			for (const child of children) {
@@ -611,9 +615,10 @@ export class HeritageTreeRenderer {
 		}
 	}
 
-	/** Pedigree: root left, ancestors branching right. */
+	/** Pedigree: root left, ancestors branching right, with elbow connectors. */
 	private renderPedigree(model: HeritageTreeModel, stage: HTMLElement): void {
 		const wrap = stage.createDiv({ cls: 'cr-ht-pedigree' });
+		const connectors = wrap.createDiv({ cls: 'cr-ht-connectors' });
 		const bySosa = new Map(model.people.map(p => [p.sosa, p]));
 		const maxGen = model.generations;
 
@@ -624,6 +629,7 @@ export class HeritageTreeRenderer {
 			const end = 2 ** (gen + 1) - 1;
 			for (let sosa = start; sosa <= end; sosa++) {
 				const slot = col.createDiv({ cls: 'cr-ht-pedigree-slot' });
+				slot.dataset.sosa = String(sosa);
 				const person = bySosa.get(sosa);
 				if (person) {
 					this.createPersonCard(slot, person, { showDates: true });
@@ -631,6 +637,63 @@ export class HeritageTreeRenderer {
 					const ph = model.placeholders.find(p => p.sosa === sosa);
 					if (ph) this.createPlaceholder(slot, ph);
 					else slot.createDiv({ cls: 'cr-ht-pedigree-empty' });
+				}
+			}
+		}
+
+		const draw = () => this.drawPedigreeConnectors(wrap, connectors, maxGen);
+		draw();
+		requestAnimationFrame(draw);
+	}
+
+	private drawPedigreeConnectors(wrap: HTMLElement, layer: HTMLElement, maxGen: number): void {
+		layer.empty();
+		const rootBox = wrap.getBoundingClientRect();
+		const scale = this.state.scale || 1;
+		const slots = new Map<number, HTMLElement>();
+		wrap.querySelectorAll<HTMLElement>('.cr-ht-pedigree-slot[data-sosa]').forEach(slot => {
+			const sosa = Number(slot.dataset.sosa);
+			if (Number.isFinite(sosa)) slots.set(sosa, slot);
+		});
+
+		const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+		svg.setAttribute('class', 'cr-ht-connector-svg');
+		svg.style.width = `${wrap.scrollWidth}px`;
+		svg.style.height = `${wrap.scrollHeight}px`;
+		layer.appendChild(svg);
+
+		const box = (el: HTMLElement) => {
+			const b = el.getBoundingClientRect();
+			return {
+				left: (b.left - rootBox.left) / scale,
+				right: (b.right - rootBox.left) / scale,
+				cy: (b.top - rootBox.top) / scale + b.height / (2 * scale),
+			};
+		};
+
+		for (let gen = 0; gen < maxGen; gen++) {
+			const start = 2 ** gen;
+			const end = 2 ** (gen + 1) - 1;
+			for (let sosa = start; sosa <= end; sosa++) {
+				const childEl = slots.get(sosa)?.querySelector<HTMLElement>('.cr-ht-card, .cr-ht-placeholder')
+					?? slots.get(sosa);
+				if (!childEl) continue;
+				const child = box(childEl);
+				for (const parentSosa of [sosa * 2, sosa * 2 + 1]) {
+					const parentSlot = slots.get(parentSosa);
+					const parentEl = parentSlot?.querySelector<HTMLElement>('.cr-ht-card, .cr-ht-placeholder');
+					if (!parentEl) continue;
+					const parent = box(parentEl);
+					const midX = (child.right + parent.left) / 2;
+					const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+					path.setAttribute('class', 'cr-ht-connector-path');
+					path.setAttribute('d', [
+						`M ${child.right} ${child.cy}`,
+						`L ${midX} ${child.cy}`,
+						`L ${midX} ${parent.cy}`,
+						`L ${parent.left} ${parent.cy}`,
+					].join(' '));
+					svg.appendChild(path);
 				}
 			}
 		}
@@ -675,7 +738,7 @@ export class HeritageTreeRenderer {
 			clip.setAttribute('id', clipId);
 			const clipCircle = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
 			clipCircle.setAttribute('cx', String(cx));
-		clipCircle.setAttribute('cy', String(cy - 22));
+			clipCircle.setAttribute('cy', String(cy - 22));
 			clipCircle.setAttribute('r', '30');
 			clip.appendChild(clipCircle);
 			defs.appendChild(clip);
@@ -707,18 +770,19 @@ export class HeritageTreeRenderer {
 			name.setAttribute('text-anchor', 'middle');
 			name.setAttribute('class', 'cr-ht-fan-root-name');
 			const rootParts = splitPersonName(root.name);
-			const rootLine1 = document.createElementNS('http://www.w3.org/2000/svg', 'tspan');
-			rootLine1.setAttribute('x', String(cx));
-			rootLine1.textContent = rootParts.given || root.name;
-			name.appendChild(rootLine1);
-			if (rootParts.surnames) {
-				const rootLine2 = document.createElementNS('http://www.w3.org/2000/svg', 'tspan');
-				rootLine2.setAttribute('x', String(cx));
-				rootLine2.setAttribute('dy', '1.15em');
-				rootLine2.setAttribute('class', 'cr-ht-fan-root-surname');
-				rootLine2.textContent = rootParts.surnames;
-				name.appendChild(rootLine2);
-			}
+			const rootMeasure = (text: string): number => text.length * 7;
+			const rootLines = [
+				rootParts.given || root.name,
+				...wrapLabelLines(rootParts.surnames, (innerR - 10) * 2, rootMeasure),
+			];
+			rootLines.forEach((line, i) => {
+				const tspan = document.createElementNS('http://www.w3.org/2000/svg', 'tspan');
+				tspan.setAttribute('x', String(cx));
+				if (i > 0) tspan.setAttribute('dy', '1.15em');
+				if (i > 0) tspan.setAttribute('class', 'cr-ht-fan-root-surname');
+				tspan.textContent = line;
+				name.appendChild(tspan);
+			});
 			const rootTitle = document.createElementNS('http://www.w3.org/2000/svg', 'title');
 			rootTitle.textContent = root.name;
 			rootGroup.appendChild(rootTitle);
@@ -728,7 +792,7 @@ export class HeritageTreeRenderer {
 			if (life) {
 				const dates = document.createElementNS('http://www.w3.org/2000/svg', 'text');
 				dates.setAttribute('x', String(cx));
-				dates.setAttribute('y', String(cy + (splitPersonName(root.name).surnames ? 62 : 46)));
+				dates.setAttribute('y', String(cy + 26 + rootLines.length * 15 + 8));
 				dates.setAttribute('text-anchor', 'middle');
 				dates.setAttribute('class', 'cr-ht-fan-root-dates');
 				dates.textContent = life;
@@ -750,11 +814,15 @@ export class HeritageTreeRenderer {
 				const sosa = start + i;
 				const a0 = Math.PI - (i / count) * Math.PI;
 				const a1 = Math.PI - ((i + 1) / count) * Math.PI;
+				const midRForGap = (r0 + r1) / 2;
+				const gapAngle = Math.min(0.02, 6 / Math.max(midRForGap, 1), (a0 - a1) * 0.18);
+				const drawA0 = a0 - gapAngle / 2;
+				const drawA1 = a1 + gapAngle / 2;
 				const person = bySosa.get(sosa);
 				const branch = person?.branch ?? model.placeholders.find(p => p.sosa === sosa)?.branch ?? 'root';
 
 				const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
-				path.setAttribute('d', this.describeArc(cx, cy, r0, r1, a0, a1));
+				path.setAttribute('d', this.describeArc(cx, cy, r0, r1, drawA0, drawA1));
 				path.setAttribute('class', `cr-ht-fan-segment branch-${branch}`);
 				if (person) {
 					path.addEventListener('click', () => this.handleCardActivate(person.crId));
@@ -782,21 +850,24 @@ export class HeritageTreeRenderer {
 					path.appendChild(title);
 					const labelTitle = document.createElementNS('http://www.w3.org/2000/svg', 'title');
 					labelTitle.textContent = titleText;
-					this.fillFanLabel(label, person.name, ringWidth - 16, tx);
 					label.appendChild(labelTitle);
 				} else {
 					label.textContent = '+';
 					label.setAttribute('class', 'cr-ht-fan-label is-placeholder');
 				}
 				svg.appendChild(label);
+				if (person) {
+					const ringPad = 18;
+					this.fillFanLabel(label, person.name, ringWidth - ringPad, tx);
+				}
 			}
 		}
 	}
 
 	/**
-	 * Fan label: given name on one line, surnames on the next, both along the radius.
-	 * Lines are shortened with an ellipsis only when they exceed the ring thickness;
-	 * the full name stays available in the tooltip.
+	 * Fan label: given name and surnames along the radius, wrapped so each line
+	 * fits the ring. A single token is shortened only when it cannot fit.
+	 * The full name stays in the tooltip.
 	 */
 	private fillFanLabel(label: SVGTextElement, fullName: string, maxWidth: number, tx: number): void {
 		const { given, surnames } = splitPersonName(fullName);
@@ -810,14 +881,16 @@ export class HeritageTreeRenderer {
 			}
 			return text.length * 6.4;
 		};
-		const lines = surnames ? [given, surnames] : [given || fullName];
-		const fitted = lines.map(line => fitText(line, Math.max(maxWidth, 24), measure));
+		const width = Math.max(maxWidth, 24);
+		const givenLines = wrapLabelLines(given || fullName, width, measure);
+		const surnameLines = wrapLabelLines(surnames, width, measure);
+		const fitted = [...givenLines, ...surnameLines];
 		label.textContent = '';
 		fitted.forEach((line, i) => {
 			const tspan = document.createElementNS('http://www.w3.org/2000/svg', 'tspan');
 			tspan.setAttribute('x', String(tx));
-			tspan.setAttribute('dy', i === 0 ? (fitted.length > 1 ? '-0.55em' : '0') : '1.15em');
-			if (i === 0) tspan.setAttribute('class', 'cr-ht-fan-label-given');
+			tspan.setAttribute('dy', i === 0 ? (fitted.length > 1 ? '-0.55em' : '0') : '1.12em');
+			if (i < givenLines.length) tspan.setAttribute('class', 'cr-ht-fan-label-given');
 			tspan.textContent = line;
 			label.appendChild(tspan);
 		});
