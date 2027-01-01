@@ -1719,10 +1719,10 @@ function renderHeritageTreePreferencesCard(
 
 	new Setting(content)
 		.setName('Visão inicial')
-		.setDesc('Família, Pedigree ou Leque')
+		.setDesc('Árvore, Linhagem ou Leque')
 		.addDropdown(dropdown => dropdown
-			.addOption('family', 'Família')
-			.addOption('pedigree', 'Pedigree')
+			.addOption('family', 'Árvore')
+			.addOption('pedigree', 'Linhagem')
 			.addOption('fan', 'Leque')
 			.setValue(plugin.settings.defaultHeritageTreeView || 'family')
 			.onChange(async (value) => {
@@ -1747,7 +1747,7 @@ function renderHeritageTreePreferencesCard(
 
 	new Setting(content)
 		.setName('Espaçamento')
-		.setDesc('Distância entre cards e gerações nas visões Família, Pedigree e Leque. Vale ao reabrir a árvore.')
+		.setDesc('Distância entre cards e gerações nas visões Árvore, Linhagem e Leque. Vale ao reabrir a árvore.')
 		.addDropdown(dropdown => dropdown
 			.addOption('compact', 'Compacto')
 			.addOption('comfortable', 'Confortável')

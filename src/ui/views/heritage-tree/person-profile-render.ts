@@ -73,8 +73,8 @@ function renderMiniTree(container: HTMLElement, tree: ProfileMiniTree, actions: 
 
 	const modes = head.createDiv({ cls: 'cr-pp-tree-modes' });
 	const modeButtons: Array<[HeritageProfileView, string]> = [
-		['family', 'Família'],
-		['pedigree', 'Pedigree'],
+		['family', 'Árvore'],
+		['pedigree', 'Linhagem'],
 		['fan', 'Leque'],
 	];
 	for (const [view, label] of modeButtons) {

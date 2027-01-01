@@ -167,3 +167,18 @@ export function formatLifeLabel(card: HeritagePersonCard, today: Date = new Date
 	if (death) return '† ' + death.text;
 	return '†';
 }
+
+/** Compact description below a person's name in the fan chart. */
+export function formatFanLifeLabel(card: HeritagePersonCard, today: Date = new Date()): string {
+	const birth = parseLifeDate(card.birthDate || card.birthYear);
+	const death = parseLifeDate(card.deathDate || card.deathYear);
+	if (!birth && (card.isLiving || !death)) return '';
+	const full = formatLifeLabel(card, today);
+	const parts = full.split(' · ');
+	const age = parts.length > 1 ? parts[parts.length - 1].replace(/ anos?$/, '') : '';
+	const suffix = age ? ' (' + age + ')' : '';
+	if (card.isLiving) return String(birth!.year) + suffix;
+	if (birth && death) return String(birth.year) + '–' + String(death.year) + suffix;
+	if (birth) return String(birth.year) + ' †';
+	return '† ' + String(death!.year);
+}

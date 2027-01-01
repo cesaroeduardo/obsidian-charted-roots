@@ -8,7 +8,7 @@
  * GitHub: https://github.com/banisterious/obsidian-charted-roots
  *
  * BUILD INFORMATION:
- * - Generated: 2027-01-01 17:19:30 UTC
+ * - Generated: 2027-01-01 17:29:32 UTC
  * - Components: 52 files
  * - Build System: Node.js CSS Build Script v1.0.0
  *
@@ -18726,7 +18726,7 @@ settings:
    COMPONENT: HERITAGE-TREE.CSS
    ========================================================================== */
 
-/* Component Size: 717 lines, 14.53 KB */
+/* Component Size: 970 lines, 19.89 KB */
 
 /* Heritage tree — inherits Obsidian theme tokens (e.g. "mono black / Monochrome Charcoal").
    Sex/branch colors are thin accents only; cards stay neutral for WCAG AA contrast. */
@@ -18790,11 +18790,28 @@ settings:
   flex-wrap: wrap;
 }
 
+.cr-heritage-chrome-left {
+  flex: 1 1 260px;
+}
+
+.cr-heritage-chrome-right {
+  margin-left: auto;
+  justify-content: flex-end;
+}
+
 .cr-heritage-counter {
-  font-size: 13px;
-  color: var(--cr-ht-muted);
+  position: absolute;
+  left: 16px;
+  bottom: 16px;
+  z-index: 3;
+  padding: 4px 8px;
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--background-primary) 88%, transparent);
+  font-size: 11px;
+  color: var(--text-muted);
   font-variant-numeric: tabular-nums;
-  font-weight: 500;
+  font-weight: 400;
+  pointer-events: none;
 }
 
 .cr-heritage-switcher {
@@ -18807,24 +18824,43 @@ settings:
 }
 
 .cr-heritage-switcher-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  width: 32px;
+  height: 30px;
   border: none;
   background: transparent;
-  color: var(--cr-ht-muted);
-  padding: 6px 12px;
-  border-radius: 8px;
+  color: var(--text-muted);
+  padding: 0;
+  border-radius: 7px;
   font-size: 13px;
   font-weight: 600;
+  box-shadow: none;
   cursor: pointer;
 }
 
-.cr-heritage-switcher-btn:hover {
-  color: var(--cr-ht-ink);
+.cr-heritage-switcher-btn svg {
+  width: 17px;
+  height: 17px;
 }
 
-.cr-heritage-switcher-btn.is-active {
-  background: var(--cr-ht-card-bg);
-  color: var(--cr-ht-ink);
-  box-shadow: 0 0 0 1px var(--cr-ht-border);
+.cr-heritage-switcher-btn:hover {
+  background: var(--background-modifier-hover);
+  color: var(--text-normal);
+}
+
+.cr-heritage-switcher-btn.is-active,
+.cr-heritage-switcher-btn.is-active:hover {
+  background: var(--text-normal);
+  color: var(--background-primary);
+  box-shadow: none;
+}
+
+.cr-heritage-switcher-btn:focus-visible {
+  outline: 2px solid var(--text-normal);
+  outline-offset: 1px;
 }
 
 .cr-heritage-generations {
@@ -18894,7 +18930,8 @@ settings:
 .cr-heritage-stage {
   transform-origin: 0 0;
   will-change: transform;
-  padding: 24px;
+  padding: 0;
+  margin: 0;
 }
 
 /* Person cards — neutral surface with a uniform border */
@@ -19065,7 +19102,7 @@ settings:
   flex-direction: column;
   align-items: center;
   min-width: max-content;
-  padding: 32px 56px 64px;
+  padding: 8px;
 }
 
 .cr-ht-connectors {
@@ -19156,7 +19193,7 @@ settings:
   align-items: stretch;
   gap: var(--cr-ht-pedigree-col-gap);
   min-width: max-content;
-  padding: 32px 56px;
+  padding: 8px;
 }
 
 .cr-ht-pedigree-col {
@@ -19182,7 +19219,8 @@ settings:
 .cr-ht-fan {
   display: flex;
   justify-content: center;
-  padding: 24px 40px 48px;
+  padding: 0;
+  margin: 0;
 }
 
 .cr-ht-fan-svg {
@@ -19308,19 +19346,23 @@ settings:
   max-width: 480px;
 }
 
-.cr-heritage-search-field {
+.cr-heritage-tree .cr-heritage-search-field {
   display: flex;
   align-items: center;
+  box-sizing: border-box;
   gap: 8px;
+  width: 100%;
+  min-height: 36px;
   padding: 0 10px;
-  background: var(--cr-ht-card-bg);
-  border: 1px solid var(--cr-ht-border);
+  background: var(--background-primary);
+  border: 1px solid var(--background-modifier-border);
   border-radius: 8px;
+  cursor: text;
 }
 
-.cr-heritage-search-field:focus-within {
-  border-color: var(--cr-ht-accent);
-  box-shadow: 0 0 0 1px var(--cr-ht-accent);
+.cr-heritage-tree .cr-heritage-search-field:focus-within {
+  border-color: var(--interactive-accent);
+  box-shadow: 0 0 0 1px var(--interactive-accent);
 }
 
 .cr-heritage-search-icon,
@@ -19336,18 +19378,64 @@ settings:
   height: 16px;
 }
 
-.cr-heritage-search .cr-heritage-search-input {
-  flex: 1;
+.cr-heritage-search-icon,
+.cr-heritage-search-icon *,
+.cr-heritage-search .cr-heritage-search-kbd {
+  pointer-events: none;
+}
+
+.cr-heritage-search-icon {
+  color: var(--text-muted);
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.cr-heritage-tree .cr-heritage-search .cr-heritage-search-field input.cr-heritage-search-input,
+.cr-heritage-tree .cr-heritage-search .cr-heritage-search-field input.cr-heritage-search-input:hover,
+.cr-heritage-tree .cr-heritage-search .cr-heritage-search-field input.cr-heritage-search-input:focus,
+.cr-heritage-tree .cr-heritage-search .cr-heritage-search-field input.cr-heritage-search-input:focus-visible {
+  appearance: none;
+  -webkit-appearance: none;
+  flex: 1 1 0;
   min-width: 0;
   width: 100%;
   height: 34px;
+  margin: 0;
   padding: 0;
-  border: none;
-  box-shadow: none;
-  outline: none;
-  background: transparent;
-  color: var(--cr-ht-ink);
+  border: 0 !important;
+  border-radius: 0;
+  box-shadow: none !important;
+  outline: none !important;
+  background: transparent !important;
+  color: var(--text-normal);
   font-size: 14px;
+}
+
+.cr-heritage-search .cr-heritage-search-input::placeholder {
+  color: var(--text-muted);
+}
+
+.cr-heritage-search .cr-heritage-search-kbd {
+  order: 3;
+  margin: 0 0 0 auto;
+  flex: 0 0 auto;
+  padding: 1px 5px;
+  border: 1px solid var(--background-modifier-border);
+  border-bottom-width: 2px;
+  border-radius: 4px;
+  background: var(--background-secondary);
+  color: var(--text-muted);
+  font-family: var(--font-interface);
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 16px;
+  white-space: nowrap;
+  box-shadow: none;
+  user-select: none;
+}
+
+.cr-heritage-search .cr-heritage-search-kbd[hidden] {
+  display: none;
 }
 
 .cr-heritage-search-results {
@@ -19443,6 +19531,171 @@ settings:
   outline: 3px solid var(--cr-ht-accent);
   outline-offset: 3px;
   box-shadow: 0 0 0 10px color-mix(in srgb, var(--cr-ht-accent) 25%, transparent);
+}
+
+.cr-heritage-home-btn {
+  box-sizing: border-box;
+  justify-content: center;
+  width: 32px;
+  padding: 0;
+}
+
+.cr-heritage-home-btn svg {
+  width: 17px;
+  height: 17px;
+}
+
+.cr-heritage-home-btn:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.cr-ht-fan-person {
+  pointer-events: none;
+}
+
+.cr-ht-fan-avatar-bg {
+  fill: var(--cr-ht-surface);
+  stroke: var(--cr-ht-border);
+  stroke-width: 1;
+}
+
+.cr-ht-fan-avatar-initials {
+  fill: var(--cr-ht-ink);
+  font-weight: 600;
+  text-anchor: middle;
+}
+
+.cr-ht-fan-label .cr-ht-fan-label-description {
+  fill: var(--cr-ht-muted);
+  font-weight: 400;
+  stroke-width: 2px;
+}
+
+.cr-ht-fan-root-circle.is-search-highlight,
+.cr-ht-fan-segment.is-search-highlight {
+  stroke: var(--interactive-accent);
+  stroke-width: 4px;
+}
+
+/* Use all available space in both the heritage and classic family chart views. */
+.workspace-leaf-content .view-content.cr-family-chart-view,
+.view-content.cr-family-chart-view {
+  box-sizing: border-box;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  margin: 0;
+  overflow: hidden;
+}
+
+.cr-family-chart-view > .cr-fcv-content,
+.cr-family-chart-view .cr-fcv-chart-container {
+  box-sizing: border-box;
+  flex: 1 1 0;
+  width: 100%;
+  min-width: 0;
+  min-height: 0;
+  padding: 0;
+  margin: 0;
+}
+
+.cr-family-chart-view .cr-fcv-chart-container > svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.cr-family-chart-view.is-heritage-mode .cr-fcv-chart-container {
+  display: flex;
+  align-items: stretch;
+}
+
+.cr-family-chart-view .cr-heritage-tree {
+  box-sizing: border-box;
+  flex: 1 1 auto;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  padding: 0;
+  margin: 0;
+}
+
+.cr-heritage-tree .cr-heritage-viewport {
+  box-sizing: border-box;
+  flex: 1 1 0;
+  width: 100%;
+  min-height: 0;
+  padding: 0;
+  margin: 0;
+}
+
+.cr-heritage-tree .cr-heritage-chrome {
+  position: relative;
+  flex: 0 0 auto;
+  overflow: visible;
+  z-index: 30;
+}
+
+.cr-heritage-tree .cr-heritage-search-results {
+  z-index: 40;
+  box-sizing: border-box;
+  background: var(--background-primary);
+  border: 1px solid var(--background-modifier-border);
+  box-shadow: var(--shadow-s, 0 4px 12px rgba(0, 0, 0, 0.2));
+  min-width: min(320px, calc(100vw - 32px));
+  color: var(--text-normal);
+}
+
+.cr-heritage-tree .cr-heritage-search-result {
+  justify-content: flex-start;
+  gap: 10px;
+  height: auto;
+  min-height: 42px;
+  color: var(--text-normal);
+  background: transparent;
+  box-shadow: none;
+}
+
+.cr-heritage-tree .cr-heritage-search-result.is-active,
+.cr-heritage-tree .cr-heritage-search-result:hover {
+  background: var(--background-modifier-hover);
+}
+
+.cr-heritage-search-avatar {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 30px;
+  width: 30px;
+  height: 30px;
+  overflow: hidden;
+  border-radius: 50%;
+  background: var(--background-secondary);
+  color: var(--text-muted);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.cr-heritage-search-avatar img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.cr-heritage-tree .cr-heritage-search-name {
+  flex: 1 1 auto;
+  min-width: 0;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+
+.cr-heritage-tree .cr-heritage-search-years {
+  margin-left: auto;
+  color: var(--text-muted);
 }
 
 
@@ -42492,11 +42745,11 @@ body.cr-media-linker-active .suggestion-container {
    ========================================================================== */
 
 /*
- * Build completed: 2027-01-01 17:19:30 UTC
+ * Build completed: 2027-01-01 17:29:32 UTC
  * Components processed: 52
- * Total lines: 42005
- * Total size: 861.58 KB
- * Build duration: 0.01 seconds
+ * Total lines: 42258
+ * Total size: 866.95 KB
+ * Build duration: 0.02 seconds
  *
  * Component breakdown:
  * - variables.css: 80 lines, 2.48 KB
@@ -42519,7 +42772,7 @@ body.cr-media-linker-active .suggestion-container {
  * - folder-scan.css: 155 lines, 2.6 KB
  * - relationship-calculator.css: 302 lines, 5.27 KB
  * - family-chart-view.css: 1551 lines, 40.94 KB
- * - heritage-tree.css: 717 lines, 14.53 KB
+ * - heritage-tree.css: 970 lines, 19.89 KB
  * - person-profile.css: 416 lines, 6.9 KB
  * - family-chart-export.css: 699 lines, 14.78 KB
  * - report-wizard.css: 908 lines, 19.89 KB

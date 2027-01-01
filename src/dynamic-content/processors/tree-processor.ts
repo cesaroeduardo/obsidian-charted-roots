@@ -18,6 +18,7 @@ import { resolveChartRootCrId } from '../../core/chart-root-resolver';
 import { openHeritagePersonNote } from '../../ui/views/heritage-tree/heritage-open-note';
 import type { PersonNode } from '../../core/family-graph';
 import { defaultHeritageRoot, HeritageNavigator } from '../../ui/views/heritage-tree/heritage-search';
+import { heritageSearchAvatar, heritageSearchPerson } from '../../ui/views/heritage-tree/heritage-search-details';
 import {
 	buildHeritageTreeModel,
 	HeritageTreeRenderer,
@@ -105,8 +106,9 @@ export class TreeProcessor {
 			const navigator = new HeritageNavigator({
 				getPeople: () => {
 					familyGraph.ensureCacheLoaded();
-					return familyGraph.getAllPeople();
+					return familyGraph.getAllPeople().map(person => heritageSearchPerson(this.plugin.app, person));
 				},
+				getAvatarUrl: (crId) => heritageSearchAvatar(this.plugin.app, familyGraph.getPersonByCrId(crId)),
 				getCurrent: () => currentRoot,
 				setCurrent: (crId, center) => {
 					const next = buildHeritageTreeModel({
@@ -120,7 +122,7 @@ export class TreeProcessor {
 					currentRoot = crId;
 					renderer.render(next);
 					host.focus({ preventScroll: true });
-					if (center && next.view === 'family') renderer.centerOnPerson(crId);
+					if (center) renderer.centerOnPerson(crId);
 				},
 				getDefault: () => defaultHeritageRoot(
 					this.plugin.settings.defaultRootPersonCrId,

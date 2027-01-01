@@ -5,11 +5,13 @@ export interface HeritageSearchPerson {
 	name: string;
 	birthDate?: string | null;
 	deathDate?: string | null;
-	nickname?: string | null;
+	nickname?: string | string[] | null;
+	cr_living?: boolean;
 }
 
 export interface HeritageSearchController {
 	getPeople(): HeritageSearchPerson[];
+	getAvatarUrl?(crId: string): string | null;
 	select(crId: string): void;
 	back(): void;
 	canGoBack(): boolean;
@@ -42,8 +44,9 @@ export function searchHeritagePeople(
 	const tokens = q.split(' ');
 	const results: Array<{ person: HeritageSearchPerson; rank: number }> = [];
 	for (const person of people) {
-		const name = foldSearchText(person.name ?? '');
-		const haystack = `${name} ${foldSearchText(person.nickname ?? '')}`;
+		const name = foldSearchText(String(person.name ?? ''));
+		const nickname = Array.isArray(person.nickname) ? person.nickname.join(' ') : String(person.nickname ?? '');
+		const haystack = name + ' ' + foldSearchText(nickname);
 		if (!tokens.every(token => haystack.includes(token))) continue;
 		let rank = 3;
 		if (name === q) rank = 0;
@@ -71,6 +74,7 @@ export class HeritageNavigator implements HeritageSearchController {
 
 	constructor(private readonly options: {
 		getPeople(): HeritageSearchPerson[];
+		getAvatarUrl?(crId: string): string | null;
 		getCurrent(): string | null;
 		setCurrent(crId: string, center: boolean): void;
 		getDefault(): string | null;
@@ -78,6 +82,10 @@ export class HeritageNavigator implements HeritageSearchController {
 
 	getPeople(): HeritageSearchPerson[] {
 		return this.options.getPeople();
+	}
+
+	getAvatarUrl(crId: string): string | null {
+		return this.options.getAvatarUrl?.(crId) ?? null;
 	}
 
 	/** Navigate to a person and remember the previous root. */
