@@ -11,8 +11,6 @@
   --cr-ht-border: var(--background-modifier-border);
   --cr-ht-accent: var(--interactive-accent);
   --cr-ht-on-accent: var(--text-on-accent);
-  --cr-ht-male: color-mix(in srgb, var(--text-muted) 70%, var(--text-normal));
-  --cr-ht-female: color-mix(in srgb, var(--text-muted) 55%, var(--text-normal));
   --cr-ht-living: var(--color-green, #3ecf8e);
   --cr-ht-line: var(--background-modifier-border);
   --cr-ht-branch-paternal: color-mix(in srgb, var(--text-muted) 18%, transparent);
@@ -169,7 +167,7 @@
   padding: 24px;
 }
 
-/* Person cards — neutral surface, sex as thin left accent only */
+/* Person cards — neutral surface with a uniform border */
 .cr-ht-card {
   display: flex;
   align-items: center;
@@ -196,14 +194,6 @@
   background: color-mix(in srgb, var(--cr-ht-card-bg) 88%, var(--cr-ht-accent));
 }
 
-.cr-ht-card.is-male {
-  border-left: 3px solid var(--cr-ht-male);
-}
-
-.cr-ht-card.is-female {
-  border-left: 3px solid var(--cr-ht-female);
-}
-
 .cr-ht-card.branch-paternal,
 .cr-ht-card.branch-paternal-gf,
 .cr-ht-card.branch-paternal-gm,
@@ -221,7 +211,7 @@
 .cr-ht-card.branch-maternal-gm::after {
   content: "";
   position: absolute;
-  /* keep layout simple — branch accent lives in sex border + living dot */
+  /* keep layout simple */
 }
 
 .cr-ht-avatar {

@@ -20,6 +20,7 @@ import {
 } from './heritage-layout';
 import {
 	HERITAGE_ZOOM_BUTTON_FACTOR,
+	HERITAGE_ZOOM_MIN,
 	type HeritagePanZoomState,
 	wheelZoomFactor,
 	zoomAtCenter,
@@ -133,7 +134,9 @@ export class HeritageTreeRenderer {
 		const pad = 48;
 		const scaleX = (vb.width - pad) / unscaledW;
 		const scaleY = (vb.height - pad) / unscaledH;
-		this.state.scale = Math.max(0.35, Math.min(1.2, Math.min(scaleX, scaleY)));
+		const fitScale = Math.min(1.2, Math.min(scaleX, scaleY));
+		// Always show the whole tree, even if it needs less than the manual zoom minimum.
+		this.state.scale = fitScale > 0 ? fitScale : HERITAGE_ZOOM_MIN;
 		this.state.panX = (vb.width - unscaledW * this.state.scale) / 2;
 		this.state.panY = (vb.height - unscaledH * this.state.scale) / 2;
 		this.applyTransform();
