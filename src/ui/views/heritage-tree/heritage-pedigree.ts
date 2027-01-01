@@ -9,8 +9,8 @@ export interface PedigreeMetrics {
 
 export function pedigreeMetrics(generation: number): PedigreeMetrics {
 	if (generation === 0) return { width: 270, height: 112, avatar: 88 };
-	if (generation === 1) return { width: 240, height: 92, avatar: 62 };
-	if (generation === 2) return { width: 220, height: 86, avatar: 54 };
+	if (generation === 1) return { width: 240, height: 96, avatar: 62 };
+	if (generation === 2) return { width: 220, height: 96, avatar: 54 };
 	if (generation === 3) return { width: 190, height: 52, avatar: 34 };
 	return { width: 154, height: 30, avatar: 0 };
 }

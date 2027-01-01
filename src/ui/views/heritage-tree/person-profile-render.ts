@@ -2,7 +2,8 @@
  * Render an Instagram-style person profile.
  */
 
-import type { PersonProfileData, ProfileMiniTree, ProfileRelative } from './person-profile-data';
+import type { PersonProfileData, ProfileRelative } from './person-profile-data';
+import { getIcon, setIcon } from 'obsidian';
 import { fillSilhouette, markAvatarSex } from './heritage-sex';
 
 export type HeritageProfileView = 'family' | 'pedigree' | 'fan' | 'descendants';
@@ -37,74 +38,6 @@ function nicknameLabel(nickname: string): string {
 	return /\s/.test(clean) ? clean : '@' + clean;
 }
 
-
-function shortName(name: string): string {
-	const parts = name.trim().split(/\s+/).filter(Boolean);
-	if (parts.length <= 2) return name;
-	return parts[0] + ' ' + parts[parts.length - 1];
-}
-
-function treeNode(
-	parent: HTMLElement,
-	person: ProfileRelative,
-	actions: PersonProfileActions,
-	current: boolean
-): void {
-	const button = parent.createEl('button', {
-		cls: current ? 'cr-pp-tree-node is-current' : 'cr-pp-tree-node',
-		attr: { type: 'button', 'aria-label': person.name, title: person.name },
-	});
-	avatar(button, person, 'cr-pp-tree-avatar');
-	button.createDiv({ cls: 'cr-pp-tree-name', text: shortName(person.name) });
-	if (!current) {
-		button.addEventListener('click', () => actions.onOpenRelative?.(person.crId));
-	} else {
-		button.disabled = true;
-	}
-}
-
-function renderMiniTree(container: HTMLElement, tree: ProfileMiniTree, actions: PersonProfileActions): void {
-	const hasAncestors = Boolean(tree.father || tree.mother || tree.otherParents.length || tree.paternalGrandparents.length || tree.maternalGrandparents.length);
-	if (!hasAncestors && tree.children.length === 0) return;
-
-	const section = container.createDiv({ cls: 'cr-pp-section cr-pp-tree' });
-	const head = section.createDiv({ cls: 'cr-pp-tree-head' });
-	head.createDiv({ cls: 'cr-pp-section-title', text: 'Árvore' });
-	const open = head.createEl('button', { cls: 'cr-pp-link', text: 'Ver árvore', attr: { type: 'button' } });
-	open.addEventListener('click', () => actions.onViewTree?.('family'));
-
-	const modes = head.createDiv({ cls: 'cr-pp-tree-modes' });
-	const modeButtons: Array<[HeritageProfileView, string]> = [
-		['family', 'Árvore'],
-		['pedigree', 'Linhagem'],
-		['fan', 'Leque'],
-		['descendants', 'Descendentes'],
-	];
-	for (const [view, label] of modeButtons) {
-		const button = modes.createEl('button', { cls: 'cr-pp-mode', text: label, attr: { type: 'button' } });
-		button.addEventListener('click', () => actions.onViewTree?.(view));
-	}
-
-	const chart = section.createDiv({ cls: 'cr-pp-tree-chart' });
-	if (tree.paternalGrandparents.length > 0 || tree.maternalGrandparents.length > 0) {
-		const row = chart.createDiv({ cls: 'cr-pp-tree-row is-grandparents' });
-		const left = row.createDiv({ cls: 'cr-pp-tree-pair' });
-		for (const person of tree.paternalGrandparents) treeNode(left, person, actions, false);
-		const right = row.createDiv({ cls: 'cr-pp-tree-pair' });
-		for (const person of tree.maternalGrandparents) treeNode(right, person, actions, false);
-	}
-	const parents = [tree.father, tree.mother, ...tree.otherParents].filter((item): item is ProfileRelative => !!item);
-	if (parents.length > 0) {
-		const row = chart.createDiv({ cls: 'cr-pp-tree-row is-parents' });
-		for (const person of parents) treeNode(row, person, actions, false);
-	}
-	const self = chart.createDiv({ cls: 'cr-pp-tree-row is-self' });
-	treeNode(self, tree.person, actions, true);
-	if (tree.children.length > 0) {
-		const row = chart.createDiv({ cls: 'cr-pp-tree-row is-children' });
-		for (const person of tree.children) treeNode(row, person, actions, false);
-	}
-}
 
 export function renderPersonProfile(
 	container: HTMLElement,
@@ -158,12 +91,15 @@ export function renderPersonProfile(
 	if (!bio.hasChildNodes()) bio.remove();
 
 	const buttons = container.createDiv({ cls: 'cr-pp-actions' });
-	const noteBtn = buttons.createEl('button', { cls: 'cr-pp-btn', text: 'Abrir nota', attr: { type: 'button' } });
-	noteBtn.addEventListener('click', () => actions.onOpenNote?.());
-	const centerBtn = buttons.createEl('button', { cls: 'cr-pp-btn', text: 'Centralizar na árvore', attr: { type: 'button' } });
-	centerBtn.addEventListener('click', () => actions.onCenter?.());
-	const treeBtn = buttons.createEl('button', { cls: 'cr-pp-btn', text: 'Ver árvore', attr: { type: 'button' } });
-	treeBtn.addEventListener('click', () => actions.onViewTree?.('family'));
+	const actionButton = (label: string, icon: string, action: () => void): void => {
+		const button = buttons.createEl('button', { cls: 'cr-pp-btn cr-pp-primary-action', attr: { type: 'button' } });
+		const iconEl = button.createSpan({ cls: 'cr-pp-btn-icon', attr: { 'aria-hidden': 'true' } });
+		setIcon(iconEl, getIcon(icon) ? icon : 'users');
+		button.createSpan({ cls: 'cr-pp-btn-label', text: label });
+		button.addEventListener('click', action);
+	};
+	actionButton('Editar nota', 'pencil', () => actions.onOpenNote?.());
+	actionButton('Ver árvore', getIcon('network') ? 'network' : 'users', () => actions.onViewTree?.('family'));
 	if (data.instagram) {
 		const ig = buttons.createEl('a', {
 			cls: 'cr-pp-btn',
@@ -210,16 +146,17 @@ export function renderPersonProfile(
 			avatar(button, union.partner, 'cr-pp-mini');
 			button.createDiv({ cls: 'cr-pp-person-name', text: union.partner.name });
 			button.addEventListener('click', () => actions.onOpenRelative?.(union.partner.crId));
-			const info = row.createDiv({ cls: 'cr-pp-union-info' });
-			info.createDiv({ cls: 'cr-pp-union-type', text: union.typeLabel });
-			if (union.dates) info.createDiv({ cls: 'cr-pp-union-dates', text: union.dates });
-			if (union.children.length > 0) {
-				info.createDiv({ cls: 'cr-pp-union-children', text: 'Filhos: ' + union.children.map(child => child.name).join(', ') });
+			if (union.typeLabel || union.dates || union.children.length > 0) {
+				const info = row.createDiv({ cls: 'cr-pp-union-info' });
+				if (union.typeLabel) info.createDiv({ cls: 'cr-pp-union-type', text: union.typeLabel });
+				if (union.dates) info.createDiv({ cls: 'cr-pp-union-dates', text: union.dates });
+				if (union.children.length > 0) {
+					info.createDiv({ cls: 'cr-pp-union-children', text: 'Filhos: ' + union.children.map(child => child.name).join(', ') });
+				}
 			}
 		}
 	}
 
-	renderMiniTree(container, data.miniTree, actions);
 
 	if (data.timeline.length > 0) {
 		const section = container.createDiv({ cls: 'cr-pp-section' });
@@ -235,29 +172,26 @@ export function renderPersonProfile(
 		}
 	}
 
-	if (data.sources.length > 0 || data.tasks.length > 0) {
-		const section = container.createDiv({ cls: 'cr-pp-section' });
-		if (data.sources.length > 0) {
-			const details = section.createEl('details', { cls: 'cr-pp-details' });
-			details.createEl('summary', {
-				text: 'Fontes · ' + String(data.sources.length),
-			});
-			const list = details.createEl('ul', { cls: 'cr-pp-list' });
-			for (const source of data.sources) {
-				list.createEl('li', { text: source });
-			}
+	if (data.sources.length > 0) {
+		const section = container.createDiv({ cls: 'cr-pp-section cr-pp-sources' });
+		section.createDiv({ cls: 'cr-pp-section-title', text: 'Fontes · ' + String(data.sources.length) });
+		const list = section.createEl('ul', { cls: 'cr-pp-list' });
+		for (const source of data.sources) {
+			list.createEl('li', { text: source });
 		}
-		if (data.tasks.length > 0) {
-			const open = data.tasks.filter(task => !task.done).length;
-			const details = section.createEl('details', { cls: 'cr-pp-details' });
-			details.createEl('summary', {
-				text: 'Pendências · ' + String(open) + (open === 1 ? ' aberta' : ' abertas'),
-			});
-			const list = details.createEl('ul', { cls: 'cr-pp-list' });
-			for (const task of data.tasks) {
-				const item = list.createEl('li', { cls: task.done ? 'is-done' : 'is-open', text: task.text });
-				item.setAttribute('data-done', task.done ? 'true' : 'false');
-			}
+	}
+
+	if (data.tasks.length > 0) {
+		const open = data.tasks.filter(task => !task.done).length;
+		const section = container.createDiv({ cls: 'cr-pp-section cr-pp-tasks' });
+		section.createDiv({
+			cls: 'cr-pp-section-title',
+			text: 'Pendências · ' + String(open) + (open === 1 ? ' aberta' : ' abertas'),
+		});
+		const list = section.createEl('ul', { cls: 'cr-pp-list' });
+		for (const task of data.tasks) {
+			const item = list.createEl('li', { cls: task.done ? 'is-done' : 'is-open', text: task.text });
+			item.setAttribute('data-done', task.done ? 'true' : 'false');
 		}
 	}
 }

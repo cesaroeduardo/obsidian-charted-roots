@@ -88,8 +88,8 @@ function ancestorLabel(person: KinshipPerson, generations: number, path: Step[])
 	if (generations === 2) return gendered(person, 'Avô', 'Avó') + side;
 	if (generations === 3) return gendered(person, 'Bisavô', 'Bisavó') + side;
 	if (generations === 4) return gendered(person, 'Trisavô', 'Trisavó') + side;
-	const greats = generations - 2;
-	return gendered(person, 'Avô', 'Avó') + ' ' + String(greats) + 'º' + side;
+	const order = String(generations - 1) + (female ? 'ª' : 'º');
+	return order + ' ' + gendered(person, 'avô', 'avó') + side;
 }
 
 function descendantLabel(person: KinshipPerson, generations: number): string {

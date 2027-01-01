@@ -513,11 +513,16 @@
   flex: 0 1 64px;
 }
 .cr-pp-union {
-  display: grid;
-  grid-template-columns: 72px minmax(0, 1fr);
-  gap: 12px;
-  align-items: center;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
   margin-bottom: 12px;
+}
+
+.cr-pp-union-info {
+  max-width: 100%;
+  overflow-wrap: anywhere;
 }
 .cr-pp-union-type {
   font-weight: 650;
@@ -527,4 +532,63 @@
   color: var(--text-muted);
   font-size: 12px;
   margin-top: 2px;
+}
+
+/* Matching primary actions at the top of the person profile */
+.cr-person-profile .cr-pp-actions > button.cr-pp-btn.cr-pp-primary-action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  flex: 1 1 120px;
+  width: auto;
+  min-width: 0;
+  height: 34px;
+  min-height: 34px;
+  margin: 0;
+  padding: 0 10px;
+  gap: 6px;
+  border: 1px solid var(--background-modifier-border);
+  border-radius: 8px;
+  background: var(--background-secondary);
+  color: var(--text-normal);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
+  box-shadow: none;
+}
+
+.cr-person-profile .cr-pp-actions > button.cr-pp-btn.cr-pp-primary-action:hover {
+  background: var(--background-modifier-hover);
+}
+
+.cr-person-profile .cr-pp-btn-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 15px;
+  width: 15px;
+  height: 15px;
+}
+
+.cr-person-profile .cr-pp-btn-icon svg {
+  display: block;
+  width: 15px;
+  height: 15px;
+}
+
+.cr-person-profile .cr-pp-union > button.cr-pp-person {
+  flex-direction: row;
+  justify-content: flex-start;
+  gap: 8px;
+  text-align: left;
+}
+
+.cr-person-profile .cr-pp-union .cr-pp-person-name {
+  text-align: left;
+  -webkit-line-clamp: none;
+  line-clamp: none;
+  white-space: normal;
+  overflow: visible;
 }

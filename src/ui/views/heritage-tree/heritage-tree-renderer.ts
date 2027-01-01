@@ -6,7 +6,7 @@
 import { roundedPolyline } from './heritage-connectors';
 import { presumedDeceasedByAge } from './heritage-dates';
 import { kinshipLabel } from './heritage-kinship';
-import { fillSilhouette, markAvatarSex, sexClass, silhouetteDataUri } from './heritage-sex';
+import { fillSilhouette, markAvatarSex, normalizeHeritageSex, sexClass, silhouetteDataUri } from './heritage-sex';
 import { getIcon, Platform, setIcon, setTooltip } from 'obsidian';
 import type { HeritagePersonCard, HeritagePlaceholder, HeritageTreeModel, HeritageTreeViewMode } from './types';
 import { formatLifeLabel } from './heritage-tree-model';
@@ -1059,6 +1059,17 @@ export class HeritageTreeRenderer {
 		}
 		wrap.appendChild(svg);
 
+		// Ancestor-only links keep the existing kinship calculation on the displayed lineage.
+		const lineagePeople = layout.nodes.map(node => ({
+			crId: node.person.crId,
+			name: node.person.name,
+			sex: node.person.sex && node.person.sex !== 'U'
+				? node.person.sex
+				: node.generation > 0 ? (node.sosa % 2 === 0 ? 'M' : 'F') : node.person.sex,
+			fatherCrId: node.person.fatherCrId,
+			motherCrId: node.person.motherCrId,
+		}));
+
 		for (const node of layout.nodes) {
 			const person = node.person;
 			const gen = node.generation;
@@ -1093,10 +1104,44 @@ export class HeritageTreeRenderer {
 					});
 				}
 			}
+			const kinship = kinshipLabel(lineagePeople, model.rootCrId, person.crId);
+			if (kinship) {
+				const original = card.getAttribute('title') || person.name;
+				card.removeAttribute('title');
+				setTooltip(card, original + ' · ' + kinship);
+				card.setAttribute('aria-label', person.name + ', ' + kinship);
+			}
 			const text = card.querySelector<HTMLElement>('.cr-ht-card-text');
 			if (text) {
 				text.empty();
-				text.createDiv({ cls: 'cr-ht-pedigree-name', text: person.name });
+				const actualSex = normalizeHeritageSex(person.sex);
+				const sexIcon = (): HTMLElement | null => {
+					if (actualSex !== 'M' && actualSex !== 'F') return null;
+					const iconName = actualSex === 'M' ? 'mars' : 'venus';
+					const icon = doc.createElement('span');
+					icon.className = 'cr-ht-pedigree-sex';
+					icon.setAttribute('role', 'img');
+					icon.setAttribute('aria-label', actualSex === 'M' ? 'Masculino' : 'Feminino');
+					if (getIcon(iconName)) {
+						setIcon(icon, iconName);
+					} else {
+						icon.innerHTML = actualSex === 'M'
+							? '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 3h5v5"/><path d="m21 3-6.75 6.75"/><circle cx="10" cy="14" r="6"/></svg>'
+							: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15v7"/><path d="M9 19h6"/><circle cx="12" cy="9" r="6"/></svg>';
+					}
+					icon.querySelector('svg')?.setAttribute('aria-hidden', 'true');
+					return icon;
+				};
+				const nameEl = text.createDiv({ cls: 'cr-ht-pedigree-name', text: person.name });
+				const icon = sexIcon();
+				if (kinship && size !== 'pill') {
+					const kinshipEl = text.createDiv({ cls: 'cr-ht-pedigree-kinship' });
+					kinshipEl.createSpan({ cls: 'cr-ht-pedigree-kinship-label', text: kinship });
+					if (icon) kinshipEl.appendChild(icon);
+				} else if (icon) {
+					text.insertBefore(icon, nameEl);
+					text.classList.add('has-inline-sex');
+				}
 				for (const line of formatPedigreeDates(person, gen)) {
 					text.createDiv({ cls: 'cr-ht-pedigree-date', text: line });
 				}

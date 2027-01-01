@@ -8,7 +8,7 @@
  * GitHub: https://github.com/banisterious/obsidian-charted-roots
  *
  * BUILD INFORMATION:
- * - Generated: 2027-01-01 18:07:00 UTC
+ * - Generated: 2027-01-01 18:15:53 UTC
  * - Components: 53 files
  * - Build System: Node.js CSS Build Script v1.0.0
  *
@@ -18726,7 +18726,7 @@ settings:
    COMPONENT: HERITAGE-TREE.CSS
    ========================================================================== */
 
-/* Component Size: 1305 lines, 28.01 KB */
+/* Component Size: 1476 lines, 32.63 KB */
 
 /* Heritage tree — inherits Obsidian theme tokens (e.g. "mono black / Monochrome Charcoal").
    Sex/branch colors are thin accents only; cards stay neutral for WCAG AA contrast. */
@@ -20033,6 +20033,177 @@ settings:
   stroke-dasharray: 2 2;
 }
 
+/* Lineage cards use the same neutral surface as the family tree. */
+.cr-heritage-tree .cr-ht-pedigree:not(.cr-ht-descendants) .cr-ht-card.cr-ht-pedigree-card {
+  background: var(--background-secondary);
+  border: 1px solid var(--background-modifier-border);
+  border-radius: 16px;
+}
+
+.cr-heritage-tree .cr-ht-pedigree:not(.cr-ht-descendants) .cr-ht-card.cr-ht-pedigree-card:hover,
+.cr-heritage-tree
+  .cr-ht-pedigree:not(.cr-ht-descendants)
+  .cr-ht-card.cr-ht-pedigree-card:focus-visible {
+  border-color: var(--cr-ht-accent);
+  background: color-mix(in srgb, var(--background-secondary) 88%, var(--cr-ht-accent));
+}
+
+.cr-heritage-tree .cr-ht-pedigree .cr-ht-pedigree-kinship {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  overflow: hidden;
+  white-space: nowrap;
+  color: var(--text-muted);
+  font-size: 11px;
+  line-height: 15px;
+}
+
+.cr-heritage-tree .cr-ht-pedigree .pedigree-compact .cr-ht-pedigree-kinship,
+.cr-heritage-tree .cr-ht-pedigree:not(.cr-ht-descendants) .pedigree-compact .cr-ht-pedigree-date {
+  font-size: 10px;
+  line-height: 13px;
+}
+
+.cr-heritage-tree .cr-ht-pedigree .cr-ht-pedigree-kinship-label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cr-heritage-tree .cr-ht-pedigree .cr-ht-pedigree-sex {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 12px;
+  width: 12px;
+  height: 12px;
+  color: var(--text-muted);
+}
+
+.cr-heritage-tree .cr-ht-pedigree .cr-ht-pedigree-sex svg {
+  display: block;
+  width: 12px;
+  height: 12px;
+}
+
+.cr-heritage-tree .cr-ht-pedigree:not(.cr-ht-descendants) .cr-ht-card-text.has-inline-sex {
+  display: grid;
+  grid-template-columns: 12px minmax(0, 1fr);
+  align-items: center;
+  column-gap: 4px;
+}
+
+.cr-heritage-tree .cr-ht-pedigree:not(.cr-ht-descendants) .has-inline-sex > .cr-ht-pedigree-name {
+  min-width: 0;
+}
+
+.cr-heritage-tree .cr-ht-pedigree:not(.cr-ht-descendants) .has-inline-sex > .cr-ht-pedigree-date {
+  grid-column: 1 / -1;
+}
+
+/* Header segmented control and matching control heights */
+.cr-heritage-tree .cr-heritage-chrome {
+  --cr-heritage-control-height: 36px;
+
+  align-items: center;
+}
+
+.cr-heritage-tree .cr-heritage-chrome-right,
+.cr-heritage-tree .cr-heritage-nav {
+  align-items: center;
+}
+
+.cr-heritage-tree .cr-heritage-chrome .cr-heritage-switcher {
+  display: inline-flex;
+  align-items: center;
+  box-sizing: border-box;
+  flex: 0 0 auto;
+  height: var(--cr-heritage-control-height);
+  min-height: var(--cr-heritage-control-height);
+  max-height: var(--cr-heritage-control-height);
+  margin: 0;
+  padding: 3px;
+  gap: 2px;
+  border: 1px solid var(--background-modifier-border);
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--text-normal) 4%, var(--background-secondary));
+}
+
+.cr-heritage-tree .cr-heritage-chrome .cr-heritage-switcher > button.cr-heritage-switcher-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  flex: 0 0 32px;
+  width: 32px;
+  min-width: 32px;
+  height: 100%;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--text-muted);
+  line-height: 1;
+  box-shadow: none;
+  transition:
+    background-color 120ms ease,
+    color 120ms ease;
+}
+
+.cr-heritage-tree .cr-heritage-chrome .cr-heritage-switcher > button.cr-heritage-switcher-btn svg {
+  display: block;
+  flex: 0 0 17px;
+  width: 17px;
+  height: 17px;
+  margin: 0;
+}
+
+.cr-heritage-tree
+  .cr-heritage-chrome
+  .cr-heritage-switcher
+  > button.cr-heritage-switcher-btn:hover {
+  background: color-mix(in srgb, var(--text-normal) 6%, transparent);
+  color: var(--text-normal);
+  box-shadow: none;
+}
+
+.cr-heritage-tree
+  .cr-heritage-chrome
+  .cr-heritage-switcher
+  > button.cr-heritage-switcher-btn.is-active,
+.cr-heritage-tree
+  .cr-heritage-chrome
+  .cr-heritage-switcher
+  > button.cr-heritage-switcher-btn.is-active:hover {
+  background: var(--background-modifier-hover);
+  color: var(--text-normal);
+  box-shadow: 0 1px 3px rgb(0 0 0 / 22%);
+}
+
+.cr-heritage-tree
+  .cr-heritage-chrome
+  .cr-heritage-switcher
+  > button.cr-heritage-switcher-btn:focus-visible {
+  outline: 2px solid var(--interactive-accent);
+  outline-offset: -2px;
+}
+
+.cr-heritage-tree .cr-heritage-chrome button.cr-heritage-nav-btn,
+.cr-heritage-tree .cr-heritage-chrome button.cr-heritage-tool-btn,
+.cr-heritage-tree .cr-heritage-chrome .cr-heritage-search .cr-heritage-search-field,
+.cr-heritage-tree .cr-heritage-chrome .cr-heritage-generations-select {
+  box-sizing: border-box;
+  height: var(--cr-heritage-control-height);
+  min-height: var(--cr-heritage-control-height);
+  max-height: var(--cr-heritage-control-height);
+  margin-top: 0;
+  margin-bottom: 0;
+}
+
 
 /* End of heritage-tree.css */
 
@@ -20040,7 +20211,7 @@ settings:
    COMPONENT: PERSON-PROFILE.CSS
    ========================================================================== */
 
-/* Component Size: 531 lines, 9.17 KB */
+/* Component Size: 595 lines, 10.51 KB */
 
 /* Instagram-style person profile in the right sidebar */
 
@@ -20557,11 +20728,16 @@ settings:
   flex: 0 1 64px;
 }
 .cr-pp-union {
-  display: grid;
-  grid-template-columns: 72px minmax(0, 1fr);
-  gap: 12px;
-  align-items: center;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
   margin-bottom: 12px;
+}
+
+.cr-pp-union-info {
+  max-width: 100%;
+  overflow-wrap: anywhere;
 }
 .cr-pp-union-type {
   font-weight: 650;
@@ -20571,6 +20747,65 @@ settings:
   color: var(--text-muted);
   font-size: 12px;
   margin-top: 2px;
+}
+
+/* Matching primary actions at the top of the person profile */
+.cr-person-profile .cr-pp-actions > button.cr-pp-btn.cr-pp-primary-action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  flex: 1 1 120px;
+  width: auto;
+  min-width: 0;
+  height: 34px;
+  min-height: 34px;
+  margin: 0;
+  padding: 0 10px;
+  gap: 6px;
+  border: 1px solid var(--background-modifier-border);
+  border-radius: 8px;
+  background: var(--background-secondary);
+  color: var(--text-normal);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
+  box-shadow: none;
+}
+
+.cr-person-profile .cr-pp-actions > button.cr-pp-btn.cr-pp-primary-action:hover {
+  background: var(--background-modifier-hover);
+}
+
+.cr-person-profile .cr-pp-btn-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 15px;
+  width: 15px;
+  height: 15px;
+}
+
+.cr-person-profile .cr-pp-btn-icon svg {
+  display: block;
+  width: 15px;
+  height: 15px;
+}
+
+.cr-person-profile .cr-pp-union > button.cr-pp-person {
+  flex-direction: row;
+  justify-content: flex-start;
+  gap: 8px;
+  text-align: left;
+}
+
+.cr-person-profile .cr-pp-union .cr-pp-person-name {
+  text-align: left;
+  -webkit-line-clamp: none;
+  line-clamp: none;
+  white-space: normal;
+  overflow: visible;
 }
 
 
@@ -43701,10 +43936,10 @@ body.cr-media-linker-active .suggestion-container {
    ========================================================================== */
 
 /*
- * Build completed: 2027-01-01 18:07:00 UTC
+ * Build completed: 2027-01-01 18:15:53 UTC
  * Components processed: 53
- * Total lines: 43205
- * Total size: 887.13 KB
+ * Total lines: 43440
+ * Total size: 893.08 KB
  * Build duration: 0.01 seconds
  *
  * Component breakdown:
@@ -43728,8 +43963,8 @@ body.cr-media-linker-active .suggestion-container {
  * - folder-scan.css: 155 lines, 2.6 KB
  * - relationship-calculator.css: 302 lines, 5.27 KB
  * - family-chart-view.css: 1551 lines, 40.94 KB
- * - heritage-tree.css: 1305 lines, 28.01 KB
- * - person-profile.css: 531 lines, 9.17 KB
+ * - heritage-tree.css: 1476 lines, 32.63 KB
+ * - person-profile.css: 595 lines, 10.51 KB
  * - birthday-calendar.css: 497 lines, 9.79 KB
  * - family-chart-export.css: 699 lines, 14.78 KB
  * - report-wizard.css: 908 lines, 19.89 KB

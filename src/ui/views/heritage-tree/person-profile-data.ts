@@ -351,7 +351,7 @@ function unionTypeLabel(status?: string, type?: string): string {
 	if (raw === 'annulled') return 'Anulado';
 	if (raw === 'current' || raw === 'casado' || raw === 'casada') return 'Casado';
 	if (type) return String(type);
-	return 'União';
+	return '';
 }
 
 export function buildPersonProfile(options: {
