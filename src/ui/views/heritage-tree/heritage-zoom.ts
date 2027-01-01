@@ -1,0 +1,61 @@
+/**
+ * Pure pan/zoom math for the heritage tree viewport.
+ * Wheel/pinch zoom keeps the world point under the cursor fixed;
+ * button zoom scales around the viewport center.
+ */
+
+export const HERITAGE_ZOOM_MIN = 0.35;
+export const HERITAGE_ZOOM_MAX = 2.5;
+export const HERITAGE_ZOOM_BUTTON_FACTOR = 1.15;
+export const HERITAGE_ZOOM_WHEEL_FACTOR = 1.08;
+
+export interface HeritagePanZoomState {
+	scale: number;
+	panX: number;
+	panY: number;
+}
+
+export function clampHeritageScale(scale: number): number {
+	return Math.max(HERITAGE_ZOOM_MIN, Math.min(HERITAGE_ZOOM_MAX, scale));
+}
+
+/**
+ * Zoom so the world point under (cursorX, cursorY) in viewport coords stays fixed.
+ * Viewport coords are relative to the viewport top-left.
+ */
+export function zoomAtPoint(
+	state: HeritagePanZoomState,
+	cursorX: number,
+	cursorY: number,
+	factor: number
+): HeritagePanZoomState {
+	const nextScale = clampHeritageScale(state.scale * factor);
+	if (nextScale === state.scale) {
+		return state;
+	}
+
+	// World point under cursor before zoom: (cursor - pan) / scale
+	const worldX = (cursorX - state.panX) / state.scale;
+	const worldY = (cursorY - state.panY) / state.scale;
+
+	return {
+		scale: nextScale,
+		panX: cursorX - worldX * nextScale,
+		panY: cursorY - worldY * nextScale,
+	};
+}
+
+/** Zoom around the center of a viewport of the given size. */
+export function zoomAtCenter(
+	state: HeritagePanZoomState,
+	viewportWidth: number,
+	viewportHeight: number,
+	factor: number
+): HeritagePanZoomState {
+	return zoomAtPoint(state, viewportWidth / 2, viewportHeight / 2, factor);
+}
+
+/** Convert a wheel delta into a multiplicative zoom factor (>1 zoom in). */
+export function wheelZoomFactor(deltaY: number): number {
+	return deltaY > 0 ? 1 / HERITAGE_ZOOM_WHEEL_FACTOR : HERITAGE_ZOOM_WHEEL_FACTOR;
+}

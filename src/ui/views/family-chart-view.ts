@@ -1234,7 +1234,12 @@ export class FamilyChartView extends ItemView {
 		}
 
 		this.heritageRenderer = new HeritageTreeRenderer(this.chartContainerEl, {
-			onSelectPerson: (crId) => this.openInfoPanel(crId),
+			onSelectPerson: (crId) => {
+				void this.openPersonNote(crId);
+			},
+			onFocusPerson: (crId) => {
+				this.setRootPerson(crId);
+			},
 			onChangeView: (view) => this.setHeritageView(view),
 			onChangeGenerations: (generations) => {
 				this.heritageGenerations = generations;
@@ -2193,13 +2198,19 @@ export class FamilyChartView extends ItemView {
 	 * Open the note for a person by their cr_id
 	 */
 	private async openPersonNote(crId: string): Promise<void> {
-		// Find the file for this person
-		const files = this.app.vault.getMarkdownFiles();
+		this.familyGraphService.ensureCacheLoaded();
+		const person = this.familyGraphService.getPersonByCrId(crId);
+		if (person?.file) {
+			const leaf = this.app.workspace.getLeaf('tab');
+			await leaf.openFile(person.file);
+			return;
+		}
 
+		// Fallback: scan vault by cr_id frontmatter
+		const files = this.app.vault.getMarkdownFiles();
 		for (const file of files) {
 			const cache = this.app.metadataCache.getFileCache(file);
 			if (cache?.frontmatter?.cr_id === crId) {
-				// Open in a new leaf beside this one
 				const leaf = this.app.workspace.getLeaf('tab');
 				await leaf.openFile(file);
 				return;
@@ -2207,6 +2218,7 @@ export class FamilyChartView extends ItemView {
 		}
 
 		logger.warn('open-note', 'Could not find note for person', { crId });
+		new Notice(`Could not find note for person (${crId})`);
 	}
 
 	/**
@@ -2388,6 +2400,12 @@ export class FamilyChartView extends ItemView {
 	 * Center the chart on a specific person
 	 */
 	private centerOnPerson(crId: string): void {
+		// Heritage tree mode: re-root on the selected person
+		if (this.contentEl.hasClass('is-heritage-mode') || this.heritageRenderer) {
+			this.setRootPerson(crId);
+			return;
+		}
+
 		if (!this.f3Chart) return;
 
 		// Find the datum for this person

@@ -1,117 +1,140 @@
 <!DOCTYPE html>
-<html lang="pt-BR">
+<html lang="pt-BR" data-theme="light">
 <head>
 <meta charset="utf-8" />
 <title>Charted Roots — Árvore genealógica</title>
 <style>
-  @import url('https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;600;700&display=swap');
-  :root {
-    --cr-ht-bg: linear-gradient(180deg, #f4f6f8 0%, #e9eef3 100%);
-    --cr-ht-card-bg: #ffffff;
-    --cr-ht-male: #7eb6d9;
-    --cr-ht-female: #e8a0b0;
-    --cr-ht-living: #3ecf8e;
-    --cr-ht-ink: #243041;
-    --cr-ht-muted: #6b7a8c;
-    --cr-ht-line: #c5ced8;
-    --cr-ht-branch-paternal: #b7d7ea;
-    --cr-ht-branch-paternal-gf: #9ec9e6;
-    --cr-ht-branch-paternal-gm: #c5e3c8;
-    --cr-ht-branch-maternal: #f2c4c4;
-    --cr-ht-branch-maternal-gf: #f0b4a8;
-    --cr-ht-branch-maternal-gm: #f3dfb4;
+  @import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&display=swap');
+
+  html[data-theme="light"] {
+    --background-primary: #f4f4f4;
+    --background-secondary: #ebebeb;
+    --background-modifier-border: #c8c8c8;
+    --background-modifier-hover: #e0e0e0;
+    --text-normal: #1f1f1f;
+    --text-muted: #5a5a5a;
+    --text-faint: #8a8a8a;
+    --text-on-accent: #ffffff;
+    --interactive-accent: #4a4a4a;
+    --color-green: #2f9e6b;
+    --font-interface: "IBM Plex Sans", "Segoe UI", sans-serif;
+    --page-chrome: #2a2a2a;
   }
+  html[data-theme="dark"] {
+    --background-primary: #1c1c1c;
+    --background-secondary: #141414;
+    --background-modifier-border: #3a3a3a;
+    --background-modifier-hover: #2a2a2a;
+    --text-normal: #e8e8e8;
+    --text-muted: #a8a8a8;
+    --text-faint: #777777;
+    --text-on-accent: #111111;
+    --interactive-accent: #cfcfcf;
+    --color-green: #3ecf8e;
+    --font-interface: "IBM Plex Sans", "Segoe UI", sans-serif;
+    --page-chrome: #0d0d0d;
+  }
+
   * { box-sizing: border-box; }
   body {
     margin: 0;
-    font-family: "Source Sans 3", "Segoe UI", sans-serif;
-    background: #1b2430;
-    color: var(--cr-ht-ink);
+    font-family: var(--font-interface);
+    background: var(--page-chrome);
+    color: var(--text-normal);
   }
+  .tabs {
+    width: 1280px; margin: 0 auto; display: flex; gap: 8px; padding: 16px 0 0; align-items: center;
+  }
+  .tabs button {
+    border: 0; background: #333; color: #ddd; padding: 8px 14px; border-radius: 8px; cursor: pointer;
+  }
+  .tabs button.on { background: #888; color: #111; font-weight: 700; }
+  .theme-toggle { margin-left: auto; }
+
   .page {
-    width: 1280px;
-    height: 800px;
-    margin: 24px auto;
-    background: var(--cr-ht-bg);
-    border-radius: 16px;
-    overflow: hidden;
-    position: relative;
-    display: none;
-    flex-direction: column;
+    width: 1280px; height: 800px; margin: 24px auto; border-radius: 12px; overflow: hidden;
+    position: relative; display: none; flex-direction: column;
+    background: var(--background-primary); color: var(--text-normal);
+    border: 1px solid var(--background-modifier-border);
   }
   .page.active { display: flex; }
+
   .chrome {
-    display: flex; justify-content: space-between; align-items: center;
-    padding: 12px 18px; background: rgba(255,255,255,.86); border-bottom: 1px solid rgba(36,48,65,.08);
+    display: flex; justify-content: space-between; align-items: center; gap: 12px;
+    padding: 10px 14px; background: var(--background-secondary);
+    border-bottom: 1px solid var(--background-modifier-border); flex-wrap: wrap;
   }
-  .left, .right { display: flex; gap: 14px; align-items: center; }
-  .counter { color: var(--cr-ht-muted); font-size: 13px; }
-  .switcher { display: inline-flex; background: #eef2f6; border-radius: 10px; padding: 3px; }
+  .left, .right { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+  .counter { color: var(--text-muted); font-size: 13px; font-weight: 500; }
+  .switcher {
+    display: inline-flex; background: color-mix(in srgb, var(--background-modifier-border) 55%, var(--background-secondary));
+    border: 1px solid var(--background-modifier-border); border-radius: 10px; padding: 3px;
+  }
   .switcher span {
-    padding: 6px 12px; border-radius: 8px; font-size: 13px; font-weight: 600; color: var(--cr-ht-muted);
+    padding: 6px 12px; border-radius: 8px; font-size: 13px; font-weight: 600; color: var(--text-muted);
   }
-  .switcher span.active { background: #fff; color: var(--cr-ht-ink); box-shadow: 0 1px 2px rgba(36,48,65,.08); }
-  .gens { color: var(--cr-ht-muted); font-size: 13px; }
-  .gens b { color: var(--cr-ht-ink); }
-  .stage { flex: 1; position: relative; overflow: hidden; }
-  .fab {
-    position: absolute; right: 16px; bottom: 16px; display: flex; flex-direction: column; gap: 8px;
+  .switcher span.active {
+    background: var(--background-primary); color: var(--text-normal);
+    box-shadow: 0 0 0 1px var(--background-modifier-border);
   }
+  .gens { color: var(--text-muted); font-size: 13px; font-weight: 500; }
+  .gens b { color: var(--text-normal); }
+  .stage {
+    flex: 1; position: relative; overflow: hidden;
+    background: radial-gradient(circle at 1px 1px, color-mix(in srgb, var(--background-modifier-border) 70%, transparent) 1px, transparent 0) 0 0 / 18px 18px;
+  }
+  .fab { position: absolute; right: 16px; bottom: 16px; display: flex; flex-direction: column; gap: 8px; }
   .fab i {
-    width: 34px; height: 34px; border-radius: 999px; background: #fff;
-    border: 1px solid rgba(36,48,65,.08); display: grid; place-items: center; font-style: normal; font-size: 14px;
+    width: 34px; height: 34px; border-radius: 999px; background: var(--background-primary);
+    border: 1px solid var(--background-modifier-border); display: grid; place-items: center;
+    font-style: normal; font-size: 14px; color: var(--text-normal);
   }
+
   .card {
-    display: flex; align-items: center; gap: 10px; min-width: 148px; padding: 8px 12px 8px 8px;
-    background: #fff; border: 1.5px solid var(--cr-ht-line); border-radius: 12px;
+    display: flex; align-items: center; gap: 10px; min-width: 156px; max-width: 240px;
+    padding: 8px 12px 8px 8px; background: var(--background-primary);
+    border: 1px solid var(--background-modifier-border); border-radius: 10px;
   }
-  .card.male { border-color: var(--cr-ht-male); }
-  .card.female { border-color: var(--cr-ht-female); }
-  .card.branch-paternal { background: color-mix(in srgb, var(--cr-ht-branch-paternal) 35%, white); }
-  .card.branch-maternal { background: color-mix(in srgb, var(--cr-ht-branch-maternal) 35%, white); }
-  .card.branch-paternal-gf { background: color-mix(in srgb, var(--cr-ht-branch-paternal-gf) 35%, white); }
-  .card.branch-paternal-gm { background: color-mix(in srgb, var(--cr-ht-branch-paternal-gm) 35%, white); }
-  .card.branch-maternal-gf { background: color-mix(in srgb, var(--cr-ht-branch-maternal-gf) 35%, white); }
-  .card.branch-maternal-gm { background: color-mix(in srgb, var(--cr-ht-branch-maternal-gm) 35%, white); }
+  .card.male { border-left: 3px solid color-mix(in srgb, var(--text-muted) 70%, var(--text-normal)); }
+  .card.female { border-left: 3px solid color-mix(in srgb, var(--text-muted) 55%, var(--text-normal)); }
   .avatar {
-    width: 36px; height: 36px; border-radius: 50%; background: #d7dee7; position: relative; flex: 0 0 36px;
+    width: 40px; height: 40px; border-radius: 50%; background: var(--background-secondary);
+    border: 1px solid var(--background-modifier-border); position: relative; flex: 0 0 40px;
   }
-  .avatar.photo {
-    background: linear-gradient(135deg, #8fb8d6, #5f8fb5);
-  }
+  .avatar.photo { background: linear-gradient(135deg, #6a6a6a, #3d3d3d); }
   .dot {
     position: absolute; right: -1px; bottom: -1px; width: 10px; height: 10px; border-radius: 50%;
-    background: var(--cr-ht-living); border: 2px solid #fff;
+    background: var(--color-green); border: 2px solid var(--background-primary);
   }
-  .name { font-size: 13px; font-weight: 650; }
-  .dates { font-size: 11px; color: var(--cr-ht-muted); margin-top: 2px; }
+  .name { font-size: 13px; font-weight: 700; color: var(--text-normal); }
+  .dates { font-size: 11px; color: var(--text-muted); margin-top: 2px; font-weight: 500; }
   .ph {
-    min-width: 120px; min-height: 44px; display: grid; place-items: center; border: 1.5px dashed var(--cr-ht-line);
-    border-radius: 12px; color: var(--cr-ht-muted); font-size: 12px; background: rgba(255,255,255,.45);
+    min-width: 120px; min-height: 48px; display: grid; place-items: center;
+    border: 1.5px dashed var(--background-modifier-border); border-radius: 10px;
+    color: var(--text-muted); font-size: 12px; font-weight: 600;
+    background: color-mix(in srgb, var(--background-secondary) 70%, transparent);
   }
-  .family { display: flex; flex-direction: column; align-items: center; gap: 40px; padding: 48px 40px; }
-  .row { display: flex; gap: 28px; justify-content: center; }
-  .couple { display: flex; align-items: center; gap: 8px; }
-  .link { width: 18px; height: 2px; background: var(--cr-ht-line); position: relative; }
+  .family { display: flex; flex-direction: column; align-items: center; gap: 56px; padding: 48px 40px; position: relative; }
+  .row { display: flex; gap: 28px; justify-content: center; align-items: center; }
+  .couple { display: flex; align-items: center; gap: 8px; position: relative; }
+  .link { width: 20px; height: 2px; background: var(--background-modifier-border); position: relative; flex: 0 0 20px; }
   .link::after {
-    content: ""; position: absolute; left: 50%; top: -3px; width: 8px; height: 8px; margin-left: -4px;
-    border: 1.5px solid var(--cr-ht-line); border-radius: 50%; background: #fff;
+    content: ""; position: absolute; left: 50%; top: -4px; width: 10px; height: 10px; margin-left: -5px;
+    border: 1.5px solid var(--background-modifier-border); border-radius: 50%; background: var(--background-primary);
   }
-  .pedigree { display: flex; gap: 28px; padding: 48px 40px; align-items: stretch; height: 100%; }
-  .col { display: flex; flex-direction: column; justify-content: space-around; gap: 18px; min-width: 180px; }
+  .connector {
+    position: absolute; left: 50%; top: 118px; width: 2px; height: 40px; background: var(--background-modifier-border);
+    transform: translateX(-50%);
+  }
+  .pedigree { display: flex; gap: 36px; padding: 48px 40px; align-items: stretch; height: 100%; }
+  .col { display: flex; flex-direction: column; justify-content: space-around; gap: 18px; min-width: 188px; }
   .fan-wrap { display: grid; place-items: center; height: 100%; }
-  svg.fan { width: 700px; height: 700px; }
-  .seg { stroke: #d5dde6; stroke-width: 1; }
-  .seg.p { fill: var(--cr-ht-branch-paternal); }
-  .seg.pg { fill: var(--cr-ht-branch-paternal-gm); }
-  .seg.m { fill: var(--cr-ht-branch-maternal); }
-  .seg.mg { fill: var(--cr-ht-branch-maternal-gm); }
-  .seg.root { fill: #fff; }
-  .tabs { width: 1280px; margin: 0 auto; display: flex; gap: 8px; padding: 16px 0 0; }
-  .tabs button {
-    border: 0; background: #2a3544; color: #c9d4e1; padding: 8px 14px; border-radius: 8px; cursor: pointer;
-  }
-  .tabs button.on { background: #4d7cff; color: #fff; }
+  svg.fan { width: 720px; height: 560px; }
+  .seg { stroke: var(--background-modifier-border); stroke-width: 1; fill: var(--background-primary); }
+  .seg.p { fill: color-mix(in srgb, var(--background-primary) 92%, var(--text-muted)); }
+  .seg.m { fill: color-mix(in srgb, var(--background-primary) 90%, var(--text-faint)); }
+  .seg.pg { fill: color-mix(in srgb, var(--background-primary) 88%, var(--text-muted)); }
+  .seg.mg { fill: color-mix(in srgb, var(--background-primary) 86%, var(--text-faint)); }
 </style>
 </head>
 <body>
@@ -119,27 +142,29 @@
     <button class="on" data-page="family">Família</button>
     <button data-page="pedigree">Pedigree</button>
     <button data-page="fan">Leque</button>
+    <button class="theme-toggle" id="themeBtn" type="button">Tema: claro</button>
   </div>
 
   <section class="page active" id="family">
     <div class="chrome">
       <div class="left">
-        <span class="counter">3 de 39 pessoas</span>
+        <span class="counter">174 de 174 pessoas</span>
         <div class="switcher"><span class="active">Família</span><span>Pedigree</span><span>Leque</span></div>
       </div>
-      <div class="right"><span class="gens">Gerações: <b>5+</b></span></div>
+      <div class="right"><span class="gens">Gerações <b>5+</b></span></div>
     </div>
     <div class="stage">
       <div class="family">
         <div class="row">
           <div class="couple">
-            <div class="card male branch-paternal"><div class="avatar"><div class="dot"></div></div><div><div class="name">Rudimar</div><div class="dates">Nasceu: 1977</div></div></div>
+            <div class="card male"><div class="avatar"><div class="dot"></div></div><div><div class="name">Rudimar</div><div class="dates">Nasceu: 1977</div></div></div>
             <div class="link"></div>
-            <div class="card female branch-maternal"><div class="avatar"><div class="dot"></div></div><div><div class="name">Carla</div><div class="dates">Viva</div></div></div>
+            <div class="card female"><div class="avatar"><div class="dot"></div></div><div><div class="name">Carla</div><div class="dates">Viva</div></div></div>
           </div>
           <div class="ph">+ Adic. pai</div>
           <div class="ph">+ Adic. mãe</div>
         </div>
+        <div class="connector"></div>
         <div class="row">
           <div class="card male"><div class="avatar photo"><div class="dot"></div></div><div><div class="name">Eduardo</div><div class="dates">Nasceu: 1995</div></div></div>
         </div>
@@ -151,10 +176,10 @@
   <section class="page" id="pedigree">
     <div class="chrome">
       <div class="left">
-        <span class="counter">3 de 39 pessoas</span>
+        <span class="counter">174 de 174 pessoas</span>
         <div class="switcher"><span>Família</span><span class="active">Pedigree</span><span>Leque</span></div>
       </div>
-      <div class="right"><span class="gens">Gerações: <b>5</b></span></div>
+      <div class="right"><span class="gens">Gerações <b>5</b></span></div>
     </div>
     <div class="stage">
       <div class="pedigree">
@@ -162,8 +187,8 @@
           <div class="card male"><div class="avatar photo"><div class="dot"></div></div><div><div class="name">Eduardo de Cesaro</div><div class="dates">Nasceu: 1995</div></div></div>
         </div>
         <div class="col">
-          <div class="card male branch-paternal"><div class="avatar"><div class="dot"></div></div><div><div class="name">Rudimar Ebone Amarante</div><div class="dates">Nasceu: 1977</div></div></div>
-          <div class="card female branch-maternal"><div class="avatar"><div class="dot"></div></div><div><div class="name">Carla de Cesaro</div><div class="dates">Viva</div></div></div>
+          <div class="card male"><div class="avatar"><div class="dot"></div></div><div><div class="name">Rudimar Ebone Amarante</div><div class="dates">Nasceu: 1977</div></div></div>
+          <div class="card female"><div class="avatar"><div class="dot"></div></div><div><div class="name">Carla de Cesaro</div><div class="dates">Viva</div></div></div>
         </div>
         <div class="col">
           <div class="ph">+ Adic. pai</div>
@@ -179,30 +204,30 @@
   <section class="page" id="fan">
     <div class="chrome">
       <div class="left">
-        <span class="counter">3 de 39 pessoas</span>
+        <span class="counter">174 de 174 pessoas</span>
         <div class="switcher"><span>Família</span><span>Pedigree</span><span class="active">Leque</span></div>
       </div>
-      <div class="right"><span class="gens">Gerações: <b>6</b></span></div>
+      <div class="right"><span class="gens">Gerações <b>6</b></span></div>
     </div>
     <div class="stage">
       <div class="fan-wrap">
-        <svg class="fan" viewBox="0 0 720 720">
-          <path class="seg p" d="M 360 640 L 120 420 A 300 300 0 0 1 360 340 Z"></path>
-          <path class="seg m" d="M 360 640 L 360 340 A 300 300 0 0 1 600 420 Z"></path>
-          <path class="seg pg" d="M 360 640 L 80 500 A 340 340 0 0 1 200 360 Z" opacity=".85"></path>
-          <path class="seg p" d="M 360 640 L 200 360 A 340 340 0 0 1 360 300 Z" opacity=".85"></path>
-          <path class="seg m" d="M 360 640 L 360 300 A 340 340 0 0 1 520 360 Z" opacity=".85"></path>
-          <path class="seg mg" d="M 360 640 L 520 360 A 340 340 0 0 1 640 500 Z" opacity=".85"></path>
-          <circle cx="360" cy="620" r="48" fill="#fff" stroke="#c5ced8" stroke-width="2"></circle>
-          <circle cx="360" cy="612" r="26" fill="#6f9fbf"></circle>
-          <text x="360" y="678" text-anchor="middle" font-size="13" font-weight="700" fill="#243041">Eduardo de Cesaro</text>
-          <text x="360" y="696" text-anchor="middle" font-size="11" fill="#6b7a8c">Nasceu: 1995</text>
-          <text x="220" y="470" text-anchor="middle" font-size="12" fill="#243041">Rudimar</text>
-          <text x="500" y="470" text-anchor="middle" font-size="12" fill="#243041">Carla</text>
-          <text x="140" y="430" text-anchor="middle" font-size="14" fill="#6b7a8c">+</text>
-          <text x="250" y="360" text-anchor="middle" font-size="14" fill="#6b7a8c">+</text>
-          <text x="470" y="360" text-anchor="middle" font-size="14" fill="#6b7a8c">+</text>
-          <text x="580" y="430" text-anchor="middle" font-size="14" fill="#6b7a8c">+</text>
+        <svg class="fan" viewBox="0 0 720 560">
+          <path class="seg p" d="M 360 500 L 120 320 A 280 280 0 0 1 360 240 Z"></path>
+          <path class="seg m" d="M 360 500 L 360 240 A 280 280 0 0 1 600 320 Z"></path>
+          <path class="seg pg" d="M 360 500 L 70 380 A 320 320 0 0 1 200 260 Z"></path>
+          <path class="seg p" d="M 360 500 L 200 260 A 320 320 0 0 1 360 220 Z"></path>
+          <path class="seg m" d="M 360 500 L 360 220 A 320 320 0 0 1 520 260 Z"></path>
+          <path class="seg mg" d="M 360 500 L 520 260 A 320 320 0 0 1 650 380 Z"></path>
+          <circle cx="360" cy="485" r="44" fill="var(--background-primary)" stroke="var(--background-modifier-border)" stroke-width="2"></circle>
+          <circle cx="360" cy="478" r="22" fill="#666"></circle>
+          <text x="360" y="545" text-anchor="middle" font-size="13" font-weight="700" fill="var(--text-normal)">Eduardo de Cesaro</text>
+          <text x="360" y="560" text-anchor="middle" font-size="11" fill="var(--text-muted)">Nasceu: 1995</text>
+          <text x="220" y="360" text-anchor="middle" font-size="12" font-weight="600" fill="var(--text-normal)">Rudimar</text>
+          <text x="500" y="360" text-anchor="middle" font-size="12" font-weight="600" fill="var(--text-normal)">Carla</text>
+          <text x="140" y="330" text-anchor="middle" font-size="14" font-weight="700" fill="var(--text-muted)">+</text>
+          <text x="250" y="280" text-anchor="middle" font-size="14" font-weight="700" fill="var(--text-muted)">+</text>
+          <text x="470" y="280" text-anchor="middle" font-size="14" font-weight="700" fill="var(--text-muted)">+</text>
+          <text x="580" y="330" text-anchor="middle" font-size="14" font-weight="700" fill="var(--text-muted)">+</text>
         </svg>
       </div>
       <div class="fab"><i>□</i><i>⌂</i><i>+</i><i>−</i></div>
@@ -210,12 +235,18 @@
   </section>
 
   <script>
-    const buttons = [...document.querySelectorAll('.tabs button')];
+    const buttons = [...document.querySelectorAll('.tabs button[data-page]')];
     const pages = [...document.querySelectorAll('.page')];
     buttons.forEach(btn => btn.addEventListener('click', () => {
       buttons.forEach(b => b.classList.toggle('on', b === btn));
       pages.forEach(p => p.classList.toggle('active', p.id === btn.dataset.page));
     }));
+    const themeBtn = document.getElementById('themeBtn');
+    themeBtn.addEventListener('click', () => {
+      const next = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+      document.documentElement.dataset.theme = next;
+      themeBtn.textContent = next === 'dark' ? 'Tema: escuro' : 'Tema: claro';
+    });
   </script>
 </body>
 </html>
