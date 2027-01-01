@@ -1,0 +1,496 @@
+/* Hide properties on notes marked with cssclasses: cr-hide-properties */
+.cr-hide-properties .metadata-container {
+  display: none;
+}
+
+.cr-actions-block {
+  margin: 0 0 1.2em;
+}
+
+.cr-actions-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.cr-actions-row .cr-actions-btn {
+  flex: 1 1 240px;
+  min-height: 64px;
+  padding: 16px 22px;
+  border: 1px solid var(--background-modifier-border);
+  border-radius: 14px;
+  background: var(--background-secondary);
+  color: var(--text-normal);
+  font-size: 18px;
+  font-weight: var(--cr-font-weight-emphasis, 500);
+  line-height: 1.25;
+  box-shadow: none;
+  cursor: pointer;
+}
+
+.cr-actions-row .cr-actions-btn:hover,
+.cr-actions-row .cr-actions-btn:focus-visible {
+  background: var(--interactive-accent);
+  color: var(--text-on-accent);
+  border-color: var(--interactive-accent);
+}
+
+.cr-birthday-view {
+  padding: 0;
+  overflow: auto;
+}
+
+.cr-birthday-view .cr-bday-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 16px 20px 8px;
+}
+
+.cr-birthday-view .cr-bday-title {
+  flex: 1 1 auto;
+  text-align: center;
+  font-size: 22px;
+  font-weight: var(--cr-font-weight-emphasis, 500);
+  color: var(--text-normal);
+}
+
+.cr-birthday-view .cr-bday-nav,
+.cr-birthday-view .cr-bday-today-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 36px;
+  height: 36px;
+  padding: 0 12px;
+  border: 1px solid var(--background-modifier-border);
+  border-radius: 8px;
+  background: var(--background-secondary);
+  color: var(--text-normal);
+  box-shadow: none;
+  cursor: pointer;
+}
+
+.cr-birthday-view .cr-bday-filters {
+  display: flex;
+  gap: 8px;
+  padding: 4px 20px 12px;
+}
+
+.cr-birthday-view .cr-bday-filter {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 10px;
+  border: 1px solid var(--background-modifier-border);
+  border-radius: 999px;
+  color: var(--text-muted);
+  cursor: pointer;
+}
+
+.cr-birthday-view .cr-bday-filter.is-on {
+  color: var(--text-normal);
+  border-color: var(--interactive-accent);
+}
+
+.cr-birthday-view .cr-bday-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(240px, 320px);
+  gap: 18px;
+  padding: 0 20px 24px;
+}
+
+.cr-birthday-view .cr-bday-grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 6px;
+  margin-bottom: 16px;
+}
+
+.cr-birthday-view .cr-bday-dow {
+  text-align: center;
+  color: var(--text-muted);
+  font-size: 12px;
+  font-weight: var(--cr-font-weight-emphasis, 500);
+}
+
+.cr-birthday-view .cr-bday-cell {
+  min-height: 54px;
+  padding: 6px;
+  border: 1px solid var(--background-modifier-border);
+  border-radius: 10px;
+  background: var(--background-primary);
+  color: var(--text-normal);
+  box-shadow: none;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: space-between;
+  cursor: pointer;
+}
+
+.cr-birthday-view .cr-bday-cell.is-empty {
+  border-color: transparent;
+  background: transparent;
+  cursor: default;
+}
+
+.cr-birthday-view .cr-bday-cell.has-events {
+  background: var(--background-secondary);
+}
+
+.cr-birthday-view .cr-bday-cell.is-today {
+  outline: 2px solid var(--interactive-accent);
+  outline-offset: -2px;
+}
+
+.cr-birthday-view .cr-bday-cell.is-selected {
+  border-color: var(--interactive-accent);
+}
+
+.cr-birthday-view .cr-bday-count {
+  align-self: flex-end;
+  color: var(--text-muted);
+  font-size: 11px;
+}
+
+.cr-birthday-view .cr-bday-dayhead {
+  margin: 12px 0 6px;
+  color: var(--text-muted);
+  font-size: 12px;
+  font-weight: var(--cr-font-weight-emphasis, 500);
+  text-transform: capitalize;
+}
+
+.cr-birthday-view .cr-bday-person {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  margin: 0 0 6px;
+  padding: 8px 10px;
+  border: 1px solid var(--background-modifier-border);
+  border-radius: 12px;
+  background: var(--background-primary);
+  color: var(--text-normal);
+  text-align: left;
+  box-shadow: none;
+  cursor: pointer;
+}
+
+.cr-birthday-view .cr-bday-person.is-today,
+.cr-birthday-view .cr-bday-person.is-upcoming {
+  border-color: var(--interactive-accent);
+}
+
+.cr-birthday-view .cr-bday-avatar {
+  position: relative;
+  flex: 0 0 36px;
+  width: 36px;
+  height: 36px;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  border-radius: 50%;
+  background: var(--background-secondary);
+  color: var(--text-muted);
+  font-size: 12px;
+  font-weight: var(--cr-font-weight-emphasis, 500);
+}
+
+.cr-birthday-view .cr-bday-avatar img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.cr-birthday-view .cr-bday-name {
+  font-weight: var(--cr-font-weight-emphasis, 500);
+}
+
+.cr-birthday-view .cr-bday-meta,
+.cr-birthday-view .cr-bday-empty {
+  color: var(--text-muted);
+  font-size: 12px;
+}
+
+.cr-birthday-view .cr-bday-side {
+  border-left: 1px solid var(--background-modifier-border);
+  padding-left: 16px;
+}
+
+.cr-birthday-view .cr-bday-side-title {
+  margin-bottom: 10px;
+  font-weight: 400;
+}
+
+@media (max-width: 800px) {
+  .cr-birthday-view .cr-bday-body {
+    grid-template-columns: 1fr;
+  }
+
+  .cr-birthday-view .cr-bday-side {
+    border-left: 0;
+    padding-left: 0;
+  }
+}
+
+.cr-birthday-view .cr-bday-filter-group {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.cr-birthday-view .cr-bday-filter-label {
+  color: var(--text-muted);
+  font-size: 12px;
+  font-weight: 400;
+}
+
+.cr-birthday-view .cr-bday-segmented {
+  display: inline-flex;
+  padding: 2px;
+  gap: 2px;
+  border: 1px solid var(--background-modifier-border);
+  border-radius: 999px;
+  background: var(--background-secondary);
+}
+
+.cr-birthday-view .cr-bday-segment {
+  border: 0;
+  background: transparent;
+  color: var(--text-muted);
+  border-radius: 999px;
+  padding: 4px 12px;
+  box-shadow: none;
+  cursor: pointer;
+}
+
+.cr-birthday-view .cr-bday-segment.is-on {
+  background: var(--background-primary);
+  color: var(--text-normal);
+  box-shadow: 0 0 0 1px var(--background-modifier-border);
+}
+
+.cr-birthday-view .cr-bday-switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+  border: 0;
+  background: transparent;
+  color: var(--text-normal);
+  box-shadow: none;
+  cursor: pointer;
+}
+
+.cr-birthday-view .cr-bday-filters {
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.cr-birthday-view .cr-bday-person {
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 12px;
+  margin: 0 0 8px;
+}
+
+.cr-birthday-view .cr-bday-avatar {
+  width: 40px;
+  height: 40px;
+  flex-basis: 40px;
+}
+
+.cr-birthday-view .cr-bday-person-text {
+  min-width: 0;
+}
+
+.cr-birthday-view .cr-bday-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: var(--cr-font-weight-emphasis, 500);
+  line-height: 1.3;
+}
+
+.cr-birthday-view .cr-bday-meta {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  margin-top: 2px;
+}
+
+.cr-birthday-view .cr-bday-kin,
+.cr-birthday-view .cr-bday-age {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cr-birthday-view .cr-bday-when {
+  text-align: right;
+  min-width: 52px;
+  line-height: 1.15;
+}
+
+.cr-birthday-view .cr-bday-when-day {
+  font-size: 20px;
+  font-weight: var(--cr-font-weight-emphasis, 500);
+  color: var(--text-normal);
+}
+
+.cr-birthday-view .cr-bday-when-month,
+.cr-birthday-view .cr-bday-when-dow {
+  font-size: 11px;
+  color: var(--text-muted);
+  text-transform: lowercase;
+}
+
+.cr-birthday-view .cr-bday-faces {
+  display: flex;
+  align-items: center;
+  margin-top: 4px;
+}
+
+.cr-birthday-view .cr-bday-face {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+  margin-right: -4px;
+  background: var(--background-secondary);
+}
+
+.cr-birthday-view .cr-bday-face img,
+.cr-birthday-view .cr-bday-face .cr-sex-silhouette,
+.cr-birthday-view .cr-bday-avatar .cr-sex-silhouette {
+  width: 100%;
+  height: 100%;
+}
+
+.cr-birthday-view .cr-bday-face img {
+  object-fit: cover;
+}
+
+.cr-kin-badge {
+  display: inline-flex;
+  align-items: center;
+  margin-left: 6px;
+  padding: 0 6px;
+  border-radius: 999px;
+  border: 1px solid var(--background-modifier-border);
+  color: var(--text-muted);
+  font-size: 10px;
+  line-height: 16px;
+}
+
+.cr-pp-kinship {
+  margin-top: 4px;
+  color: var(--text-muted);
+  font-size: 13px;
+  font-weight: var(--cr-font-weight-emphasis, 500);
+}
+
+/* Calendar layout hardening against Obsidian button styles */
+.cr-birthday-view .cr-bday-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.cr-birthday-view .cr-bday-body {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(280px, 2fr);
+  gap: 16px;
+  align-items: start;
+}
+
+.cr-birthday-view .cr-bday-main {
+  min-width: 0;
+}
+
+.cr-birthday-view .cr-bday-grid {
+  gap: 8px;
+}
+
+.cr-birthday-view .cr-bday-cell {
+  aspect-ratio: 1 / 1;
+  min-height: 0;
+  height: auto;
+  overflow: hidden;
+  box-shadow: none;
+  white-space: normal;
+}
+
+.cr-birthday-view .cr-bday-cell.is-today {
+  outline: none;
+  background: color-mix(in srgb, var(--interactive-accent) 18%, var(--background-primary));
+  border-color: var(--background-modifier-border);
+}
+
+.cr-birthday-view .cr-bday-cell.is-today .cr-bday-daynum {
+  color: var(--text-normal);
+  font-weight: var(--cr-font-weight-emphasis, 500);
+}
+
+.cr-birthday-view .cr-bday-person {
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  box-sizing: border-box;
+  width: 100%;
+  height: auto;
+  min-height: 0;
+  max-height: none;
+  margin: 0 0 8px;
+  padding: 10px 12px;
+  border: 1px solid var(--background-modifier-border);
+  border-radius: 12px;
+  background: var(--background-secondary);
+  box-shadow: none;
+  white-space: normal;
+  overflow: hidden;
+  line-height: 1.25;
+  cursor: pointer;
+}
+
+.cr-birthday-view .cr-bday-person.is-today,
+.cr-birthday-view .cr-bday-person.is-upcoming {
+  border-color: var(--background-modifier-border);
+}
+
+.cr-birthday-view .cr-bday-avatar {
+  width: 40px;
+  height: 40px;
+  flex: 0 0 40px;
+}
+
+.cr-birthday-view .cr-bday-when-sub {
+  font-size: 11px;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+.cr-birthday-view .cr-bday-meta {
+  flex-wrap: nowrap;
+  overflow: hidden;
+}
+
+@media (max-width: 720px) {
+  .cr-birthday-view .cr-bday-body {
+    grid-template-columns: 1fr;
+  }
+  .cr-birthday-view .cr-bday-side {
+    border-left: 0;
+    padding-left: 0;
+  }
+}

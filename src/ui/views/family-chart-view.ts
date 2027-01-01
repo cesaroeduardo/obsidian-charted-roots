@@ -47,6 +47,7 @@ import { unwrapWikilinkDisplay } from '../../utils/wikilink-resolver';
 import { ensureVisibleLineColor } from '../../utils/color-contrast';
 import { resolveChartRootCrId } from '../../core/chart-root-resolver';
 import { openHeritagePersonNote } from './heritage-tree/heritage-open-note';
+import { heritageSearchAvatar, heritageSearchPerson } from './heritage-tree/heritage-search-details';
 import { defaultHeritageRoot, HeritageNavigator } from './heritage-tree/heritage-search';
 import {
 	buildHeritageTreeModel,
@@ -1237,11 +1238,44 @@ export class FamilyChartView extends ItemView {
 			return url;
 		};
 
+		// The full view has no generation selector. Embedded trees keep their own setting.
+		let generations = Math.min(12, Math.max(this.plugin.settings.defaultHeritageGenerations || 5, 5));
+		if (this.heritageView === 'pedigree' || this.heritageView === 'fan' || this.heritageView === 'descendants') {
+			const root = this.familyGraphService.getPersonByCrId(this.rootPersonId);
+			const queue = root ? [{ person: root, depth: 0 }] : [];
+			const seen = new Set<string>();
+			let deepest = 1;
+			const descendants = this.heritageView === 'descendants';
+			for (let index = 0; index < queue.length; index++) {
+				const current = queue[index];
+				if (seen.has(current.person.crId) || current.depth >= 12) continue;
+				seen.add(current.person.crId);
+				const nextIds = descendants
+					? [...(current.person.childrenCrIds ?? [])]
+					: [current.person.fatherCrId, current.person.motherCrId];
+				if (descendants) {
+					for (const person of this.familyGraphService.getAllPeople()) {
+						if (person.fatherCrId === current.person.crId || person.motherCrId === current.person.crId) {
+							nextIds.push(person.crId);
+						}
+					}
+				}
+				for (const id of nextIds) {
+					const next = id ? this.familyGraphService.getPersonByCrId(id) : undefined;
+					if (next && !seen.has(next.crId)) {
+						deepest = Math.max(deepest, current.depth + 1);
+						queue.push({ person: next, depth: current.depth + 1 });
+					}
+				}
+			}
+			generations = Math.min(12, Math.max(1, deepest));
+		}
+
 		const model = buildHeritageTreeModel({
 			familyGraph: this.familyGraphService,
 			rootCrId: this.rootPersonId,
 			view: this.heritageView,
-			generations: this.heritageGenerations,
+			generations,
 			resolveAvatarUrl,
 		});
 
@@ -1277,7 +1311,7 @@ export class FamilyChartView extends ItemView {
 		this.heritageRenderer.render(model);
 		const centerId = this.heritageCenterPersonId;
 		this.heritageCenterPersonId = null;
-		if (centerId && model.view === 'family') {
+		if (centerId) {
 			this.heritageRenderer.centerOnPerson(centerId);
 		}
 	}
@@ -1302,7 +1336,7 @@ export class FamilyChartView extends ItemView {
 		if (!this.chartContainerEl) return;
 
 		// Heritage modes (family / pedigree / fan) are the default first experience
-		if (this.heritageView === 'family' || this.heritageView === 'pedigree' || this.heritageView === 'fan') {
+		if (this.heritageView === 'family' || this.heritageView === 'pedigree' || this.heritageView === 'fan' || this.heritageView === 'descendants') {
 			await this.initializeHeritageTree();
 			return;
 		}
@@ -5875,8 +5909,17 @@ export class FamilyChartView extends ItemView {
 	/**
 	 * Set the root person and refresh the chart
 	 */
+	/** Re-root the heritage tree on a person and center the card when possible. */
+	focusHeritagePerson(crId: string): void {
+		if (this.heritageView === 'family' || this.heritageView === 'pedigree' || this.heritageView === 'fan' || this.heritageView === 'descendants') {
+			this.getHeritageNavigator().select(crId);
+			return;
+		}
+		this.setRootPerson(crId);
+	}
+
 	setRootPerson(crId: string): void {
-		if (this.heritageView === 'family' || this.heritageView === 'pedigree' || this.heritageView === 'fan') {
+		if (this.heritageView === 'family' || this.heritageView === 'pedigree' || this.heritageView === 'fan' || this.heritageView === 'descendants') {
 			this.getHeritageNavigator().navigate(crId, false);
 			return;
 		}
@@ -5891,8 +5934,9 @@ export class FamilyChartView extends ItemView {
 			this.heritageNavigator = new HeritageNavigator({
 				getPeople: () => {
 					this.familyGraphService.ensureCacheLoaded();
-					return this.familyGraphService.getAllPeople();
+					return this.familyGraphService.getAllPeople().map(person => heritageSearchPerson(this.app, person));
 				},
+				getAvatarUrl: (crId) => heritageSearchAvatar(this.app, this.familyGraphService.getPersonByCrId(crId)),
 				getCurrent: () => this.rootPersonId,
 				setCurrent: (crId, center) => {
 					this.rootPersonId = crId;

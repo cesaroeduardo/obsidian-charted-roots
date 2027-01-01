@@ -624,6 +624,14 @@ export function registerCommandsAndEvents(plugin: CanvasRootsPlugin): void {
 		}
 	});
 
+	plugin.addCommand({
+		id: 'open-birthday-calendar',
+		name: 'Abrir calendário de aniversários',
+		callback: () => {
+			void plugin.activateBirthdayCalendarView();
+		}
+	});
+
 	// Add command: Open Report Wizard (#372)
 	plugin.addCommand({
 		id: 'open-report-wizard',

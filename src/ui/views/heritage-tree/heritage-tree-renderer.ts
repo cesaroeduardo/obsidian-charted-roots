@@ -3,12 +3,18 @@
  * Portuguese (pt-BR) chrome labels match the reference screenshots.
  */
 
-import { setIcon } from 'obsidian';
+import { roundedPolyline } from './heritage-connectors';
+import { presumedDeceasedByAge } from './heritage-dates';
+import { kinshipLabel } from './heritage-kinship';
+import { fillSilhouette, markAvatarSex, normalizeHeritageSex, sexClass, silhouetteDataUri } from './heritage-sex';
+import { getIcon, Platform, setIcon, setTooltip } from 'obsidian';
 import type { HeritagePersonCard, HeritagePlaceholder, HeritageTreeModel, HeritageTreeViewMode } from './types';
 import { formatLifeLabel } from './heritage-tree-model';
+import { formatFanLifeLabel, pedigreeDateSlots } from './heritage-dates';
+import { layoutPedigree } from './heritage-pedigree';
+import { layoutDescendants } from './heritage-descendants';
 import { avatarInitials } from './heritage-avatar';
 import {
-	heritageSearchYears,
 	searchHeritagePeople,
 	type HeritageSearchController,
 } from './heritage-search';
@@ -27,7 +33,8 @@ import {
 	HERITAGE_ZOOM_BUTTON_FACTOR,
 	HERITAGE_ZOOM_MIN,
 	type HeritagePanZoomState,
-	wheelZoomFactor,
+	heritageWheelGesture,
+	panBy,
 	zoomAtCenter,
 	zoomAtPoint,
 } from './heritage-zoom';
@@ -41,7 +48,31 @@ export interface HeritageTreeRendererCallbacks {
 	onHome?: () => void;
 }
 
+/** Shared two-line names and reserved date slots for horizontal and descending trees. */
+function renderPedigreeName(text: HTMLElement, name: string, generation: number): HTMLElement {
+	const el = text.createDiv({ cls: 'cr-ht-pedigree-name' });
+	el.setAttribute('title', name);
+	if (generation >= 4) {
+		el.setText(name);
+	} else {
+		const { given, surnames } = splitPersonName(name);
+		el.createDiv({ cls: 'cr-ht-pedigree-given', text: given || name });
+		const surname = el.createDiv({ cls: 'cr-ht-pedigree-surname', text: surnames });
+		if (!surnames) surname.setAttribute('aria-hidden', 'true');
+	}
+	return el;
+}
+
+function renderPedigreeDates(text: HTMLElement, person: HeritagePersonCard, generation: number): void {
+	for (const line of pedigreeDateSlots(person, generation)) {
+		const date = text.createDiv({ cls: 'cr-ht-pedigree-date', text: line });
+		if (line) date.setAttribute('title', line);
+		else date.setAttribute('aria-hidden', 'true');
+	}
+}
+
 export class HeritageTreeRenderer {
+	private static fanSequence = 0;
 	private host: HTMLElement;
 	private model: HeritageTreeModel | null = null;
 	private callbacks: HeritageTreeRendererCallbacks;
@@ -136,6 +167,9 @@ export class HeritageTreeRenderer {
 			case 'pedigree':
 				this.renderPedigree(model, this.stageEl);
 				break;
+			case 'descendants':
+				this.renderDescendants(model, this.stageEl);
+				break;
 			case 'fan':
 				this.renderFan(model, this.stageEl);
 				break;
@@ -187,9 +221,8 @@ export class HeritageTreeRenderer {
 		const unscaledH = cb.height / this.state.scale || content.scrollHeight;
 		if (unscaledW < 1 || unscaledH < 1) return;
 
-		const pad = 48;
-		const scaleX = (vb.width - pad) / unscaledW;
-		const scaleY = (vb.height - pad) / unscaledH;
+		const scaleX = vb.width / unscaledW;
+		const scaleY = vb.height / unscaledH;
 		const fitScale = Math.min(1.2, Math.min(scaleX, scaleY));
 		// Always show the whole tree, even if it needs less than the manual zoom minimum.
 		this.state.scale = fitScale > 0 ? fitScale : HERITAGE_ZOOM_MIN;
@@ -226,10 +259,15 @@ export class HeritageTreeRenderer {
 		viewport.addEventListener('wheel', (e) => {
 			e.preventDefault();
 			this.cancelCameraAnimation();
-			const rect = viewport.getBoundingClientRect();
-			const cursorX = e.clientX - rect.left;
-			const cursorY = e.clientY - rect.top;
-			this.state = zoomAtPoint(this.state, cursorX, cursorY, wheelZoomFactor(e.deltaY));
+			const gesture = heritageWheelGesture(e);
+			if (gesture.kind === 'pan') {
+				this.state = panBy(this.state, gesture.dx, gesture.dy);
+			} else {
+				const rect = viewport.getBoundingClientRect();
+				const cursorX = e.clientX - rect.left;
+				const cursorY = e.clientY - rect.top;
+				this.state = zoomAtPoint(this.state, cursorX, cursorY, gesture.factor);
+			}
 			this.applyTransform();
 		}, { passive: false });
 
@@ -265,111 +303,111 @@ export class HeritageTreeRenderer {
 	private buildChrome(model: HeritageTreeModel): void {
 		const chrome = this.host.createDiv({ cls: 'cr-heritage-chrome' });
 
-		const left = chrome.createDiv({ cls: 'cr-heritage-chrome-left' });
-		left.createSpan({
-			cls: 'cr-heritage-counter',
-			text: `${model.visibleCount} de ${model.totalPeople} pessoas`,
-		});
-
-		const switcher = left.createDiv({ cls: 'cr-heritage-switcher' });
-		const modes: Array<{ id: HeritageTreeViewMode; label: string }> = [
-			{ id: 'family', label: 'Família' },
-			{ id: 'pedigree', label: 'Pedigree' },
-			{ id: 'fan', label: 'Leque' },
-		];
-		for (const mode of modes) {
-			const btn = switcher.createEl('button', {
-				cls: `cr-heritage-switcher-btn${model.view === mode.id ? ' is-active' : ''}`,
-				text: mode.label,
+		if (this.search) {
+			this.buildSearch(chrome);
+		} else {
+			const searchBtn = chrome.createEl('button', {
+				cls: 'cr-heritage-tool-btn',
+				attr: { type: 'button', 'aria-label': 'Procurar uma pessoa' },
 			});
-			btn.addEventListener('click', () => this.callbacks.onChangeView?.(mode.id));
+			setIcon(searchBtn, 'search');
+			setTooltip(searchBtn, 'Procurar uma pessoa', { placement: 'bottom' });
+			searchBtn.addEventListener('click', () => this.callbacks.onSearch?.());
 		}
 
 		const right = chrome.createDiv({ cls: 'cr-heritage-chrome-right' });
 
-		const genWrap = right.createDiv({ cls: 'cr-heritage-generations' });
-		genWrap.createSpan({ text: 'Gerações' });
-		const select = genWrap.createEl('select', { cls: 'cr-heritage-generations-select' });
-		const options = [3, 4, 5, 6, 7, 8];
-		for (const n of options) {
-			const opt = select.createEl('option', {
-				text: n >= 5 && model.view === 'family' && n === 5 ? '5+' : String(n),
-				value: String(n),
-			});
-			if (n === model.generations) opt.selected = true;
-		}
-		select.addEventListener('change', () => {
-			const value = Number(select.value) || 5;
-			this.callbacks.onChangeGenerations?.(value);
-		});
-
 		if (this.search) {
 			const nav = right.createDiv({ cls: 'cr-heritage-nav' });
-			const back = nav.createEl('button', {
-				cls: 'cr-heritage-nav-btn',
-				attr: { type: 'button', 'aria-label': 'Voltar para a pessoa anterior', title: 'Voltar' },
-			});
-			setIcon(back.createSpan({ cls: 'cr-heritage-nav-icon' }), 'arrow-left');
-			back.createSpan({ text: 'Voltar' });
-			back.disabled = !this.search.canGoBack();
-			back.addEventListener('click', () => this.search?.back());
-
 			const home = nav.createEl('button', {
-				cls: 'cr-heritage-nav-btn',
-				text: 'Voltar para a raiz padrão',
-				attr: { type: 'button', title: 'Voltar para a raiz padrão' },
+				cls: 'cr-heritage-nav-btn cr-heritage-home-btn',
+				attr: { type: 'button' },
 			});
-			home.disabled = !this.search.hasDefault();
+			const defaultId = this.search.getDefault?.() ?? null;
+			const defaultPerson = defaultId
+				? this.search.getPeople().find(person => person.crId === defaultId)
+				: undefined;
+			const fullName = defaultPerson?.name?.trim() || '';
+			const firstName = splitPersonName(fullName).given || fullName || 'Raiz';
+			const tip = fullName ? 'Focar em ' + fullName : 'Voltar para a raiz padrão';
+			home.setAttribute('aria-label', tip);
+			const avatar = home.createSpan({ cls: 'cr-heritage-home-avatar', attr: { 'aria-hidden': 'true' } });
+			const avatarUrl = defaultId ? this.search.getAvatarUrl?.(defaultId) : null;
+			markAvatarSex(avatar, defaultPerson?.sex);
+			if (avatarUrl) {
+				const img = avatar.createEl('img', { attr: { src: avatarUrl, alt: '' } });
+				img.addEventListener('error', () => {
+					img.remove();
+					if (!avatar.querySelector('.cr-sex-silhouette')) fillSilhouette(avatar, defaultPerson?.sex);
+				});
+			} else {
+				fillSilhouette(avatar, defaultPerson?.sex);
+			}
+			home.createSpan({ cls: 'cr-heritage-home-name', text: firstName });
+			setTooltip(home, tip, { placement: 'bottom' });
+			home.disabled = !defaultId;
 			home.addEventListener('click', () => this.search?.goToDefault());
-
-			this.buildSearch(left);
-		} else {
-			const searchBtn = right.createEl('button', {
-				cls: 'cr-heritage-tool-btn',
-				attr: { 'aria-label': 'Procurar uma pessoa' },
-			});
-			setIcon(searchBtn, 'search');
-			searchBtn.addEventListener('click', () => this.callbacks.onSearch?.());
 		}
 
-		const tools = this.host.createDiv({ cls: 'cr-heritage-fab' });
-		const fitBtn = tools.createEl('button', { cls: 'cr-heritage-tool-btn', attr: { 'aria-label': 'Ajustar à tela' } });
-		setIcon(fitBtn, 'maximize');
-		fitBtn.addEventListener('click', () => this.fitToView());
-
-		const homeBtn = tools.createEl('button', {
-			cls: 'cr-heritage-tool-btn',
-			attr: { 'aria-label': 'Centralizar na pessoa raiz', title: 'Centralizar' },
+		const switcher = right.createDiv({
+			cls: 'cr-heritage-switcher',
+			attr: { role: 'group', 'aria-label': 'Visualização da árvore' },
 		});
-		setIcon(homeBtn, 'home');
-		homeBtn.addEventListener('click', () => this.goHome());
+		const modes: Array<{ id: HeritageTreeViewMode; label: string; icon: string; fallback: string }> = [
+			{ id: 'family', label: 'Árvore', icon: 'network', fallback: 'users' },
+			{ id: 'pedigree', label: 'Linhagem', icon: 'list-tree', fallback: 'git-fork' },
+			{ id: 'fan', label: 'Leque', icon: 'chart-pie', fallback: 'pie-chart' },
+			{ id: 'descendants', label: 'Descendentes', icon: 'git-branch', fallback: 'users' },
+		];
+		for (const mode of modes) {
+			const active = model.view === mode.id;
+			const btn = switcher.createEl('button', {
+				cls: 'cr-heritage-switcher-btn' + (active ? ' is-active' : ''),
+				attr: {
+					type: 'button',
+					'aria-label': mode.label,
+					'aria-pressed': String(active),
+				},
+			});
+			const icon = getIcon(mode.icon) ? mode.icon : mode.fallback;
+			if (getIcon(icon)) {
+				setIcon(btn, icon);
+				btn.querySelector('svg')?.setAttribute('aria-hidden', 'true');
+			} else {
+				btn.textContent = mode.label;
+			}
+			setTooltip(btn, mode.label, { placement: 'bottom' });
+			btn.addEventListener('click', () => this.callbacks.onChangeView?.(mode.id));
+		}
 
-		const zoomInBtn = tools.createEl('button', { cls: 'cr-heritage-tool-btn', attr: { 'aria-label': 'Aumentar zoom' } });
-		setIcon(zoomInBtn, 'plus');
-		zoomInBtn.addEventListener('click', () => this.zoomIn());
+		this.host.createDiv({
+			cls: 'cr-heritage-counter',
+			text: String(model.visibleCount) + ' de ' + String(model.totalPeople) + ' pessoas',
+		});
 
-		const zoomOutBtn = tools.createEl('button', { cls: 'cr-heritage-tool-btn', attr: { 'aria-label': 'Diminuir zoom' } });
-		setIcon(zoomOutBtn, 'minus');
-		zoomOutBtn.addEventListener('click', () => this.zoomOut());
 	}
 
 	private buildSearch(parent: HTMLElement): void {
 		const search = this.search;
 		if (!search) return;
-		parent.addClass('cr-heritage-chrome-left');
-		const chrome = parent.parentElement;
-		const wrap = (chrome ?? parent).createDiv({ cls: 'cr-heritage-search' });
-		// Place the search between the view switcher and the other controls.
-		const right = chrome?.querySelector('.cr-heritage-chrome-right');
-		if (chrome && right) chrome.insertBefore(wrap, right);
+		const wrap = parent.createDiv({ cls: 'cr-heritage-search' });
 
 		const field = wrap.createDiv({ cls: 'cr-heritage-search-field' });
-		setIcon(field.createSpan({ cls: 'cr-heritage-search-icon' }), 'search');
+		const searchIcon = field.createSpan({ cls: 'cr-heritage-search-icon', attr: { 'aria-hidden': 'true' } });
+		setIcon(searchIcon, 'search');
+		field.addEventListener('mousedown', (e) => {
+			if (e.target === input || e.button !== 0) return;
+			e.preventDefault();
+			input.focus({ preventScroll: true });
+		});
+		field.addEventListener('click', () => {
+			if (field.ownerDocument.activeElement !== input) input.focus({ preventScroll: true });
+		});
 		const input = field.createEl('input', {
 			cls: 'cr-heritage-search-input',
 			attr: {
 				type: 'text',
-				placeholder: 'Buscar pessoa… (Cmd/Ctrl+F)',
+				placeholder: 'Buscar pessoa…',
 				'aria-label': 'Buscar pessoa',
 				autocomplete: 'off',
 				role: 'combobox',
@@ -378,6 +416,18 @@ export class HeritageTreeRenderer {
 			},
 		});
 		this.searchInput = input;
+		const kbd = field.createEl('kbd', {
+			cls: 'cr-heritage-search-kbd',
+			text: Platform.isMacOS ? '⌘F' : 'Ctrl F',
+			attr: { 'aria-hidden': 'true' },
+		});
+		const updateKbd = () => {
+			kbd.hidden = this.host.ownerDocument.activeElement === input || input.value.length > 0;
+		};
+		input.addEventListener('input', updateKbd);
+		input.addEventListener('focus', () => { kbd.hidden = true; });
+		input.addEventListener('blur', () => { kbd.hidden = input.value.length > 0; });
+		input.addEventListener('keyup', updateKbd);
 		const list = wrap.createDiv({ cls: 'cr-heritage-search-results', attr: { role: 'listbox' } });
 		list.hidden = true;
 		let results: ReturnType<typeof searchHeritagePeople> = [];
@@ -397,7 +447,7 @@ export class HeritageTreeRenderer {
 		};
 		const draw = () => {
 			list.empty();
-			if (!input.value.trim()) {
+			if (input.value.trim().length < 2) {
 				results = [];
 				close();
 				return;
@@ -412,8 +462,35 @@ export class HeritageTreeRenderer {
 					cls: `cr-heritage-search-result${index === activeIndex ? ' is-active' : ''}`,
 					attr: { type: 'button', role: 'option', 'aria-selected': String(index === activeIndex) },
 				});
+				const avatar = item.createSpan({ cls: 'cr-heritage-search-avatar', attr: { 'aria-hidden': 'true' } });
+				markAvatarSex(avatar, person.sex);
+				const url = search.getAvatarUrl?.(person.crId)
+					?? this.model?.people.find(p => p.crId === person.crId)?.avatarUrl;
+				if (url) {
+					const img = avatar.createEl('img', { attr: { src: url, alt: '' } });
+					img.addEventListener('error', () => {
+						img.remove();
+						if (!avatar.querySelector('.cr-sex-silhouette')) fillSilhouette(avatar, person.sex);
+					});
+				} else {
+					fillSilhouette(avatar, person.sex);
+				}
 				item.createSpan({ cls: 'cr-heritage-search-name', text: person.name });
-				const years = heritageSearchYears(person);
+				const relation = kinshipLabel(this.model?.people ?? [], this.search?.getDefault?.() ?? null, person.crId);
+				if (relation) {
+					const rel = item.createSpan({ cls: 'cr-heritage-search-kin', text: relation });
+					if (/padrasto|madrasta|entead|cunhad|sogro|sogra|afinidade|ex-|meio-|genro|nora/i.test(relation)) {
+						rel.createSpan({ cls: 'cr-kin-badge', text: 'afinidade' });
+					}
+				}
+				const card = {
+					birthYear: null,
+					deathYear: null,
+					birthDate: person.birthDate ? String(person.birthDate) : null,
+					deathDate: person.deathDate ? String(person.deathDate) : null,
+					isLiving: (person.cr_living === true || (person.cr_living !== false && !person.deathDate)) && !presumedDeceasedByAge(person.birthDate ? String(person.birthDate) : null, person.deathDate ? String(person.deathDate) : null),
+				} as HeritagePersonCard;
+				const years = formatFanLifeLabel(card);
 				if (years) item.createSpan({ cls: 'cr-heritage-search-years', text: years });
 				item.addEventListener('mousedown', (e) => e.preventDefault());
 				item.addEventListener('click', () => choose(index));
@@ -432,7 +509,7 @@ export class HeritageTreeRenderer {
 				e.stopPropagation();
 				if (input.value.trim()) {
 					if (list.hidden) draw();
-					choose(activeIndex);
+					if (!list.hidden) choose(activeIndex);
 				}
 			} else if (e.key === 'Escape') {
 				e.preventDefault();
@@ -441,9 +518,14 @@ export class HeritageTreeRenderer {
 				results = [];
 				list.empty();
 				close();
-			} else if ((e.key === 'ArrowDown' || e.key === 'ArrowUp') && results.length > 0) {
+			} else if ((e.key === 'ArrowDown' || e.key === 'ArrowUp') && input.value.trim().length >= 2) {
 				e.preventDefault();
 				e.stopPropagation();
+				if (list.hidden) {
+					draw();
+					return;
+				}
+				if (results.length === 0) return;
 				activeIndex = (activeIndex + (e.key === 'ArrowDown' ? 1 : -1) + results.length) % results.length;
 				Array.from(list.querySelectorAll('.cr-heritage-search-result')).forEach((item, i) => {
 					item.classList.toggle('is-active', i === activeIndex);
@@ -459,9 +541,10 @@ export class HeritageTreeRenderer {
 		const win = this.host.ownerDocument.defaultView ?? window;
 		const start = () => {
 			if (!this.viewportEl || !this.stageEl || !this.model) return;
-			if (this.model.view !== 'family') return;
-			const cards = Array.from(this.stageEl.querySelectorAll<HTMLElement>('.cr-ht-card[data-cr-id]'));
-			const card = cards.find(c => c.dataset.crId === crId);
+			const candidates = Array.from(this.stageEl.querySelectorAll<HTMLElement | SVGElement>(
+				'.cr-ht-card[data-cr-id], .cr-ht-fan-root-circle[data-cr-id], .cr-ht-fan-segment[data-cr-id]'
+			));
+			const card = candidates.find(c => c.getAttribute('data-cr-id') === crId);
 			if (!card) return;
 
 			this.cancelCameraAnimation();
@@ -568,15 +651,15 @@ export class HeritageTreeRenderer {
 		el.setAttribute('aria-label', card.name);
 
 		const avatar = el.createDiv({ cls: 'cr-ht-avatar' });
+		markAvatarSex(avatar, card.sex);
 		if (card.avatarUrl) {
-			avatar.createEl('img', { attr: { src: card.avatarUrl, alt: '' } });
+			const img = avatar.createEl('img', { attr: { src: card.avatarUrl, alt: '' } });
+			img.addEventListener('error', () => {
+				img.remove();
+				if (!avatar.querySelector('.cr-sex-silhouette')) fillSilhouette(avatar, card.sex);
+			});
 		} else {
-			const initials = avatarInitials(card.name);
-			if (initials && initials !== '?') {
-				avatar.createDiv({ cls: 'cr-ht-avatar-initials', text: initials });
-			} else {
-				avatar.createDiv({ cls: 'cr-ht-avatar-placeholder', attr: { 'aria-hidden': 'true' } });
-			}
+			fillSilhouette(avatar, card.sex);
 		}
 		if (card.isLiving) {
 			avatar.createDiv({ cls: 'cr-ht-living-dot' });
@@ -591,14 +674,21 @@ export class HeritageTreeRenderer {
 		}
 		const life = formatLifeLabel(card);
 		el.setAttribute('title', life ? `${card.name} (${life})` : card.name);
-		if (showDates && life) {
+		if (showDates) {
 			// Use the full card width so complete dates and ages remain readable.
-			const datesEl = el.createDiv({ cls: 'cr-ht-card-dates' });
-			const chunks = life.match(/~?[0-9]+ anos?|[^\s]+/g) ?? [life];
-			chunks.forEach((chunk, i) => {
-				if (i > 0) datesEl.appendText(' ');
-				datesEl.createSpan({ cls: 'cr-ht-card-date-part', text: chunk });
-			});
+			const datesEl = el.createDiv({ cls: 'cr-ht-card-dates', text: life });
+			if (life) datesEl.setAttribute('title', life);
+			else datesEl.setAttribute('aria-hidden', 'true');
+		}
+		if (showDates) {
+			const name = el.querySelector<HTMLElement>('.cr-ht-card-name');
+			if (name && !name.querySelector('.cr-ht-card-surname')) {
+				name.createDiv({ cls: 'cr-ht-card-surname', attr: { 'aria-hidden': 'true' } });
+			}
+		}
+		if (showDates) {
+			el.removeAttribute('title');
+			setTooltip(el, life ? card.name + ' (' + life + ')' : card.name);
 		}
 
 		el.addEventListener('click', (e) => {
@@ -665,26 +755,34 @@ export class HeritageTreeRenderer {
 				if (rendered.has(person.crId)) continue;
 				const couple = row.createDiv({ cls: 'cr-ht-couple' });
 
-				const spouse = people.find(p =>
+				const spouses = people.filter(p =>
 					!rendered.has(p.crId) &&
 					p.crId !== person.crId &&
 					(person.spouseCrIds.includes(p.crId) || p.spouseCrIds.includes(person.crId))
 				);
 
-				if (spouse) {
-					const left = person.sex === 'F' && spouse.sex !== 'F' ? spouse : person;
-					const right = left === person ? spouse : person;
-					this.createPersonCard(couple, left, { compact: true });
-					couple.createDiv({ cls: 'cr-ht-couple-link' });
-					this.createPersonCard(couple, right, { compact: true });
-					rendered.add(left.crId);
-					rendered.add(right.crId);
+				if (spouses.length > 0) {
+					const sexRank = (sex: string) => sex === 'M' ? 0 : sex === 'F' ? 2 : 1;
+					const members = spouses.length === 1
+						? [person, ...spouses].sort((a, b) => sexRank(a.sex) - sexRank(b.sex) || a.name.localeCompare(b.name, 'pt'))
+						: [...spouses.slice(0, Math.ceil(spouses.length / 2)), person, ...spouses.slice(Math.ceil(spouses.length / 2))];
+					members.forEach((member, index) => {
+						if (index > 0) {
+							const link = couple.createDiv({ cls: 'cr-ht-couple-link' });
+							const prev = members[index - 1];
+							link.dataset.pair = prev.crId + '|' + member.crId;
+							const status = unionStatus(prev, member);
+							if (status === 'divorced' || status === 'separated' || status === 'annulled') link.addClass('is-former');
+						}
+						this.createPersonCard(couple, member, { compact: true });
+						rendered.add(member.crId);
+					});
 					coupleAnchors.push({
-						parentIds: [left.crId, right.crId],
+						parentIds: members.map(member => member.crId),
 						el: couple,
 						generation: gen,
 					});
-					units.push({ id: `u${unitSeq++}`, el: couple, generation: gen, members: [left, right], order: Math.min(left.sosa, right.sosa) });
+					units.push({ id: 'u' + String(unitSeq++), el: couple, generation: gen, members, order: Math.min(...members.map(member => member.sosa)) });
 				} else {
 					this.createPersonCard(couple, person, { compact: true });
 					rendered.add(person.crId);
@@ -753,11 +851,22 @@ export class HeritageTreeRenderer {
 			for (const m of unit.members) unitOfPerson.set(m.crId, unit);
 		}
 
+		const birthOrderValue = (unit: FamilyUnit): number => {
+			const blood = unit.members.find(member => member.fatherCrId || member.motherCrId) ?? unit.members[0];
+			const raw = String(blood?.birthDate || blood?.birthYear || '').trim();
+			if (!raw) return 99_999_999;
+			const br = raw.match(/(\d{1,2})[/.-](\d{1,2})[/.-](\d{3,4})/);
+			if (br && !/^\d{3,4}/.test(raw)) return Number(br[3]) * 10000 + Number(br[2]) * 100 + Number(br[1]);
+			const iso = raw.match(/(\d{3,4})(?:-(\d{1,2}))?(?:-(\d{1,2}))?/);
+			if (!iso) return 99_999_999;
+			return Number(iso[1]) * 10000 + (iso[2] ? Number(iso[2]) : 0) * 100 + (iso[3] ? Number(iso[3]) : 0);
+		};
+
 		const layoutUnits: FamilyLayoutUnit[] = units.map(u => ({
 			id: u.id,
 			generation: u.generation,
 			width: u.el.offsetWidth || metrics.cardWidth,
-			order: u.order,
+			order: birthOrderValue(u),
 		}));
 
 		const links: FamilyLayoutLink[] = [];
@@ -843,13 +952,6 @@ export class HeritageTreeRenderer {
 			const a = parentCenter(first);
 			const b = parentCenter(second);
 			if (a === null || b === null || a <= b) continue;
-			const cards = Array.from(unit.el.children).filter(child => child.classList.contains('cr-ht-card'));
-			const link = Array.from(unit.el.children).find(child => child.classList.contains('cr-ht-couple-link'));
-			if (cards.length === 2 && link) {
-				unit.el.insertBefore(cards[1], cards[0]);
-				unit.el.insertBefore(cards[0], link.nextSibling);
-				unit.members = [second, first];
-			}
 		}
 
 		for (const unit of units) {
@@ -900,67 +1002,299 @@ export class HeritageTreeRenderer {
 			);
 			if (children.length === 0) continue;
 
-			const link = couple.el.querySelector('.cr-ht-couple-link') as HTMLElement | null;
-			const originEl = link ?? couple.el;
-			const origin = toLocal(originEl);
-			let childTop = Infinity;
-		for (const child of children) {
-			const childEl = cardEls.get(child.crId);
-			if (childEl) childTop = Math.min(childTop, toLocal(childEl).top);
-		}
-		const midY = Number.isFinite(childTop) && childTop > origin.bottom
-			? (origin.bottom + childTop) / 2
-			: origin.bottom + 18;
-
-			const childCenters: number[] = [];
+			const links = Array.from(couple.el.querySelectorAll<HTMLElement>('.cr-ht-couple-link'));
+			const groups = new Map<HTMLElement | null, HeritagePersonCard[]>();
 			for (const child of children) {
-				const childEl = cardEls.get(child.crId);
-				if (!childEl) continue;
-				const c = toLocal(childEl);
-				childCenters.push(c.x);
-				const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
-				path.setAttribute('class', 'cr-ht-connector-path');
-				path.setAttribute('d', [
-					`M ${origin.x} ${origin.bottom}`,
-					`L ${origin.x} ${midY}`,
-					`L ${c.x} ${midY}`,
-					`L ${c.x} ${c.top}`,
-				].join(' '));
-				svg.appendChild(path);
+				const parents = [child.fatherCrId, child.motherCrId].filter((id): id is string => !!id);
+				let link: HTMLElement | null = null;
+				for (const candidate of links) {
+					const pair = (candidate.dataset.pair || '').split('|');
+					if (pair.length === 2 && parents.includes(pair[0]) && parents.includes(pair[1])) {
+						link = candidate;
+						break;
+					}
+				}
+				if (!link && links.length === 1) link = links[0];
+				if (!link && links.length > 1) {
+					link = links.find(candidate => {
+						const pair = (candidate.dataset.pair || '').split('|');
+						return parents.some(id => pair.includes(id));
+					}) ?? links[0];
+				}
+				const list = groups.get(link) ?? [];
+				list.push(child);
+				groups.set(link, list);
 			}
 
-			if (childCenters.length > 1) {
-				const minX = Math.min(...childCenters);
-				const maxX = Math.max(...childCenters);
-				const bar = document.createElementNS('http://www.w3.org/2000/svg', 'path');
-				bar.setAttribute('class', 'cr-ht-connector-path');
-				bar.setAttribute('d', `M ${minX} ${midY} L ${maxX} ${midY}`);
-				svg.appendChild(bar);
+			for (const [link, group] of groups) {
+				const originEl = link ?? couple.el;
+				const origin = toLocal(originEl);
+				let childTop = Infinity;
+				for (const child of group) {
+					const childEl = cardEls.get(child.crId);
+					if (childEl) childTop = Math.min(childTop, toLocal(childEl).top);
+				}
+				const midY = Number.isFinite(childTop) && childTop > origin.bottom
+					? (origin.bottom + childTop) / 2
+					: origin.bottom + 18;
+				const childCenters: number[] = [];
+				for (const child of group) {
+					const childEl = cardEls.get(child.crId);
+					if (!childEl) continue;
+					const c = toLocal(childEl);
+					childCenters.push(c.x);
+					const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+					path.setAttribute('class', 'cr-ht-connector-path');
+					path.setAttribute('d', roundedPolyline([
+						{ x: origin.x, y: origin.bottom },
+						{ x: origin.x, y: midY },
+						{ x: c.x, y: midY },
+						{ x: c.x, y: c.top },
+					]));
+					svg.appendChild(path);
+				}
+				if (childCenters.length > 1) {
+					const minX = Math.min(...childCenters);
+					const maxX = Math.max(...childCenters);
+					const bar = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+					bar.setAttribute('class', 'cr-ht-connector-path');
+					bar.setAttribute('d', 'M ' + String(minX) + ' ' + String(midY) + ' L ' + String(maxX) + ' ' + String(midY));
+					svg.appendChild(bar);
+				}
 			}
 		}
 	}
 
-	/** Pedigree: root left, ancestors branching right. */
+	/** Pedigree: root on the left, ancestors branching to the right. */
 	private renderPedigree(model: HeritageTreeModel, stage: HTMLElement): void {
+		const layout = layoutPedigree(model);
 		const wrap = stage.createDiv({ cls: 'cr-ht-pedigree' });
-		const bySosa = new Map(model.people.map(p => [p.sosa, p]));
-		const maxGen = model.generations;
+		wrap.style.width = String(layout.width) + 'px';
+		wrap.style.height = String(layout.height) + 'px';
 
-		const columns = wrap.createDiv({ cls: 'cr-ht-pedigree-columns' });
-		for (let gen = 0; gen <= maxGen; gen++) {
-			const col = columns.createDiv({ cls: 'cr-ht-pedigree-col', attr: { 'data-generation': String(gen) } });
-			const start = 2 ** gen;
-			const end = 2 ** (gen + 1) - 1;
-			for (let sosa = start; sosa <= end; sosa++) {
-				const slot = col.createDiv({ cls: 'cr-ht-pedigree-slot' });
-				const person = bySosa.get(sosa);
-				if (person) {
-					this.createPersonCard(slot, person, { showDates: true });
-				} else {
-					const ph = model.placeholders.find(p => p.sosa === sosa);
-					if (ph) this.createPlaceholder(slot, ph);
-					else slot.createDiv({ cls: 'cr-ht-pedigree-empty' });
+		const doc = wrap.ownerDocument;
+		const NS = 'http://www.w3.org/2000/svg';
+		const svg = doc.createElementNS(NS, 'svg');
+		svg.setAttribute('class', 'cr-ht-connector-svg cr-ht-pedigree-connectors');
+		svg.setAttribute('width', String(layout.width));
+		svg.setAttribute('height', String(layout.height));
+		svg.setAttribute('viewBox', '0 0 ' + String(layout.width) + ' ' + String(layout.height));
+		svg.setAttribute('aria-hidden', 'true');
+		for (const connector of layout.connectors) {
+			const path = doc.createElementNS(NS, 'path');
+			path.setAttribute('class', 'cr-ht-connector-path');
+			path.setAttribute('d', connector.d);
+			path.setAttribute('data-sosa', String(connector.sosa));
+			svg.appendChild(path);
+		}
+		wrap.appendChild(svg);
+
+		// Ancestor-only links keep the existing kinship calculation on the displayed lineage.
+		const lineagePeople = layout.nodes.map(node => ({
+			crId: node.person.crId,
+			name: node.person.name,
+			sex: node.person.sex && node.person.sex !== 'U'
+				? node.person.sex
+				: node.generation > 0 ? (node.sosa % 2 === 0 ? 'M' : 'F') : node.person.sex,
+			fatherCrId: node.person.fatherCrId,
+			motherCrId: node.person.motherCrId,
+		}));
+
+		for (const node of layout.nodes) {
+			const person = node.person;
+			const gen = node.generation;
+			const size = gen === 0 ? 'root' : gen <= 2 ? 'medium' : gen === 3 ? 'compact' : 'pill';
+			const sex = person.sex === 'M' || person.sex === 'F'
+				? person.sex
+				: (!person.sex || person.sex === 'U') && gen > 0
+					? (node.sosa % 2 === 0 ? 'M' : 'F')
+					: person.sex;
+			const card = this.createPersonCard(wrap, person, { showDates: false });
+			card.classList.remove('is-male', 'is-female');
+			card.classList.add('cr-ht-pedigree-card', 'pedigree-' + size, 'lineage-' + node.lineage);
+			if (sex === 'M') card.classList.add('is-male');
+			if (sex === 'F') card.classList.add('is-female');
+			card.dataset.sosa = String(node.sosa);
+			card.dataset.generation = String(gen);
+			card.style.left = String(node.x) + 'px';
+			card.style.top = String(node.y) + 'px';
+			card.style.width = String(node.width) + 'px';
+			card.style.setProperty('--cr-ht-generation-card-height', String(node.height) + 'px');
+			card.style.height = 'var(--cr-ht-generation-card-height)';
+
+			const avatar = card.querySelector<HTMLElement>('.cr-ht-avatar');
+			if (size === 'pill') {
+				avatar?.remove();
+			} else {
+				avatar?.querySelector('.cr-ht-living-dot')?.remove();
+				const img = avatar?.querySelector('img');
+				if (avatar && img) {
+					img.addEventListener('error', () => {
+						img.remove();
+						fillSilhouette(avatar, person.sex);
+					});
 				}
+			}
+			const kinship = kinshipLabel(lineagePeople, model.rootCrId, person.crId);
+			if (kinship) {
+				const original = card.getAttribute('title') || person.name;
+				card.removeAttribute('title');
+				setTooltip(card, original + ' · ' + kinship);
+				card.setAttribute('aria-label', person.name + ', ' + kinship);
+			}
+			const text = card.querySelector<HTMLElement>('.cr-ht-card-text');
+			if (text) {
+				text.empty();
+				const actualSex = normalizeHeritageSex(person.sex);
+				const sexIcon = (): HTMLElement | null => {
+					if (actualSex !== 'M' && actualSex !== 'F') return null;
+					const iconName = actualSex === 'M' ? 'mars' : 'venus';
+					const icon = doc.createElement('span');
+					icon.className = 'cr-ht-pedigree-sex';
+					icon.setAttribute('role', 'img');
+					icon.setAttribute('aria-label', actualSex === 'M' ? 'Masculino' : 'Feminino');
+					if (getIcon(iconName)) {
+						setIcon(icon, iconName);
+					} else {
+						icon.innerHTML = actualSex === 'M'
+							? '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 3h5v5"/><path d="m21 3-6.75 6.75"/><circle cx="10" cy="14" r="6"/></svg>'
+							: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15v7"/><path d="M9 19h6"/><circle cx="12" cy="9" r="6"/></svg>';
+					}
+					icon.querySelector('svg')?.setAttribute('aria-hidden', 'true');
+					return icon;
+				};
+				const nameEl = renderPedigreeName(text, person.name, gen);
+				const icon = sexIcon();
+				if (gen > 0 && size !== 'pill') {
+					const kinshipEl = text.createDiv({ cls: 'cr-ht-pedigree-kinship' });
+					kinshipEl.createSpan({ cls: 'cr-ht-pedigree-kinship-label', text: kinship || '' });
+					if (kinship) kinshipEl.setAttribute('title', kinship);
+					else kinshipEl.setAttribute('aria-hidden', 'true');
+					if (icon) kinshipEl.appendChild(icon);
+				} else if (icon && gen > 0) {
+					text.insertBefore(icon, nameEl);
+					text.classList.add('has-inline-sex');
+				}
+				renderPedigreeDates(text, person, gen);
+			}
+
+			if (layout.lastGeneration > 0 && gen === layout.lastGeneration) {
+				const label = 'Centralizar Linhagem em ' + person.name;
+				const button = wrap.createEl('button', {
+					cls: 'cr-ht-pedigree-next',
+					attr: {
+						type: 'button',
+						'aria-label': label,
+						'data-reroot': person.crId,
+					},
+				});
+				button.style.left = String(node.x + node.width + 8) + 'px';
+				button.style.top = String(node.y + node.height / 2 - 13) + 'px';
+				if (getIcon('chevron-right')) setIcon(button, 'chevron-right');
+				else button.textContent = '>';
+				button.querySelector('svg')?.setAttribute('aria-hidden', 'true');
+				setTooltip(button, label);
+				button.addEventListener('click', (e) => {
+					e.preventDefault();
+					e.stopPropagation();
+					if (this.search) this.search.select(person.crId);
+					else this.callbacks.onFocusPerson?.(person.crId);
+				});
+			}
+		}
+	}
+
+	/** Descendants: focused person at the top, descendants below, spouses beside them. */
+	private renderDescendants(model: HeritageTreeModel, stage: HTMLElement): void {
+		const layout = layoutDescendants(model);
+		const wrap = stage.createDiv({ cls: 'cr-ht-pedigree cr-ht-descendants' });
+		wrap.style.width = String(layout.width) + 'px';
+		wrap.style.height = String(layout.height) + 'px';
+
+		const doc = wrap.ownerDocument;
+		const NS = 'http://www.w3.org/2000/svg';
+		const svg = doc.createElementNS(NS, 'svg');
+		svg.setAttribute('class', 'cr-ht-connector-svg cr-ht-pedigree-connectors');
+		svg.setAttribute('width', String(layout.width));
+		svg.setAttribute('height', String(layout.height));
+		svg.setAttribute('viewBox', '0 0 ' + String(layout.width) + ' ' + String(layout.height));
+		svg.setAttribute('aria-hidden', 'true');
+		for (const connector of layout.connectors) {
+			const path = doc.createElementNS(NS, 'path');
+			path.setAttribute('class', 'cr-ht-connector-path' + (connector.former ? ' is-former' : ''));
+			path.setAttribute('d', connector.d);
+			svg.appendChild(path);
+			if (connector.circle) {
+				const circle = doc.createElementNS(NS, 'circle');
+				circle.setAttribute('class', 'cr-ht-union-circle' + (connector.former ? ' is-former' : ''));
+				circle.setAttribute('cx', String(connector.circle.x));
+				circle.setAttribute('cy', String(connector.circle.y));
+				circle.setAttribute('r', '5');
+				svg.appendChild(circle);
+			}
+		}
+		wrap.appendChild(svg);
+
+		for (const node of layout.cards) {
+			const person = node.person;
+			const gen = node.generation;
+			const size = gen === 0 ? 'root' : gen <= 2 ? 'medium' : gen === 3 ? 'compact' : 'pill';
+			const card = this.createPersonCard(wrap, person, { showDates: false });
+			card.classList.add('cr-ht-pedigree-card', 'pedigree-' + size);
+			if (node.spouse) card.classList.add('is-spouse');
+			card.dataset.generation = String(gen);
+			card.style.left = String(node.x) + 'px';
+			card.style.top = String(node.y) + 'px';
+			card.style.width = String(node.width) + 'px';
+			card.style.setProperty('--cr-ht-generation-card-height', String(node.height) + 'px');
+			card.style.height = 'var(--cr-ht-generation-card-height)';
+
+			const avatar = card.querySelector<HTMLElement>('.cr-ht-avatar');
+			if (size === 'pill') {
+				avatar?.remove();
+			} else {
+				avatar?.querySelector('.cr-ht-living-dot')?.remove();
+				const img = avatar?.querySelector('img');
+				if (avatar && img) {
+					img.addEventListener('error', () => {
+						img.remove();
+						fillSilhouette(avatar, person.sex);
+					});
+				}
+			}
+			const descendantTitle = card.getAttribute('title') || person.name;
+			card.removeAttribute('title');
+			setTooltip(card, descendantTitle);
+			const text = card.querySelector<HTMLElement>('.cr-ht-card-text');
+			if (text) {
+				text.empty();
+				renderPedigreeName(text, person.name, gen);
+				renderPedigreeDates(text, person, gen);
+			}
+
+			if (person.crId !== model.rootCrId) {
+				const label = 'Centralizar Descendentes em ' + person.name;
+				const button = wrap.createEl('button', {
+					cls: 'cr-ht-pedigree-next cr-ht-descendants-next',
+					attr: {
+						type: 'button',
+						'aria-label': label,
+						'data-reroot': person.crId,
+					},
+				});
+				button.style.left = String(node.x + node.width - 22) + 'px';
+				button.style.top = String(node.y + node.height + 3) + 'px';
+				const icon = getIcon('chevron-down') ? 'chevron-down' : 'chevron-right';
+				if (getIcon(icon)) setIcon(button, icon);
+				else button.textContent = 'v';
+				button.querySelector('svg')?.setAttribute('aria-hidden', 'true');
+				setTooltip(button, label);
+				button.addEventListener('click', (e) => {
+					e.preventDefault();
+					e.stopPropagation();
+					if (this.search) this.search.select(person.crId);
+					else this.callbacks.onFocusPerson?.(person.crId);
+				});
 			}
 		}
 	}
@@ -973,7 +1307,7 @@ export class HeritageTreeRenderer {
 		const innerR = 84;
 		const ringWidth = metrics.fanRingWidth;
 		const outerR = innerR + maxGenForSize * ringWidth;
-		const pad = 40;
+		const pad = 4;
 		const size = (outerR + pad) * 2;
 		const cx = size / 2;
 		const cy = outerR + pad;
@@ -984,7 +1318,11 @@ export class HeritageTreeRenderer {
 		svg.setAttribute('height', String(cy + 84));
 		wrap.appendChild(svg);
 
-		const bySosa = new Map(model.people.map(p => [p.sosa, p]));
+		const bySosa = new Map<number, HeritagePersonCard>();
+		// Ancestors come first; enriched spouses reuse their partner's Sosa number.
+		for (const person of model.people) {
+			if (!bySosa.has(person.sosa)) bySosa.set(person.sosa, person);
+		}
 		const maxGen = model.generations;
 
 		const root = bySosa.get(1);
@@ -994,7 +1332,8 @@ export class HeritageTreeRenderer {
 		rootCircle.setAttribute('cx', String(cx));
 		rootCircle.setAttribute('cy', String(cy));
 		rootCircle.setAttribute('r', String(innerR - 6));
-		rootCircle.setAttribute('class', 'cr-ht-fan-root-circle');
+		rootCircle.setAttribute('class', 'cr-ht-fan-root-circle' + (root ? ' ' + sexClass(root.sex) : ''));
+		if (root) rootCircle.setAttribute('data-cr-id', root.crId);
 		rootGroup.appendChild(rootCircle);
 
 		if (root?.avatarUrl) {
@@ -1020,13 +1359,14 @@ export class HeritageTreeRenderer {
 			img.setAttribute('clip-path', `url(#${clipId})`);
 			rootGroup.appendChild(img);
 		} else if (root) {
-			const initials = document.createElementNS('http://www.w3.org/2000/svg', 'text');
-			initials.setAttribute('x', String(cx));
-			initials.setAttribute('y', String(cy - 16));
-			initials.setAttribute('text-anchor', 'middle');
-			initials.setAttribute('class', 'cr-ht-fan-root-initials');
-			initials.textContent = avatarInitials(root.name);
-			rootGroup.appendChild(initials);
+			const silhouette = document.createElementNS('http://www.w3.org/2000/svg', 'image');
+			silhouette.setAttribute('href', silhouetteDataUri(root.sex, document.body.classList.contains('theme-dark')));
+			silhouette.setAttribute('x', String(cx - 22));
+			silhouette.setAttribute('y', String(cy - 44));
+			silhouette.setAttribute('width', '44');
+			silhouette.setAttribute('height', '44');
+			silhouette.setAttribute('class', 'cr-ht-fan-silhouette');
+			rootGroup.appendChild(silhouette);
 		}
 
 		if (root) {
@@ -1135,6 +1475,7 @@ export class HeritageTreeRenderer {
 		}
 		svg.appendChild(rootGroup);
 
+		const fanClipPrefix = 'cr-ht-fan-' + (++HeritageTreeRenderer.fanSequence);
 		for (let gen = 1; gen <= maxGen; gen++) {
 			const start = 2 ** gen;
 			const end = 2 ** (gen + 1) - 1;
@@ -1150,8 +1491,9 @@ export class HeritageTreeRenderer {
 				const branch = person?.branch ?? model.placeholders.find(p => p.sosa === sosa)?.branch ?? 'root';
 
 				const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+				if (person) path.setAttribute('data-cr-id', person.crId);
 				path.setAttribute('d', this.describeArc(cx, cy, r0, r1, a0, a1));
-				path.setAttribute('class', `cr-ht-fan-segment branch-${branch}`);
+				path.setAttribute('class', 'cr-ht-fan-segment branch-' + branch);
 				if (person) {
 					path.addEventListener('click', (e) => this.handleCardActivate(person.crId, e));
 				}
@@ -1161,62 +1503,149 @@ export class HeritageTreeRenderer {
 				const midR = (r0 + r1) / 2;
 				const tx = cx + Math.cos(midA) * midR;
 				const ty = cy - Math.sin(midA) * midR;
-				const label = document.createElementNS('http://www.w3.org/2000/svg', 'text');
-				label.setAttribute('x', String(tx));
-				label.setAttribute('y', String(ty));
-				label.setAttribute('text-anchor', 'middle');
-				label.setAttribute('dominant-baseline', 'middle');
-				label.setAttribute('class', 'cr-ht-fan-label');
 				const angleDeg = (-midA * 180) / Math.PI + 90;
-				label.setAttribute('transform', `rotate(${angleDeg}, ${tx}, ${ty})`);
+				const available = Math.min(
+					2 * r0 * Math.sin(Math.min((a0 - a1) / 2, Math.PI / 2)),
+					180
+				) - 10;
+				const NS = 'http://www.w3.org/2000/svg';
 
-				if (person) {
-					const life = formatLifeLabel(person);
-					const titleText = `${person.name}${life ? ` (${life})` : ''}`;
-					const title = document.createElementNS('http://www.w3.org/2000/svg', 'title');
-					title.textContent = titleText;
-					path.appendChild(title);
-					const labelTitle = document.createElementNS('http://www.w3.org/2000/svg', 'title');
-					labelTitle.textContent = titleText;
-					this.fillFanLabel(label, person.name, ringWidth - 16, tx);
-					label.appendChild(labelTitle);
-				} else {
-					label.textContent = '+';
-					label.setAttribute('class', 'cr-ht-fan-label is-placeholder');
+				if (!person) {
+					if (available >= 22) {
+						const label = document.createElementNS(NS, 'text');
+						label.setAttribute('x', String(tx));
+						label.setAttribute('y', String(ty));
+						label.setAttribute('text-anchor', 'middle');
+						label.setAttribute('dominant-baseline', 'middle');
+						label.setAttribute('class', 'cr-ht-fan-label is-placeholder');
+						label.setAttribute('transform', 'rotate(' + angleDeg + ', ' + tx + ', ' + ty + ')');
+						label.textContent = '+';
+						svg.appendChild(label);
+					}
+					continue;
 				}
-				svg.appendChild(label);
+
+				const life = formatLifeLabel(person);
+				const titleText = person.name + (life ? ' (' + life + ')' : '');
+				const title = document.createElementNS(NS, 'title');
+				title.textContent = titleText;
+				path.appendChild(title);
+
+				// Very narrow outer sectors keep their full information in the tooltip.
+				if (available < 28) continue;
+
+				const group = document.createElementNS(NS, 'g');
+				group.setAttribute('class', 'cr-ht-fan-person');
+				group.setAttribute('transform', 'rotate(' + angleDeg + ', ' + tx + ', ' + ty + ')');
+				svg.appendChild(group);
+
+				const { given, surnames } = splitPersonName(person.name);
+				let nameLines = surnames ? [given || person.name, surnames] : [given || person.name];
+				const description = available >= 58 ? formatFanLifeLabel(person) : '';
+				if (available < 42) nameLines = [given || person.name];
+
+				const fontSize = available < 58 ? 9 : available < 85 ? 11 : 12;
+				const nameStep = fontSize + 2;
+				const descSize = fontSize - 2;
+				let avatarSize = 0;
+				if (available >= 48) {
+					avatarSize = Math.min(40, available * 0.42);
+					const reserved = nameLines.length * nameStep + (description ? descSize + 3 : 0) + 8;
+					avatarSize = Math.min(avatarSize, ringWidth - 12 - reserved);
+					if (avatarSize < 16) avatarSize = 0;
+				}
+				const avatarBlock = avatarSize > 0 ? avatarSize + 4 : 0;
+				const total = avatarBlock + nameLines.length * nameStep + (description ? descSize + 3 : 0);
+				let y = ty - total / 2;
+
+				if (avatarSize > 0) {
+					const ay = y + avatarSize / 2;
+					const initial = document.createElementNS(NS, 'circle');
+					initial.setAttribute('cx', String(tx));
+					initial.setAttribute('cy', String(ay));
+					initial.setAttribute('r', String(avatarSize / 2));
+					initial.setAttribute('class', 'cr-ht-fan-avatar-bg');
+					group.appendChild(initial);
+
+					initial.setAttribute('class', 'cr-ht-fan-avatar-bg ' + sexClass(person.sex));
+					const initials = document.createElementNS(NS, 'image');
+					initials.setAttribute('href', silhouetteDataUri(person.sex, document.body.classList.contains('theme-dark')));
+					initials.setAttribute('x', String(tx - avatarSize * 0.38));
+					initials.setAttribute('y', String(ay - avatarSize * 0.38));
+					initials.setAttribute('width', String(avatarSize * 0.76));
+					initials.setAttribute('height', String(avatarSize * 0.76));
+					initials.setAttribute('class', 'cr-ht-fan-silhouette');
+					group.appendChild(initials);
+
+					if (person.avatarUrl) {
+						const clipId = fanClipPrefix + '-' + sosa;
+						const defs = document.createElementNS(NS, 'defs');
+						const clip = document.createElementNS(NS, 'clipPath');
+						clip.setAttribute('id', clipId);
+						const circle = document.createElementNS(NS, 'circle');
+						circle.setAttribute('cx', String(tx));
+						circle.setAttribute('cy', String(ay));
+						circle.setAttribute('r', String(avatarSize / 2));
+						clip.appendChild(circle);
+						defs.appendChild(clip);
+						group.appendChild(defs);
+
+						const img = document.createElementNS(NS, 'image');
+						img.setAttribute('href', person.avatarUrl);
+						img.setAttribute('x', String(tx - avatarSize / 2));
+						img.setAttribute('y', String(ay - avatarSize / 2));
+						img.setAttribute('width', String(avatarSize));
+						img.setAttribute('height', String(avatarSize));
+						img.setAttribute('preserveAspectRatio', 'xMidYMid slice');
+						img.setAttribute('clip-path', 'url(#' + clipId + ')');
+						img.addEventListener('load', () => { initials.setAttribute('display', 'none'); });
+						img.addEventListener('error', () => {
+							img.remove();
+							initials.removeAttribute('display');
+						});
+						group.appendChild(img);
+					}
+					y += avatarBlock;
+				}
+
+				const label = document.createElementNS(NS, 'text');
+				label.setAttribute('x', String(tx));
+				label.setAttribute('text-anchor', 'middle');
+				label.setAttribute('dominant-baseline', 'central');
+				label.setAttribute('class', 'cr-ht-fan-label');
+				label.setAttribute('font-size', String(fontSize));
+				label.setAttribute('class', 'cr-ht-fan-label is-sized');
+				group.appendChild(label);
+
+				const addLine = (value: string, cls: string, size: number, step: number) => {
+					const span = document.createElementNS(NS, 'tspan');
+					span.setAttribute('x', String(tx));
+					span.setAttribute('y', String(y + step / 2));
+					span.setAttribute('class', cls);
+					span.setAttribute('font-size', String(size));
+					label.appendChild(span);
+					const fitted = fitText(value, available, text => {
+						span.textContent = text;
+						try {
+							const len = span.getComputedTextLength();
+							if (len > 0) return len;
+						} catch {
+							// Not rendered yet.
+						}
+						return text.length * size * 0.55;
+					});
+					span.textContent = fitted;
+					y += step;
+				};
+				nameLines.forEach((line, index) => {
+					addLine(line, index === 0 ? 'cr-ht-fan-label-given' : 'cr-ht-fan-label-surname', fontSize, nameStep);
+				});
+				if (description) {
+					y += 1;
+					addLine(description, 'cr-ht-fan-label-description', descSize, descSize + 2);
+				}
 			}
 		}
-	}
-
-	/**
-	 * Fan label: given name on one line, surnames on the next, both along the radius.
-	 * Lines are shortened with an ellipsis only when they exceed the ring thickness;
-	 * the full name stays available in the tooltip.
-	 */
-	private fillFanLabel(label: SVGTextElement, fullName: string, maxWidth: number, tx: number): void {
-		const { given, surnames } = splitPersonName(fullName);
-		const measure = (text: string): number => {
-			try {
-				label.textContent = text;
-				const len = label.getComputedTextLength();
-				if (len > 0) return len;
-			} catch {
-				// not rendered yet
-			}
-			return text.length * 6.4;
-		};
-		const lines = surnames ? [given, surnames] : [given || fullName];
-		const fitted = lines.map(line => fitText(line, Math.max(maxWidth, 24), measure));
-		label.textContent = '';
-		fitted.forEach((line, i) => {
-			const tspan = document.createElementNS('http://www.w3.org/2000/svg', 'tspan');
-			tspan.setAttribute('x', String(tx));
-			tspan.setAttribute('dy', i === 0 ? (fitted.length > 1 ? '-0.55em' : '0') : '1.15em');
-			if (i === 0) tspan.setAttribute('class', 'cr-ht-fan-label-given');
-			tspan.textContent = line;
-			label.appendChild(tspan);
-		});
 	}
 
 	private describeArc(
@@ -1254,4 +1683,10 @@ interface FamilyUnit {
 	members: HeritagePersonCard[];
 	order: number;
 	initialMembers?: HeritagePersonCard[];
+}
+
+function unionStatus(a: HeritagePersonCard, b: HeritagePersonCard): string {
+	const fromA = a.unions?.find(item => item.spouseCrId === b.crId)?.status;
+	const fromB = b.unions?.find(item => item.spouseCrId === a.crId)?.status;
+	return fromA || fromB || '';
 }
