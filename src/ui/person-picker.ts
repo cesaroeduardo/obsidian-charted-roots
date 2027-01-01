@@ -12,6 +12,7 @@ import { formatPronouns } from '../utils/format-utils';
 import { QuickCreatePersonModal, RelationshipContext } from './quick-create-person-modal';
 import type CanvasRootsPlugin from '../../main';
 import { formatDisplayDate } from '../dates';
+import { foldedIncludes } from '../utils/search-normalize';
 
 /**
  * Place reference info for person detail view
@@ -700,10 +701,11 @@ export class PersonPickerModal extends Modal {
 				if (personComponentIndex !== this.activeComponentIndex) return false;
 			}
 
-			// Search query filter
+			// Search query filter (accent-insensitive: João ↔ Joao)
 			if (this.searchQuery) {
-				const matchesSearch = person.name.toLowerCase().includes(this.searchQuery) ||
-					person.crId.toLowerCase().includes(this.searchQuery);
+				const matchesSearch =
+					foldedIncludes(person.name, this.searchQuery) ||
+					foldedIncludes(person.crId, this.searchQuery);
 				if (!matchesSearch) return false;
 			}
 

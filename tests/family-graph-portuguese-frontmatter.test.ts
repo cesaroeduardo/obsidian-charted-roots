@@ -313,4 +313,111 @@ describe('Portuguese frontmatter fixture (Ernesto vault)', () => {
 		expect(crId).toBeTruthy();
 		expect(['celina-de-cordova', 'ernesto-de-cordova', 'ricardo-elias-almeida']).toContain(crId);
 	});
+
+	it('resolves accented/parenthetical names, MyHeritage foto paths, and full family network', () => {
+		const app = new App();
+		const folder = 'Demo/Família/Árvore genealógica/Pessoas';
+		const gustavo = makeTFile({
+			path: `${folder}/Gustavo (João) Rinaldo.md`,
+			basename: 'Gustavo (João) Rinaldo',
+			extension: 'md',
+		});
+		const alice = makeTFile({
+			path: `${folder}/Alice (mãe de Adriana Pedrosa).md`,
+			basename: 'Alice (mãe de Adriana Pedrosa)',
+			extension: 'md',
+		});
+		const augusto = makeTFile({
+			path: `${folder}/Augusto de Cordova (irmão de Marcelo).md`,
+			basename: 'Augusto de Cordova (irmão de Marcelo)',
+			extension: 'md',
+		});
+		const ester = makeTFile({
+			path: `${folder}/Ester Salgado.md`,
+			basename: 'Ester Salgado',
+			extension: 'md',
+		});
+		const child = makeTFile({
+			path: `${folder}/Adriana Pedrosa.md`,
+			basename: 'Adriana Pedrosa',
+			extension: 'md',
+		});
+
+		for (const f of [gustavo, alice, augusto, ester, child]) {
+			app.vault.files.set(f.path, f);
+		}
+
+		// YAML-quoted wikilinks arrive in frontmatter without the surrounding quotes
+		app.metadataCache._setFrontmatter(gustavo, {
+			cr_type: 'person',
+			cr_id: 'gustavo-joao-rinaldo',
+			name: 'Gustavo (João) Rinaldo',
+			conjuge: ['[[Alice (mãe de Adriana Pedrosa)]]'],
+			filhos: ['[[Adriana Pedrosa]]'],
+		});
+		app.metadataCache._setFrontmatter(alice, {
+			cr_type: 'person',
+			cr_id: 'alice-mae-de-adriana-pedrosa',
+			name: 'Alice (mãe de Adriana Pedrosa)',
+			conjuge: ['[[Gustavo (João) Rinaldo]]'],
+			filhos: ['[[Adriana Pedrosa]]'],
+		});
+		app.metadataCache._setFrontmatter(augusto, {
+			cr_type: 'person',
+			cr_id: 'augusto-de-cordova-irmao-de-marcelo',
+			name: 'Augusto de Cordova (irmão de Marcelo)',
+			pai: '',
+			mae: '',
+			conjuge: ['[[Ester Salgado]]'],
+		});
+		app.metadataCache._setFrontmatter(ester, {
+			cr_type: 'person',
+			cr_id: 'ester-salgado',
+			name: 'Ester Salgado',
+			foto: '[[Fotos/Album/Ester Salgado - Ester Salgado.jpg]]',
+			conjuge: ['[[Augusto de Cordova (irmão de Marcelo)]]'],
+		});
+		app.metadataCache._setFrontmatter(child, {
+			cr_type: 'person',
+			cr_id: 'adriana-pedrosa',
+			name: 'Adriana Pedrosa',
+			pai: '[[Gustavo (João) Rinaldo]]',
+			mae: '[[Alice (mãe de Adriana Pedrosa)]]',
+		});
+
+		const service = new FamilyGraphService(app);
+		service.setPropertyAliases(portugueseAliases());
+		service.setSettings({
+			...DEFAULT_SETTINGS,
+			propertyAliases: portugueseAliases(),
+			noteTypeDetection: {
+				enableTagDetection: true,
+				primaryTypeProperty: 'cr_type',
+			},
+		});
+		service.ensureCacheLoaded();
+
+		const gustavoNode = service.getPersonByCrId('gustavo-joao-rinaldo');
+		expect(gustavoNode?.name).toContain('João');
+		expect(gustavoNode?.file.path).toContain('Árvore genealógica');
+
+		const esterNode = privates(service).extractPersonNode(ester) as { media?: string[] } | null;
+		expect(esterNode?.media?.[0]).toContain('Ester Salgado - Ester Salgado.jpg');
+
+		const model = buildHeritageTreeModel({
+			familyGraph: service,
+			rootCrId: 'gustavo-joao-rinaldo',
+			view: 'family',
+			generations: 5,
+		});
+		expect(model).not.toBeNull();
+		const ids = new Set(model!.people.map(p => p.crId));
+		expect(ids.has('gustavo-joao-rinaldo')).toBe(true);
+		expect(ids.has('alice-mae-de-adriana-pedrosa')).toBe(true);
+		expect(ids.has('adriana-pedrosa')).toBe(true);
+		// Spouse of a collateral relative is reached through the connected network
+		// when linked; Augusto is linked via Ester only — include when related.
+		expect(model!.visibleCount).toBeGreaterThanOrEqual(3);
+		expect(model!.totalPeople).toBe(5);
+	});
 });
