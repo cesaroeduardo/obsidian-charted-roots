@@ -3,8 +3,9 @@
  */
 
 import type { PersonProfileData, ProfileMiniTree, ProfileRelative } from './person-profile-data';
+import { fillSilhouette, markAvatarSex } from './heritage-sex';
 
-export type HeritageProfileView = 'family' | 'pedigree' | 'fan';
+export type HeritageProfileView = 'family' | 'pedigree' | 'fan' | 'descendants';
 
 export interface PersonProfileActions {
 	onOpenNote?: () => void;
@@ -13,18 +14,19 @@ export interface PersonProfileActions {
 	onViewTree?: (view: HeritageProfileView) => void;
 }
 
-function avatar(parent: HTMLElement, person: { name: string; initials: string; avatarUrl: string | null }, cls: string): HTMLElement {
+function avatar(parent: HTMLElement, person: { name: string; initials: string; avatarUrl: string | null; sex?: string | null }, cls: string): HTMLElement {
 	const el = parent.createDiv({ cls });
+	markAvatarSex(el, person.sex);
 	if (person.avatarUrl) {
 		const img = el.createEl('img', { attr: { src: person.avatarUrl, alt: '' } });
 		img.addEventListener('error', () => {
 			img.remove();
 			if (!el.querySelector('.cr-pp-initials')) {
-				el.createDiv({ cls: 'cr-pp-initials', text: person.initials });
+				fillSilhouette(el, person.sex);
 			}
 		});
 	} else {
-		el.createDiv({ cls: 'cr-pp-initials', text: person.initials });
+		fillSilhouette(el, person.sex);
 	}
 	return el;
 }
@@ -76,6 +78,7 @@ function renderMiniTree(container: HTMLElement, tree: ProfileMiniTree, actions: 
 		['family', 'Árvore'],
 		['pedigree', 'Linhagem'],
 		['fan', 'Leque'],
+		['descendants', 'Descendentes'],
 	];
 	for (const [view, label] of modeButtons) {
 		const button = modes.createEl('button', { cls: 'cr-pp-mode', text: label, attr: { type: 'button' } });
@@ -124,6 +127,10 @@ export function renderPersonProfile(
 
 	const identity = container.createDiv({ cls: 'cr-pp-identity' });
 	identity.createDiv({ cls: 'cr-pp-name', text: data.name });
+	if (data.kinshipLabel) {
+		const kin = identity.createDiv({ cls: 'cr-pp-kinship', text: data.kinshipLabel });
+		if (data.kinshipAffinity) kin.createSpan({ cls: 'cr-kin-badge', text: 'afinidade' });
+	}
 	if (data.nicknames.length > 0) {
 		const nicks = data.nicknames.map(nicknameLabel).filter(Boolean);
 		if (nicks.length > 0) {
@@ -187,6 +194,27 @@ export function renderPersonProfile(
 				avatar(button, person, 'cr-pp-mini');
 				button.createDiv({ cls: 'cr-pp-person-name', text: person.name });
 				button.addEventListener('click', () => actions.onOpenRelative?.(person.crId));
+			}
+		}
+	}
+
+	if (data.unions && data.unions.length > 0) {
+		const section = container.createDiv({ cls: 'cr-pp-section cr-pp-unions' });
+		section.createDiv({ cls: 'cr-pp-section-title', text: 'Uniões' });
+		for (const union of data.unions) {
+			const row = section.createDiv({ cls: 'cr-pp-union' });
+			const button = row.createEl('button', {
+				cls: 'cr-pp-person',
+				attr: { type: 'button', 'aria-label': union.partner.name },
+			});
+			avatar(button, union.partner, 'cr-pp-mini');
+			button.createDiv({ cls: 'cr-pp-person-name', text: union.partner.name });
+			button.addEventListener('click', () => actions.onOpenRelative?.(union.partner.crId));
+			const info = row.createDiv({ cls: 'cr-pp-union-info' });
+			info.createDiv({ cls: 'cr-pp-union-type', text: union.typeLabel });
+			if (union.dates) info.createDiv({ cls: 'cr-pp-union-dates', text: union.dates });
+			if (union.children.length > 0) {
+				info.createDiv({ cls: 'cr-pp-union-children', text: 'Filhos: ' + union.children.map(child => child.name).join(', ') });
 			}
 		}
 	}

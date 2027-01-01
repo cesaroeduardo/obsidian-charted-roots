@@ -1,4 +1,5 @@
 import type { HeritagePersonCard, HeritageTreeModel } from './types';
+import { roundedPolyline } from './heritage-connectors';
 
 export interface PedigreeMetrics {
 	width: number;
@@ -167,13 +168,15 @@ export function layoutPedigree(model: HeritageTreeModel): PedigreeLayout {
 		const startY = child.y + child.height / 2;
 		const endX = parents[0].x;
 		const midX = Math.round((startX + endX) / 2);
-		const ys = [startY, ...parents.map(p => p.y + p.height / 2)];
-		// One path draws the common vertical segment only once.
-		const parts = [
-			`M ${startX} ${startY} H ${midX}`,
-			`M ${midX} ${Math.min(...ys)} V ${Math.max(...ys)}`,
-			...parents.map(p => `M ${midX} ${p.y + p.height / 2} H ${p.x}`),
-		];
+		const parts = parents.map(parent => {
+			const parentY = parent.y + parent.height / 2;
+			return roundedPolyline([
+				{ x: startX, y: startY },
+				{ x: midX, y: startY },
+				{ x: midX, y: parentY },
+				{ x: parent.x, y: parentY },
+			]);
+		});
 		connectors.push({ sosa: child.sosa, d: parts.join(' '), midX });
 	}
 

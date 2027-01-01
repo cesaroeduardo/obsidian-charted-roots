@@ -106,8 +106,8 @@ describe('person profile data', () => {
 		expect(profile!.parents.map(p => p.name)).toEqual(['Rudimar Ebone Amarante', 'Carla de Cesaro']);
 		expect(profile!.siblings.map(p => p.name)).toEqual(['Gabriel de Cesaro', 'Isabela de Cesaro', 'Rafael de Cesaro']);
 		expect(profile!.children).toEqual([]);
-		expect(profile!.counters.map(c => c.label)).toEqual(['Filhos', 'Irmãos', 'Gerações acima']);
-		expect(profile!.counters.map(c => c.value)).toEqual([0, 3, 2]);
+		expect(profile!.counters.map(c => c.label)).toEqual(['Filhos', 'Irmãos']);
+		expect(profile!.counters.map(c => c.value)).toEqual([0, 3]);
 		expect(profile!.timeline.map(e => e.title)).toEqual(['Nascimento']);
 		expect(profile!.timeline[0].date).toBe('22/11/1995');
 		expect(profile!.sources).toEqual(['Informado por Eduardo de Cesaro (01/01/2027)']);

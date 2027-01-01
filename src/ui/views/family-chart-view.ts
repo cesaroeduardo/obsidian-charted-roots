@@ -1240,24 +1240,35 @@ export class FamilyChartView extends ItemView {
 
 		// The full view has no generation selector. Embedded trees keep their own setting.
 		let generations = Math.min(12, Math.max(this.plugin.settings.defaultHeritageGenerations || 5, 5));
-		if (this.heritageView === 'pedigree' || this.heritageView === 'fan') {
+		if (this.heritageView === 'pedigree' || this.heritageView === 'fan' || this.heritageView === 'descendants') {
 			const root = this.familyGraphService.getPersonByCrId(this.rootPersonId);
 			const queue = root ? [{ person: root, depth: 0 }] : [];
 			const seen = new Set<string>();
 			let deepest = 1;
+			const descendants = this.heritageView === 'descendants';
 			for (let index = 0; index < queue.length; index++) {
 				const current = queue[index];
 				if (seen.has(current.person.crId) || current.depth >= 12) continue;
 				seen.add(current.person.crId);
-				for (const id of [current.person.fatherCrId, current.person.motherCrId]) {
-					const parent = id ? this.familyGraphService.getPersonByCrId(id) : undefined;
-					if (parent && !seen.has(parent.crId)) {
+				const nextIds = descendants
+					? [...(current.person.childrenCrIds ?? [])]
+					: [current.person.fatherCrId, current.person.motherCrId];
+				if (descendants) {
+					for (const person of this.familyGraphService.getAllPeople()) {
+						if (person.fatherCrId === current.person.crId || person.motherCrId === current.person.crId) {
+							nextIds.push(person.crId);
+						}
+					}
+				}
+				for (const id of nextIds) {
+					const next = id ? this.familyGraphService.getPersonByCrId(id) : undefined;
+					if (next && !seen.has(next.crId)) {
 						deepest = Math.max(deepest, current.depth + 1);
-						queue.push({ person: parent, depth: current.depth + 1 });
+						queue.push({ person: next, depth: current.depth + 1 });
 					}
 				}
 			}
-			generations = Math.min(12, deepest);
+			generations = Math.min(12, Math.max(1, deepest));
 		}
 
 		const model = buildHeritageTreeModel({
@@ -1325,7 +1336,7 @@ export class FamilyChartView extends ItemView {
 		if (!this.chartContainerEl) return;
 
 		// Heritage modes (family / pedigree / fan) are the default first experience
-		if (this.heritageView === 'family' || this.heritageView === 'pedigree' || this.heritageView === 'fan') {
+		if (this.heritageView === 'family' || this.heritageView === 'pedigree' || this.heritageView === 'fan' || this.heritageView === 'descendants') {
 			await this.initializeHeritageTree();
 			return;
 		}
@@ -5900,7 +5911,7 @@ export class FamilyChartView extends ItemView {
 	 */
 	/** Re-root the heritage tree on a person and center the card when possible. */
 	focusHeritagePerson(crId: string): void {
-		if (this.heritageView === 'family' || this.heritageView === 'pedigree' || this.heritageView === 'fan') {
+		if (this.heritageView === 'family' || this.heritageView === 'pedigree' || this.heritageView === 'fan' || this.heritageView === 'descendants') {
 			this.getHeritageNavigator().select(crId);
 			return;
 		}
@@ -5908,7 +5919,7 @@ export class FamilyChartView extends ItemView {
 	}
 
 	setRootPerson(crId: string): void {
-		if (this.heritageView === 'family' || this.heritageView === 'pedigree' || this.heritageView === 'fan') {
+		if (this.heritageView === 'family' || this.heritageView === 'pedigree' || this.heritageView === 'fan' || this.heritageView === 'descendants') {
 			this.getHeritageNavigator().navigate(crId, false);
 			return;
 		}

@@ -39,6 +39,7 @@ export function heritageSearchPerson(app: App, person: PersonNode) {
 		birthDate: person.birthDate,
 		deathDate: person.deathDate,
 		cr_living: person.cr_living,
+		sex: person.sex ?? null,
 		nickname: names.join(' '),
 	};
 }

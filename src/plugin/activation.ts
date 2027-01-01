@@ -11,6 +11,7 @@ import { FamilyChartView, VIEW_TYPE_FAMILY_CHART } from '../ui/views/family-char
 import { VIEW_TYPE_MAP } from '../maps/map-view';
 import { VIEW_TYPE_STATISTICS } from '../statistics';
 import { VIEW_TYPE_CALENDAR } from '../calendar/calendar-view';
+import { VIEW_TYPE_BIRTHDAY_CALENDAR } from '../calendar/birthday-calendar-view';
 import { VIEW_TYPE_RELATIONSHIPS } from '../relationships/ui/relationships-view';
 import { VIEW_TYPE_PEOPLE } from '../ui/views/people-view';
 import { VIEW_TYPE_EVENTS } from '../dates/ui/events-view';
@@ -46,7 +47,7 @@ async function activateSidebarView(plugin: CanvasRootsPlugin, viewType: string):
 
 export interface ActivateFamilyChartOptions {
 	/** Heritage tree layout mode (family / pedigree / fan) */
-	heritageView?: 'family' | 'pedigree' | 'fan';
+	heritageView?: 'family' | 'pedigree' | 'fan' | 'descendants';
 	/** Generation depth for heritage layouts */
 	generations?: number;
 }
@@ -202,6 +203,21 @@ export async function activateStatisticsView(plugin: CanvasRootsPlugin): Promise
 	const leaf = workspace.getLeaf('tab');
 	await leaf.setViewState({
 		type: VIEW_TYPE_STATISTICS,
+		active: true
+	});
+	void workspace.revealLeaf(leaf);
+}
+
+export async function activateBirthdayCalendarView(plugin: CanvasRootsPlugin): Promise<void> {
+	const { workspace } = plugin.app;
+	const leaves = workspace.getLeavesOfType(VIEW_TYPE_BIRTHDAY_CALENDAR);
+	if (leaves.length > 0) {
+		void workspace.revealLeaf(leaves[0]);
+		return;
+	}
+	const leaf = workspace.getLeaf('tab');
+	await leaf.setViewState({
+		type: VIEW_TYPE_BIRTHDAY_CALENDAR,
 		active: true
 	});
 	void workspace.revealLeaf(leaf);

@@ -413,3 +413,118 @@
   height: 10px;
   background: var(--background-modifier-border);
 }
+
+/* Keep relative cards and avatars stable inside Obsidian buttons and a narrow sidebar. */
+.cr-person-profile button.cr-pp-person,
+.cr-person-profile button.cr-pp-tree-node {
+  appearance: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  box-sizing: border-box;
+  height: auto;
+  min-height: 0;
+  max-height: none;
+  padding: 0;
+  margin: 0;
+  border: none;
+  background: transparent;
+  box-shadow: none;
+  overflow: visible;
+  white-space: normal;
+  line-height: 1.25;
+}
+
+.cr-person-profile .cr-pp-people {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(64px, 1fr));
+  gap: 12px 8px;
+  overflow: visible;
+}
+
+.cr-person-profile button.cr-pp-person {
+  width: 100%;
+  min-width: 0;
+  flex: none;
+}
+
+.cr-person-profile .cr-pp-mini,
+.cr-person-profile .cr-pp-tree-avatar,
+.cr-person-profile .cr-pp-avatar {
+  box-sizing: border-box;
+  flex: 0 0 auto;
+  aspect-ratio: 1 / 1;
+  border-radius: 50%;
+  overflow: hidden;
+}
+
+.cr-person-profile .cr-pp-mini {
+  width: 58px;
+  height: 58px;
+  min-width: 58px;
+  min-height: 58px;
+  max-width: 58px;
+  max-height: 58px;
+}
+
+.cr-person-profile .cr-pp-tree-avatar {
+  width: 36px;
+  height: 36px;
+  min-width: 36px;
+  min-height: 36px;
+  max-width: 36px;
+  max-height: 36px;
+}
+
+.cr-person-profile .cr-pp-mini img,
+.cr-person-profile .cr-pp-tree-avatar img,
+.cr-person-profile .cr-pp-avatar img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  object-fit: cover;
+  object-position: center top;
+  border-radius: 50%;
+}
+
+.cr-person-profile .cr-pp-person-name,
+.cr-person-profile .cr-pp-tree-name {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  width: 100%;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  text-align: center;
+}
+
+.cr-person-profile .cr-pp-tree-row,
+.cr-person-profile .cr-pp-tree-pair {
+  min-width: 0;
+  flex-wrap: wrap;
+}
+
+.cr-person-profile button.cr-pp-tree-node {
+  width: 64px;
+  max-width: 100%;
+  flex: 0 1 64px;
+}
+.cr-pp-union {
+  display: grid;
+  grid-template-columns: 72px minmax(0, 1fr);
+  gap: 12px;
+  align-items: center;
+  margin-bottom: 12px;
+}
+.cr-pp-union-type {
+  font-weight: 650;
+}
+.cr-pp-union-dates,
+.cr-pp-union-children {
+  color: var(--text-muted);
+  font-size: 12px;
+  margin-top: 2px;
+}

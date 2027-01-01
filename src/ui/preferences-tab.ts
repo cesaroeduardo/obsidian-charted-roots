@@ -1719,14 +1719,15 @@ function renderHeritageTreePreferencesCard(
 
 	new Setting(content)
 		.setName('Visão inicial')
-		.setDesc('Árvore, Linhagem ou Leque')
+		.setDesc('Árvore, Linhagem, Leque ou Descendentes')
 		.addDropdown(dropdown => dropdown
 			.addOption('family', 'Árvore')
 			.addOption('pedigree', 'Linhagem')
 			.addOption('fan', 'Leque')
+				.addOption('descendants', 'Descendentes')
 			.setValue(plugin.settings.defaultHeritageTreeView || 'family')
 			.onChange(async (value) => {
-				plugin.settings.defaultHeritageTreeView = value as 'family' | 'pedigree' | 'fan';
+				plugin.settings.defaultHeritageTreeView = value as 'family' | 'pedigree' | 'fan' | 'descendants';
 				await plugin.saveSettings();
 			}));
 

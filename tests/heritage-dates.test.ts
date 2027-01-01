@@ -75,8 +75,8 @@ describe('heritage life dates', () => {
 	});
 
 	it('marks deceased people when dates are missing', () => {
-		expect(label('1956', undefined, false, 'family', today)).toBe('1956 †');
-		expect(label('1956-02-03', undefined, false, 'family', today)).toBe('03/02/1956 †');
+		expect(label('1956', undefined, false, 'family', today)).toBe('1956 – ?');
+		expect(label('1956-02-03', undefined, false, 'family', today)).toBe('03/02/1956 – ?');
 		expect(label(undefined, undefined, false, 'family', today)).toBe('†');
 		expect(label(undefined, '1997', false, 'family', today)).toBe('† 1997');
 	});

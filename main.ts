@@ -15,6 +15,7 @@ import { FamilyChartView, VIEW_TYPE_FAMILY_CHART } from './src/ui/views/family-c
 import { MapView, VIEW_TYPE_MAP } from './src/maps/map-view';
 import { StatisticsView, VIEW_TYPE_STATISTICS } from './src/statistics';
 import { CalendarView, VIEW_TYPE_CALENDAR } from './src/calendar/calendar-view';
+import { BirthdayCalendarView, VIEW_TYPE_BIRTHDAY_CALENDAR } from './src/calendar/birthday-calendar-view';
 import { RelationshipsView, VIEW_TYPE_RELATIONSHIPS } from './src/relationships/ui/relationships-view';
 import { PeopleView, VIEW_TYPE_PEOPLE } from './src/ui/views/people-view';
 import { EventsView, VIEW_TYPE_EVENTS } from './src/dates/ui/events-view';
@@ -38,6 +39,7 @@ import { MediaService } from './src/core/media-service';
 import { MigrationNoticeView, VIEW_TYPE_MIGRATION_NOTICE } from './src/ui/views/migration-notice-view';
 import { ProfileView, VIEW_TYPE_ENTITY_PROFILE } from './src/profile-view/profile-view';
 import { PersonProfileView, VIEW_TYPE_PERSON_PROFILE } from './src/ui/views/heritage-tree/person-profile-view';
+import { ActionsProcessor } from './src/dynamic-content/processors/actions-processor';
 import { WebClipperService } from './src/core/web-clipper-service';
 import { createUniverseService } from './src/universes/services/universe-service';
 import { PluginRenameMigrationService, showMigrationNotice } from './src/migration/plugin-rename-migration-service';
@@ -48,6 +50,7 @@ import {
 	activateMapView as _activateMapView,
 	activateStatisticsView as _activateStatisticsView,
 	activateCalendarView as _activateCalendarView,
+	activateBirthdayCalendarView as _activateBirthdayCalendarView,
 	activateRelationshipsView as _activateRelationshipsView,
 	activatePeopleView as _activatePeopleView,
 	activateEventsView as _activateEventsView,
@@ -524,6 +527,11 @@ export default class CanvasRootsPlugin extends Plugin {
 			(leaf) => new CalendarView(leaf, this)
 		);
 
+		this.registerCRView(
+			VIEW_TYPE_BIRTHDAY_CALENDAR,
+			(leaf) => new BirthdayCalendarView(leaf, this)
+		);
+
 		// Register relationships view
 		this.registerCRView(
 			VIEW_TYPE_RELATIONSHIPS,
@@ -735,6 +743,12 @@ export default class CanvasRootsPlugin extends Plugin {
 		this.registerMarkdownCodeBlockProcessor(
 			'charted-roots-tree',
 			(source, el, ctx) => treeProcessor.process(source, el, ctx)
+		);
+
+		const actionsProcessor = new ActionsProcessor(this);
+		this.registerMarkdownCodeBlockProcessor(
+			'charted-roots-actions',
+			(source, el, ctx) => actionsProcessor.process(source, el, ctx)
 		);
 
 		// Timeline-callout sibling marker — adds `.cr-has-timeline` class to
@@ -1281,6 +1295,7 @@ export default class CanvasRootsPlugin extends Plugin {
 	}
 	async activateStatisticsView(): Promise<void> { return _activateStatisticsView(this); }
 	async activateCalendarView(): Promise<void> { return _activateCalendarView(this); }
+	async activateBirthdayCalendarView(): Promise<void> { return _activateBirthdayCalendarView(this); }
 	async activateRelationshipsView(): Promise<void> { return _activateRelationshipsView(this); }
 	async activatePeopleView(): Promise<void> { return _activatePeopleView(this); }
 	async activateEventsView(): Promise<void> { return _activateEventsView(this); }

@@ -26,7 +26,7 @@ import {
 } from '../../ui/views/heritage-tree';
 
 function parseView(value: unknown): HeritageTreeViewMode {
-	if (value === 'pedigree' || value === 'fan' || value === 'family') return value;
+	if (value === 'pedigree' || value === 'fan' || value === 'family' || value === 'descendants') return value;
 	return 'family';
 }
 

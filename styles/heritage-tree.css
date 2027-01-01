@@ -12,7 +12,7 @@
   --cr-ht-accent: var(--interactive-accent);
   --cr-ht-on-accent: var(--text-on-accent);
   --cr-ht-living: var(--color-green, #3ecf8e);
-  --cr-ht-line: var(--background-modifier-border);
+  --cr-ht-line: var(--text-muted);
   --cr-ht-branch-paternal: color-mix(in srgb, var(--text-muted) 18%, transparent);
   --cr-ht-branch-paternal-gf: color-mix(in srgb, var(--text-muted) 22%, transparent);
   --cr-ht-branch-paternal-gm: color-mix(in srgb, var(--text-muted) 14%, transparent);
@@ -88,7 +88,7 @@
   display: inline-flex;
   background: color-mix(in srgb, var(--cr-ht-border) 55%, var(--cr-ht-surface));
   border: 1px solid var(--cr-ht-border);
-  border-radius: 10px;
+  border-radius: 16px;
   padding: 3px;
   gap: 2px;
 }
@@ -218,7 +218,7 @@
   padding: 12px 16px 12px 12px;
   background: var(--cr-ht-card-bg);
   border: 1px solid var(--cr-ht-border);
-  border-radius: 10px;
+  border-radius: 16px;
   box-shadow: none;
   cursor: pointer;
   transition:
@@ -391,8 +391,10 @@
 
 .cr-ht-connector-path {
   fill: none;
-  stroke: var(--cr-ht-line);
-  stroke-width: 1.5;
+  stroke: var(--text-muted);
+  stroke-width: 1.25;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 
 .cr-ht-family-rows {
@@ -431,22 +433,29 @@
 }
 
 .cr-ht-couple-link {
+  --cr-ht-couple-circle: 12px;
   width: var(--cr-ht-couple-gap);
-  height: 2px;
-  background: var(--cr-ht-line);
+  height: var(--cr-ht-couple-circle);
   position: relative;
   flex: 0 0 var(--cr-ht-couple-gap);
+  align-self: center;
+  background:
+    linear-gradient(var(--cr-ht-line), var(--cr-ht-line)) left center /
+      calc(50% - var(--cr-ht-couple-circle) / 2) 1.25px no-repeat,
+    linear-gradient(var(--cr-ht-line), var(--cr-ht-line)) right center /
+      calc(50% - var(--cr-ht-couple-circle) / 2) 1.25px no-repeat;
 }
 
 .cr-ht-couple-link::after {
   content: "";
   position: absolute;
   left: 50%;
-  top: -4px;
-  width: 10px;
-  height: 10px;
-  margin-left: -5px;
-  border: 1.5px solid var(--cr-ht-line);
+  top: 50%;
+  box-sizing: border-box;
+  width: var(--cr-ht-couple-circle);
+  height: var(--cr-ht-couple-circle);
+  transform: translate(-50%, -50%);
+  border: 1.25px solid var(--text-muted);
   border-radius: 50%;
   background: var(--cr-ht-card-bg);
 }
@@ -499,8 +508,8 @@
 
 .cr-ht-fan-segment {
   fill: var(--cr-ht-card-bg);
-  stroke: var(--cr-ht-border);
-  stroke-width: 1;
+  stroke: var(--text-muted);
+  stroke-width: 2;
   cursor: pointer;
   transition: fill 160ms ease;
 }
@@ -661,9 +670,18 @@
 }
 
 .cr-heritage-tree .cr-heritage-search .cr-heritage-search-field input.cr-heritage-search-input,
-.cr-heritage-tree .cr-heritage-search .cr-heritage-search-field input.cr-heritage-search-input:hover,
-.cr-heritage-tree .cr-heritage-search .cr-heritage-search-field input.cr-heritage-search-input:focus,
-.cr-heritage-tree .cr-heritage-search .cr-heritage-search-field input.cr-heritage-search-input:focus-visible {
+.cr-heritage-tree
+  .cr-heritage-search
+  .cr-heritage-search-field
+  input.cr-heritage-search-input:hover,
+.cr-heritage-tree
+  .cr-heritage-search
+  .cr-heritage-search-field
+  input.cr-heritage-search-input:focus,
+.cr-heritage-tree
+  .cr-heritage-search
+  .cr-heritage-search-field
+  input.cr-heritage-search-input:focus-visible {
   appearance: none;
   -webkit-appearance: none;
   flex: 1 1 0;
@@ -798,6 +816,7 @@
   position: relative;
   z-index: 2;
   border-color: var(--cr-ht-accent);
+  border-radius: 16px;
   outline: 3px solid var(--cr-ht-accent);
   outline-offset: 3px;
   box-shadow: 0 0 0 10px color-mix(in srgb, var(--cr-ht-accent) 25%, transparent);
@@ -806,8 +825,11 @@
 .cr-heritage-home-btn {
   box-sizing: border-box;
   justify-content: center;
-  width: 32px;
-  padding: 0;
+  width: auto;
+  max-width: 180px;
+  gap: 6px;
+  padding: 0 10px 0 4px;
+  border-radius: 999px;
 }
 
 .cr-heritage-home-btn svg {
@@ -990,10 +1012,10 @@
 
 .cr-heritage-tree .cr-ht-pedigree-connectors .cr-ht-connector-path {
   fill: none;
-  stroke: color-mix(in srgb, var(--text-muted) 75%, var(--background-primary));
-  stroke-width: 1.6;
-  stroke-linecap: square;
-  stroke-linejoin: miter;
+  stroke: var(--text-muted);
+  stroke-width: 1.25;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 
 .cr-heritage-tree .cr-ht-pedigree .cr-ht-card.cr-ht-pedigree-card {
@@ -1185,4 +1207,98 @@
   background: var(--interactive-accent);
   color: var(--text-on-accent);
   border-color: var(--interactive-accent);
+}
+
+.cr-heritage-tree .cr-ht-descendants .cr-ht-descendants-next {
+  width: 22px;
+  height: 22px;
+}
+
+.cr-heritage-home-avatar {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 24px;
+  width: 24px;
+  height: 24px;
+  overflow: hidden;
+  border-radius: 50%;
+  background: var(--background-secondary);
+  color: var(--text-muted);
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.cr-heritage-home-avatar img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.cr-heritage-home-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--text-normal);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+/* Silhouettes */
+.cr-sex-silhouette {
+  display: flex;
+  width: 100%;
+  height: 100%;
+  --cr-silhouette-bg: #ececec;
+  --cr-silhouette-skin: #cfcfcf;
+  --cr-silhouette-hair: #b0b0b0;
+  --cr-silhouette-cloth: #c2c2c2;
+  --cr-silhouette-cloth-male: #8eabc4;
+  --cr-silhouette-cloth-female: #d3a3b0;
+}
+
+.theme-dark .cr-sex-silhouette {
+  --cr-silhouette-bg: #3a3a3a;
+  --cr-silhouette-skin: #bdbdbd;
+  --cr-silhouette-hair: #9a9a9a;
+  --cr-silhouette-cloth: #a8a8a8;
+  --cr-silhouette-cloth-male: #7f9bb3;
+  --cr-silhouette-cloth-female: #c49aa6;
+}
+
+.cr-sex-silhouette svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.cr-heritage-search-avatar,
+.cr-heritage-home-avatar,
+.cr-bday-avatar {
+  overflow: hidden;
+}
+.cr-ht-couple-link.is-former {
+  background:
+    repeating-linear-gradient(to right, var(--cr-ht-line) 0 4px, transparent 4px 7px) left center /
+      calc(50% - var(--cr-ht-couple-circle) / 2) 1.25px no-repeat,
+    repeating-linear-gradient(to right, var(--cr-ht-line) 0 4px, transparent 4px 7px) right center /
+      calc(50% - var(--cr-ht-couple-circle) / 2) 1.25px no-repeat;
+}
+.cr-ht-couple-link.is-former::after {
+  background: transparent;
+}
+.cr-ht-connector-path.is-former {
+  stroke-dasharray: 4 3;
+}
+.cr-ht-union-circle {
+  fill: var(--background-primary);
+  stroke: var(--text-muted);
+  stroke-width: 1.25;
+}
+.cr-ht-union-circle.is-former {
+  fill: transparent;
+  stroke-dasharray: 2 2;
 }

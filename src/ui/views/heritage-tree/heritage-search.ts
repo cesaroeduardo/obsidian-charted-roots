@@ -7,6 +7,7 @@ export interface HeritageSearchPerson {
 	deathDate?: string | null;
 	nickname?: string | string[] | null;
 	cr_living?: boolean;
+	sex?: string | null;
 }
 
 export interface HeritageSearchController {
@@ -17,6 +18,7 @@ export interface HeritageSearchController {
 	canGoBack(): boolean;
 	goToDefault(): void;
 	hasDefault(): boolean;
+	getDefault?(): string | null;
 }
 
 function year(value: string | number | null | undefined): string | null {
@@ -124,5 +126,9 @@ export class HeritageNavigator implements HeritageSearchController {
 
 	hasDefault(): boolean {
 		return !!this.options.getDefault();
+	}
+
+	getDefault(): string | null {
+		return this.options.getDefault();
 	}
 }

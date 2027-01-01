@@ -4,8 +4,11 @@
  */
 
 import type { PersonNode } from '../../../core/family-graph';
-import { formatLifeLabel } from './heritage-dates';
+import { formatLifeLabel, presumedDeceasedByAge } from './heritage-dates';
 import { avatarInitials } from './heritage-avatar';
+import { sortByBirthOrder } from './heritage-birth-order';
+import { normalizeHeritageSex } from './heritage-sex';
+import { kinshipLabel } from './heritage-kinship';
 import type { HeritagePersonCard } from './types';
 
 export interface ProfileRelative {
@@ -13,6 +16,14 @@ export interface ProfileRelative {
 	name: string;
 	initials: string;
 	avatarUrl: string | null;
+	sex?: string | null;
+}
+
+export interface ProfileUnion {
+	partner: ProfileRelative;
+	typeLabel: string;
+	dates: string;
+	children: ProfileRelative[];
 }
 
 export interface ProfileCounter {
@@ -48,6 +59,7 @@ export interface PersonProfileData {
 	nicknames: string[];
 	initials: string;
 	avatarUrl: string | null;
+	sex?: string | null;
 	counters: ProfileCounter[];
 	lifeLabel: string;
 	birthPlace: string;
@@ -57,6 +69,7 @@ export interface PersonProfileData {
 	instagram: { handle: string; url: string } | null;
 	parents: ProfileRelative[];
 	spouses: ProfileRelative[];
+	unions: ProfileUnion[];
 	siblings: ProfileRelative[];
 	children: ProfileRelative[];
 	miniTree: ProfileMiniTree;
@@ -64,6 +77,8 @@ export interface PersonProfileData {
 	sources: string[];
 	tasks: ProfileTask[];
 	filePath: string;
+	kinshipLabel?: string | null;
+	kinshipAffinity?: boolean;
 }
 
 export interface ProfileGraph {
@@ -250,6 +265,20 @@ function parentsOf(graph: ProfileGraph, person: PersonNode | undefined): { fathe
 	return { father, mother, others };
 }
 
+
+function sortCoupleBySex<T extends { sex?: string | null }>(people: T[]): T[] {
+	const rank = (sex: string | null | undefined) => {
+		const normalized = normalizeHeritageSex(sex);
+		if (normalized === 'M') return 0;
+		if (normalized === 'F') return 2;
+		return 1;
+	};
+	return people
+		.map((person, index) => ({ person, index }))
+		.sort((a, b) => rank(a.person.sex) - rank(b.person.sex) || a.index - b.index)
+		.map(item => item.person);
+}
+
 function siblingsOf(graph: ProfileGraph, person: PersonNode): PersonNode[] {
 	const ids: string[] = [];
 	for (const parentId of parentIds(person)) {
@@ -277,28 +306,12 @@ function grandchildrenCount(graph: ProfileGraph, person: PersonNode): number {
 	return ids.size;
 }
 
-function generationsAbove(graph: ProfileGraph, person: PersonNode): number {
-	let max = 0;
-	const walk = (current: PersonNode, depth: number, seen: Set<string>) => {
-		for (const parentId of parentIds(current)) {
-			if (seen.has(parentId)) continue;
-			const parent = graph.getPersonByCrId(parentId);
-			if (!parent) continue;
-			max = Math.max(max, depth);
-			const next = new Set(seen);
-			next.add(parentId);
-			walk(parent, depth + 1, next);
-		}
-	};
-	walk(person, 1, new Set([person.crId]));
-	return max;
-}
-
 function isLiving(person: PersonNode, status: string): boolean {
 	if (person.deathDate) return false;
 	const normalized = status.toLowerCase();
 	if (normalized === 'falecido' || normalized === 'falecida') return false;
 	if (person.cr_living === false) return false;
+	if (presumedDeceasedByAge(person.birthDate ?? null, person.deathDate ?? null)) return false;
 	return true;
 }
 
@@ -319,6 +332,28 @@ export function lifeLabelForPerson(person: PersonNode, status: string, today?: D
 	return formatLifeLabel(card, today);
 }
 
+
+function profileKinship(graph: ProfileGraph, rootCrId: string | null | undefined, crId: string): string | null {
+	if (!rootCrId) return null;
+	if (rootCrId === crId) return 'Você';
+	const label = kinshipLabel(graph.getAllPeople(), rootCrId, crId);
+	if (!label) return null;
+	const feminine = /^(Mãe|Avó|Bisavó|Trisavó|Filha|Neta|Bisneta|Trineta|Irmã|Tia|Sobrinha|Prima|Esposa|Madrasta|Nora|Cunhada|Sogra|Enteada)/.test(label);
+	return (feminine ? 'Sua ' : 'Seu ') + label.charAt(0).toLowerCase() + label.slice(1);
+}
+
+
+function unionTypeLabel(status?: string, type?: string): string {
+	const raw = String(status || type || '').toLowerCase();
+	if (raw === 'divorced' || raw === 'divorciado' || raw === 'divorciada') return 'Divorciado';
+	if (raw === 'separated' || raw === 'separado' || raw === 'separada') return 'Separado';
+	if (raw === 'widowed' || raw === 'viuvo' || raw === 'viúvo' || raw === 'viuva' || raw === 'viúva') return 'Viúvo';
+	if (raw === 'annulled') return 'Anulado';
+	if (raw === 'current' || raw === 'casado' || raw === 'casada') return 'Casado';
+	if (type) return String(type);
+	return 'União';
+}
+
 export function buildPersonProfile(options: {
 	graph: ProfileGraph;
 	crId: string;
@@ -326,6 +361,7 @@ export function buildPersonProfile(options: {
 	markdown?: string;
 	avatarUrl?: (person: PersonNode) => string | null;
 	today?: Date;
+	rootCrId?: string | null;
 }): PersonProfileData | null {
 	const { graph, crId } = options;
 	graph.ensureCacheLoaded();
@@ -342,14 +378,33 @@ export function buildPersonProfile(options: {
 		name: item.name,
 		initials: avatarInitials(item.name),
 		avatarUrl: options.avatarUrl?.(item) ?? null,
+		sex: item.sex ?? null,
 	});
 
-	const parents = uniquePeople(graph, parentIds(person)).map(relative);
-	const spouses = uniquePeople(graph, person.spouseCrIds ?? []).map(relative);
-	const siblings = siblingsOf(graph, person).map(relative);
-	const children = uniquePeople(graph, person.childrenCrIds ?? []).map(relative);
+	const parents = sortCoupleBySex(uniquePeople(graph, parentIds(person))).map(relative);
+	const spouses = sortCoupleBySex(uniquePeople(graph, person.spouseCrIds ?? [])).map(relative);
+	const unionSource: Array<{ personId: string; marriageDate?: string; divorceDate?: string; marriageStatus?: string; marriageType?: string }> = person.spouses && person.spouses.length > 0
+		? person.spouses
+		: (person.spouseCrIds ?? []).map(id => ({ personId: id }));
+	const unions: ProfileUnion[] = [];
+	for (const union of unionSource) {
+		const partner = graph.getPersonByCrId(union.personId);
+		if (!partner) continue;
+		const kids = uniquePeople(graph, person.childrenCrIds ?? []).filter(child =>
+			child.fatherCrId === partner.crId || child.motherCrId === partner.crId ||
+			(partner.childrenCrIds ?? []).includes(child.crId)
+		);
+		const dates = [union.marriageDate, union.divorceDate].filter(Boolean).join(' – ');
+		unions.push({
+			partner: relative(partner),
+			typeLabel: unionTypeLabel(union.marriageStatus, union.marriageType),
+			dates,
+			children: sortByBirthOrder(kids).map(relative),
+		});
+	}
+	const siblings = sortByBirthOrder(siblingsOf(graph, person)).map(relative);
+	const children = sortByBirthOrder(uniquePeople(graph, person.childrenCrIds ?? [])).map(relative);
 	const grandchildren = grandchildrenCount(graph, person);
-	const above = generationsAbove(graph, person);
 
 	const counters: ProfileCounter[] = [
 		{ value: children.length, label: children.length === 1 ? 'Filho' : 'Filhos' },
@@ -357,11 +412,6 @@ export function buildPersonProfile(options: {
 	];
 	if (grandchildren > 0) {
 		counters.push({ value: grandchildren, label: grandchildren === 1 ? 'Neto' : 'Netos' });
-	} else {
-		counters.push({
-			value: above,
-			label: above === 1 ? 'Geração acima' : 'Gerações acima',
-		});
 	}
 
 	const status = textValue(fm.status);
@@ -385,6 +435,7 @@ export function buildPersonProfile(options: {
 		nicknames,
 		initials: avatarInitials(name),
 		avatarUrl: options.avatarUrl?.(person) ?? null,
+		sex: person.sex ?? null,
 		counters,
 		lifeLabel: lifeLabelForPerson(person, status, options.today),
 		birthPlace: textValue(fm.local_nascimento) || textValue(person.birthPlace),
@@ -394,6 +445,7 @@ export function buildPersonProfile(options: {
 		instagram: parseInstagram(markdown),
 		parents,
 		spouses,
+		unions,
 		siblings,
 		children,
 		miniTree,
@@ -401,5 +453,7 @@ export function buildPersonProfile(options: {
 		sources: parseSources(markdown),
 		tasks: parseTasks(markdown),
 		filePath: person.file?.path ?? '',
+		kinshipLabel: profileKinship(graph, options.rootCrId, crId),
+		kinshipAffinity: /padrasto|madrasta|entead|cunhad|sogro|sogra|afinidade|ex-|meio-|genro|nora/i.test(profileKinship(graph, options.rootCrId, crId) || ''),
 	};
 }

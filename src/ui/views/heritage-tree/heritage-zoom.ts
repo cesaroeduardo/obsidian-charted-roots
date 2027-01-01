@@ -65,3 +65,41 @@ export function zoomAtCenter(
 export function wheelZoomFactor(deltaY: number): number {
 	return deltaY > 0 ? 1 / HERITAGE_ZOOM_WHEEL_OUT_FACTOR : HERITAGE_ZOOM_WHEEL_FACTOR;
 }
+
+export interface HeritageWheelInput {
+	deltaX: number;
+	deltaY: number;
+	deltaMode?: number;
+	ctrlKey?: boolean;
+	metaKey?: boolean;
+}
+
+export type HeritageWheelGesture =
+	| { kind: 'pan'; dx: number; dy: number }
+	| { kind: 'zoom'; factor: number };
+
+function wheelPixels(delta: number, deltaMode = 0): number {
+	if (deltaMode === 1) return delta * 16;
+	if (deltaMode === 2) return delta * 800;
+	return delta;
+}
+
+/**
+ * Trackpad two-finger scroll and a plain mouse wheel pan the canvas.
+ * Pinch-to-zoom and Ctrl/Cmd + wheel zoom around the cursor.
+ */
+export function heritageWheelGesture(event: HeritageWheelInput): HeritageWheelGesture {
+	const mode = event.deltaMode ?? 0;
+	if (event.ctrlKey || event.metaKey) {
+		return { kind: 'zoom', factor: wheelZoomFactor(wheelPixels(event.deltaY, mode)) };
+	}
+	return {
+		kind: 'pan',
+		dx: -wheelPixels(event.deltaX, mode),
+		dy: -wheelPixels(event.deltaY, mode),
+	};
+}
+
+export function panBy(state: HeritagePanZoomState, dx: number, dy: number): HeritagePanZoomState {
+	return { scale: state.scale, panX: state.panX + dx, panY: state.panY + dy };
+}

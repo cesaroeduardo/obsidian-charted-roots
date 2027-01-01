@@ -7,6 +7,7 @@ import type CanvasRootsPlugin from '../../../../main';
 import type { PersonNode } from '../../../core/family-graph';
 import { resolvePersonAvatarFile } from './heritage-avatar';
 import { buildPersonProfile } from './person-profile-data';
+import { defaultHeritageRoot } from './heritage-search';
 import { renderPersonProfile, type HeritageProfileView } from './person-profile-render';
 import { resolveHeritagePersonFile } from './heritage-open-note';
 import { VIEW_TYPE_FAMILY_CHART, FamilyChartView } from '../family-chart-view';
@@ -102,6 +103,7 @@ export class PersonProfileView extends ItemView {
 			frontmatter,
 			markdown,
 			avatarUrl: (item) => this.avatarUrl(item),
+			rootCrId: defaultHeritageRoot(this.plugin.settings.defaultRootPersonCrId, id => !!graph.getPersonByCrId(id)),
 		});
 		if (!data) {
 			container.createDiv({ cls: 'cr-pp-empty', text: 'Pessoa não encontrada.' });

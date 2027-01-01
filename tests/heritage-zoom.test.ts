@@ -4,6 +4,8 @@ import {
 	HERITAGE_ZOOM_MAX,
 	HERITAGE_ZOOM_MIN,
 	wheelZoomFactor,
+	heritageWheelGesture,
+	panBy,
 	zoomAtCenter,
 	zoomAtPoint,
 } from '../src/ui/views/heritage-tree/heritage-zoom';
@@ -76,5 +78,21 @@ describe('heritage zoom out limit', () => {
 		const fitted = { scale: 0.02, panX: 0, panY: 0 };
 		expect(zoomAtPoint(fitted, 100, 100, 0.5)).toEqual(fitted);
 		expect(zoomAtPoint(fitted, 100, 100, 1.15).scale).toBeCloseTo(0.023, 6);
+	});
+});
+
+describe('heritage wheel gestures', () => {
+	it('pans with a two-finger trackpad scroll or plain mouse wheel', () => {
+		expect(heritageWheelGesture({ deltaX: 12, deltaY: -30 })).toEqual({ kind: 'pan', dx: -12, dy: 30 });
+		expect(heritageWheelGesture({ deltaX: 0, deltaY: 3, deltaMode: 1 })).toEqual({ kind: 'pan', dx: -0, dy: -48 });
+	});
+
+	it('zooms only when ctrl or cmd is held, including trackpad pinch', () => {
+		expect(heritageWheelGesture({ deltaX: 0, deltaY: -10, ctrlKey: true })).toEqual({ kind: 'zoom', factor: 1.08 });
+		expect(heritageWheelGesture({ deltaX: 0, deltaY: 10, metaKey: true })).toEqual({ kind: 'zoom', factor: 1 / 1.25 });
+	});
+
+	it('moves the canvas without changing scale', () => {
+		expect(panBy({ scale: 0.8, panX: 10, panY: 20 }, -4, 6)).toEqual({ scale: 0.8, panX: 6, panY: 26 });
 	});
 });

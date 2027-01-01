@@ -3,11 +3,16 @@
  * Portuguese (pt-BR) chrome labels match the reference screenshots.
  */
 
+import { roundedPolyline } from './heritage-connectors';
+import { presumedDeceasedByAge } from './heritage-dates';
+import { kinshipLabel } from './heritage-kinship';
+import { fillSilhouette, markAvatarSex, sexClass, silhouetteDataUri } from './heritage-sex';
 import { getIcon, Platform, setIcon, setTooltip } from 'obsidian';
 import type { HeritagePersonCard, HeritagePlaceholder, HeritageTreeModel, HeritageTreeViewMode } from './types';
 import { formatLifeLabel } from './heritage-tree-model';
 import { formatFanLifeLabel, formatPedigreeDates } from './heritage-dates';
 import { layoutPedigree } from './heritage-pedigree';
+import { layoutDescendants } from './heritage-descendants';
 import { avatarInitials } from './heritage-avatar';
 import {
 	searchHeritagePeople,
@@ -28,7 +33,8 @@ import {
 	HERITAGE_ZOOM_BUTTON_FACTOR,
 	HERITAGE_ZOOM_MIN,
 	type HeritagePanZoomState,
-	wheelZoomFactor,
+	heritageWheelGesture,
+	panBy,
 	zoomAtCenter,
 	zoomAtPoint,
 } from './heritage-zoom';
@@ -138,6 +144,9 @@ export class HeritageTreeRenderer {
 			case 'pedigree':
 				this.renderPedigree(model, this.stageEl);
 				break;
+			case 'descendants':
+				this.renderDescendants(model, this.stageEl);
+				break;
 			case 'fan':
 				this.renderFan(model, this.stageEl);
 				break;
@@ -227,10 +236,15 @@ export class HeritageTreeRenderer {
 		viewport.addEventListener('wheel', (e) => {
 			e.preventDefault();
 			this.cancelCameraAnimation();
-			const rect = viewport.getBoundingClientRect();
-			const cursorX = e.clientX - rect.left;
-			const cursorY = e.clientY - rect.top;
-			this.state = zoomAtPoint(this.state, cursorX, cursorY, wheelZoomFactor(e.deltaY));
+			const gesture = heritageWheelGesture(e);
+			if (gesture.kind === 'pan') {
+				this.state = panBy(this.state, gesture.dx, gesture.dy);
+			} else {
+				const rect = viewport.getBoundingClientRect();
+				const cursorX = e.clientX - rect.left;
+				const cursorY = e.clientY - rect.top;
+				this.state = zoomAtPoint(this.state, cursorX, cursorY, gesture.factor);
+			}
 			this.applyTransform();
 		}, { passive: false });
 
@@ -284,12 +298,31 @@ export class HeritageTreeRenderer {
 			const nav = right.createDiv({ cls: 'cr-heritage-nav' });
 			const home = nav.createEl('button', {
 				cls: 'cr-heritage-nav-btn cr-heritage-home-btn',
-				attr: { type: 'button', 'aria-label': 'Voltar para a raiz padrão' },
+				attr: { type: 'button' },
 			});
-			setIcon(home, getIcon('user-round') ? 'user-round' : 'user');
-			home.querySelector('svg')?.setAttribute('aria-hidden', 'true');
-			setTooltip(home, 'Voltar para a raiz padrão', { placement: 'bottom' });
-			home.disabled = !this.search.hasDefault();
+			const defaultId = this.search.getDefault?.() ?? null;
+			const defaultPerson = defaultId
+				? this.search.getPeople().find(person => person.crId === defaultId)
+				: undefined;
+			const fullName = defaultPerson?.name?.trim() || '';
+			const firstName = splitPersonName(fullName).given || fullName || 'Raiz';
+			const tip = fullName ? 'Focar em ' + fullName : 'Voltar para a raiz padrão';
+			home.setAttribute('aria-label', tip);
+			const avatar = home.createSpan({ cls: 'cr-heritage-home-avatar', attr: { 'aria-hidden': 'true' } });
+			const avatarUrl = defaultId ? this.search.getAvatarUrl?.(defaultId) : null;
+			markAvatarSex(avatar, defaultPerson?.sex);
+			if (avatarUrl) {
+				const img = avatar.createEl('img', { attr: { src: avatarUrl, alt: '' } });
+				img.addEventListener('error', () => {
+					img.remove();
+					if (!avatar.querySelector('.cr-sex-silhouette')) fillSilhouette(avatar, defaultPerson?.sex);
+				});
+			} else {
+				fillSilhouette(avatar, defaultPerson?.sex);
+			}
+			home.createSpan({ cls: 'cr-heritage-home-name', text: firstName });
+			setTooltip(home, tip, { placement: 'bottom' });
+			home.disabled = !defaultId;
 			home.addEventListener('click', () => this.search?.goToDefault());
 		}
 
@@ -301,6 +334,7 @@ export class HeritageTreeRenderer {
 			{ id: 'family', label: 'Árvore', icon: 'network', fallback: 'users' },
 			{ id: 'pedigree', label: 'Linhagem', icon: 'list-tree', fallback: 'git-fork' },
 			{ id: 'fan', label: 'Leque', icon: 'chart-pie', fallback: 'pie-chart' },
+			{ id: 'descendants', label: 'Descendentes', icon: 'git-branch', fallback: 'users' },
 		];
 		for (const mode of modes) {
 			const active = model.view === mode.id;
@@ -328,25 +362,6 @@ export class HeritageTreeRenderer {
 			text: String(model.visibleCount) + ' de ' + String(model.totalPeople) + ' pessoas',
 		});
 
-		const tools = this.host.createDiv({ cls: 'cr-heritage-fab' });
-		const fitBtn = tools.createEl('button', { cls: 'cr-heritage-tool-btn', attr: { 'aria-label': 'Ajustar à tela' } });
-		setIcon(fitBtn, 'maximize');
-		fitBtn.addEventListener('click', () => this.fitToView());
-
-		const homeBtn = tools.createEl('button', {
-			cls: 'cr-heritage-tool-btn',
-			attr: { 'aria-label': 'Centralizar na pessoa raiz', title: 'Centralizar' },
-		});
-		setIcon(homeBtn, 'home');
-		homeBtn.addEventListener('click', () => this.goHome());
-
-		const zoomInBtn = tools.createEl('button', { cls: 'cr-heritage-tool-btn', attr: { 'aria-label': 'Aumentar zoom' } });
-		setIcon(zoomInBtn, 'plus');
-		zoomInBtn.addEventListener('click', () => this.zoomIn());
-
-		const zoomOutBtn = tools.createEl('button', { cls: 'cr-heritage-tool-btn', attr: { 'aria-label': 'Diminuir zoom' } });
-		setIcon(zoomOutBtn, 'minus');
-		zoomOutBtn.addEventListener('click', () => this.zoomOut());
 	}
 
 	private buildSearch(parent: HTMLElement): void {
@@ -425,20 +440,32 @@ export class HeritageTreeRenderer {
 					attr: { type: 'button', role: 'option', 'aria-selected': String(index === activeIndex) },
 				});
 				const avatar = item.createSpan({ cls: 'cr-heritage-search-avatar', attr: { 'aria-hidden': 'true' } });
-				avatar.textContent = avatarInitials(person.name);
+				markAvatarSex(avatar, person.sex);
 				const url = search.getAvatarUrl?.(person.crId)
 					?? this.model?.people.find(p => p.crId === person.crId)?.avatarUrl;
 				if (url) {
 					const img = avatar.createEl('img', { attr: { src: url, alt: '' } });
-					img.addEventListener('error', () => img.remove());
+					img.addEventListener('error', () => {
+						img.remove();
+						if (!avatar.querySelector('.cr-sex-silhouette')) fillSilhouette(avatar, person.sex);
+					});
+				} else {
+					fillSilhouette(avatar, person.sex);
 				}
 				item.createSpan({ cls: 'cr-heritage-search-name', text: person.name });
+				const relation = kinshipLabel(this.model?.people ?? [], this.search?.getDefault?.() ?? null, person.crId);
+				if (relation) {
+					const rel = item.createSpan({ cls: 'cr-heritage-search-kin', text: relation });
+					if (/padrasto|madrasta|entead|cunhad|sogro|sogra|afinidade|ex-|meio-|genro|nora/i.test(relation)) {
+						rel.createSpan({ cls: 'cr-kin-badge', text: 'afinidade' });
+					}
+				}
 				const card = {
 					birthYear: null,
 					deathYear: null,
 					birthDate: person.birthDate ? String(person.birthDate) : null,
 					deathDate: person.deathDate ? String(person.deathDate) : null,
-					isLiving: person.cr_living === true || (person.cr_living !== false && !person.deathDate),
+					isLiving: (person.cr_living === true || (person.cr_living !== false && !person.deathDate)) && !presumedDeceasedByAge(person.birthDate ? String(person.birthDate) : null, person.deathDate ? String(person.deathDate) : null),
 				} as HeritagePersonCard;
 				const years = formatFanLifeLabel(card);
 				if (years) item.createSpan({ cls: 'cr-heritage-search-years', text: years });
@@ -601,15 +628,15 @@ export class HeritageTreeRenderer {
 		el.setAttribute('aria-label', card.name);
 
 		const avatar = el.createDiv({ cls: 'cr-ht-avatar' });
+		markAvatarSex(avatar, card.sex);
 		if (card.avatarUrl) {
-			avatar.createEl('img', { attr: { src: card.avatarUrl, alt: '' } });
+			const img = avatar.createEl('img', { attr: { src: card.avatarUrl, alt: '' } });
+			img.addEventListener('error', () => {
+				img.remove();
+				if (!avatar.querySelector('.cr-sex-silhouette')) fillSilhouette(avatar, card.sex);
+			});
 		} else {
-			const initials = avatarInitials(card.name);
-			if (initials && initials !== '?') {
-				avatar.createDiv({ cls: 'cr-ht-avatar-initials', text: initials });
-			} else {
-				avatar.createDiv({ cls: 'cr-ht-avatar-placeholder', attr: { 'aria-hidden': 'true' } });
-			}
+			fillSilhouette(avatar, card.sex);
 		}
 		if (card.isLiving) {
 			avatar.createDiv({ cls: 'cr-ht-living-dot' });
@@ -698,26 +725,34 @@ export class HeritageTreeRenderer {
 				if (rendered.has(person.crId)) continue;
 				const couple = row.createDiv({ cls: 'cr-ht-couple' });
 
-				const spouse = people.find(p =>
+				const spouses = people.filter(p =>
 					!rendered.has(p.crId) &&
 					p.crId !== person.crId &&
 					(person.spouseCrIds.includes(p.crId) || p.spouseCrIds.includes(person.crId))
 				);
 
-				if (spouse) {
-					const left = person.sex === 'F' && spouse.sex !== 'F' ? spouse : person;
-					const right = left === person ? spouse : person;
-					this.createPersonCard(couple, left, { compact: true });
-					couple.createDiv({ cls: 'cr-ht-couple-link' });
-					this.createPersonCard(couple, right, { compact: true });
-					rendered.add(left.crId);
-					rendered.add(right.crId);
+				if (spouses.length > 0) {
+					const sexRank = (sex: string) => sex === 'M' ? 0 : sex === 'F' ? 2 : 1;
+					const members = spouses.length === 1
+						? [person, ...spouses].sort((a, b) => sexRank(a.sex) - sexRank(b.sex) || a.name.localeCompare(b.name, 'pt'))
+						: [...spouses.slice(0, Math.ceil(spouses.length / 2)), person, ...spouses.slice(Math.ceil(spouses.length / 2))];
+					members.forEach((member, index) => {
+						if (index > 0) {
+							const link = couple.createDiv({ cls: 'cr-ht-couple-link' });
+							const prev = members[index - 1];
+							link.dataset.pair = prev.crId + '|' + member.crId;
+							const status = unionStatus(prev, member);
+							if (status === 'divorced' || status === 'separated' || status === 'annulled') link.addClass('is-former');
+						}
+						this.createPersonCard(couple, member, { compact: true });
+						rendered.add(member.crId);
+					});
 					coupleAnchors.push({
-						parentIds: [left.crId, right.crId],
+						parentIds: members.map(member => member.crId),
 						el: couple,
 						generation: gen,
 					});
-					units.push({ id: `u${unitSeq++}`, el: couple, generation: gen, members: [left, right], order: Math.min(left.sosa, right.sosa) });
+					units.push({ id: 'u' + String(unitSeq++), el: couple, generation: gen, members, order: Math.min(...members.map(member => member.sosa)) });
 				} else {
 					this.createPersonCard(couple, person, { compact: true });
 					rendered.add(person.crId);
@@ -786,11 +821,22 @@ export class HeritageTreeRenderer {
 			for (const m of unit.members) unitOfPerson.set(m.crId, unit);
 		}
 
+		const birthOrderValue = (unit: FamilyUnit): number => {
+			const blood = unit.members.find(member => member.fatherCrId || member.motherCrId) ?? unit.members[0];
+			const raw = String(blood?.birthDate || blood?.birthYear || '').trim();
+			if (!raw) return 99_999_999;
+			const br = raw.match(/(\d{1,2})[/.-](\d{1,2})[/.-](\d{3,4})/);
+			if (br && !/^\d{3,4}/.test(raw)) return Number(br[3]) * 10000 + Number(br[2]) * 100 + Number(br[1]);
+			const iso = raw.match(/(\d{3,4})(?:-(\d{1,2}))?(?:-(\d{1,2}))?/);
+			if (!iso) return 99_999_999;
+			return Number(iso[1]) * 10000 + (iso[2] ? Number(iso[2]) : 0) * 100 + (iso[3] ? Number(iso[3]) : 0);
+		};
+
 		const layoutUnits: FamilyLayoutUnit[] = units.map(u => ({
 			id: u.id,
 			generation: u.generation,
 			width: u.el.offsetWidth || metrics.cardWidth,
-			order: u.order,
+			order: birthOrderValue(u),
 		}));
 
 		const links: FamilyLayoutLink[] = [];
@@ -876,13 +922,6 @@ export class HeritageTreeRenderer {
 			const a = parentCenter(first);
 			const b = parentCenter(second);
 			if (a === null || b === null || a <= b) continue;
-			const cards = Array.from(unit.el.children).filter(child => child.classList.contains('cr-ht-card'));
-			const link = Array.from(unit.el.children).find(child => child.classList.contains('cr-ht-couple-link'));
-			if (cards.length === 2 && link) {
-				unit.el.insertBefore(cards[1], cards[0]);
-				unit.el.insertBefore(cards[0], link.nextSibling);
-				unit.members = [second, first];
-			}
 		}
 
 		for (const unit of units) {
@@ -933,42 +972,65 @@ export class HeritageTreeRenderer {
 			);
 			if (children.length === 0) continue;
 
-			const link = couple.el.querySelector<HTMLElement>('.cr-ht-couple-link');
-			const originEl = link ?? couple.el;
-			const origin = toLocal(originEl);
-			let childTop = Infinity;
-		for (const child of children) {
-			const childEl = cardEls.get(child.crId);
-			if (childEl) childTop = Math.min(childTop, toLocal(childEl).top);
-		}
-		const midY = Number.isFinite(childTop) && childTop > origin.bottom
-			? (origin.bottom + childTop) / 2
-			: origin.bottom + 18;
-
-			const childCenters: number[] = [];
+			const links = Array.from(couple.el.querySelectorAll<HTMLElement>('.cr-ht-couple-link'));
+			const groups = new Map<HTMLElement | null, HeritagePersonCard[]>();
 			for (const child of children) {
-				const childEl = cardEls.get(child.crId);
-				if (!childEl) continue;
-				const c = toLocal(childEl);
-				childCenters.push(c.x);
-				const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
-				path.setAttribute('class', 'cr-ht-connector-path');
-				path.setAttribute('d', [
-					`M ${origin.x} ${origin.bottom}`,
-					`L ${origin.x} ${midY}`,
-					`L ${c.x} ${midY}`,
-					`L ${c.x} ${c.top}`,
-				].join(' '));
-				svg.appendChild(path);
+				const parents = [child.fatherCrId, child.motherCrId].filter((id): id is string => !!id);
+				let link: HTMLElement | null = null;
+				for (const candidate of links) {
+					const pair = (candidate.dataset.pair || '').split('|');
+					if (pair.length === 2 && parents.includes(pair[0]) && parents.includes(pair[1])) {
+						link = candidate;
+						break;
+					}
+				}
+				if (!link && links.length === 1) link = links[0];
+				if (!link && links.length > 1) {
+					link = links.find(candidate => {
+						const pair = (candidate.dataset.pair || '').split('|');
+						return parents.some(id => pair.includes(id));
+					}) ?? links[0];
+				}
+				const list = groups.get(link) ?? [];
+				list.push(child);
+				groups.set(link, list);
 			}
 
-			if (childCenters.length > 1) {
-				const minX = Math.min(...childCenters);
-				const maxX = Math.max(...childCenters);
-				const bar = document.createElementNS('http://www.w3.org/2000/svg', 'path');
-				bar.setAttribute('class', 'cr-ht-connector-path');
-				bar.setAttribute('d', `M ${minX} ${midY} L ${maxX} ${midY}`);
-				svg.appendChild(bar);
+			for (const [link, group] of groups) {
+				const originEl = link ?? couple.el;
+				const origin = toLocal(originEl);
+				let childTop = Infinity;
+				for (const child of group) {
+					const childEl = cardEls.get(child.crId);
+					if (childEl) childTop = Math.min(childTop, toLocal(childEl).top);
+				}
+				const midY = Number.isFinite(childTop) && childTop > origin.bottom
+					? (origin.bottom + childTop) / 2
+					: origin.bottom + 18;
+				const childCenters: number[] = [];
+				for (const child of group) {
+					const childEl = cardEls.get(child.crId);
+					if (!childEl) continue;
+					const c = toLocal(childEl);
+					childCenters.push(c.x);
+					const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+					path.setAttribute('class', 'cr-ht-connector-path');
+					path.setAttribute('d', roundedPolyline([
+						{ x: origin.x, y: origin.bottom },
+						{ x: origin.x, y: midY },
+						{ x: c.x, y: midY },
+						{ x: c.x, y: c.top },
+					]));
+					svg.appendChild(path);
+				}
+				if (childCenters.length > 1) {
+					const minX = Math.min(...childCenters);
+					const maxX = Math.max(...childCenters);
+					const bar = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+					bar.setAttribute('class', 'cr-ht-connector-path');
+					bar.setAttribute('d', 'M ' + String(minX) + ' ' + String(midY) + ' L ' + String(maxX) + ' ' + String(midY));
+					svg.appendChild(bar);
+				}
 			}
 		}
 	}
@@ -1027,7 +1089,7 @@ export class HeritageTreeRenderer {
 				if (avatar && img) {
 					img.addEventListener('error', () => {
 						img.remove();
-						avatar.createDiv({ cls: 'cr-ht-avatar-initials', text: avatarInitials(person.name) });
+						fillSilhouette(avatar, person.sex);
 					});
 				}
 			}
@@ -1054,6 +1116,99 @@ export class HeritageTreeRenderer {
 				button.style.top = String(node.y + node.height / 2 - 13) + 'px';
 				if (getIcon('chevron-right')) setIcon(button, 'chevron-right');
 				else button.textContent = '>';
+				button.querySelector('svg')?.setAttribute('aria-hidden', 'true');
+				setTooltip(button, label);
+				button.addEventListener('click', (e) => {
+					e.preventDefault();
+					e.stopPropagation();
+					if (this.search) this.search.select(person.crId);
+					else this.callbacks.onFocusPerson?.(person.crId);
+				});
+			}
+		}
+	}
+
+	/** Descendants: focused person at the top, descendants below, spouses beside them. */
+	private renderDescendants(model: HeritageTreeModel, stage: HTMLElement): void {
+		const layout = layoutDescendants(model);
+		const wrap = stage.createDiv({ cls: 'cr-ht-pedigree cr-ht-descendants' });
+		wrap.style.width = String(layout.width) + 'px';
+		wrap.style.height = String(layout.height) + 'px';
+
+		const doc = wrap.ownerDocument;
+		const NS = 'http://www.w3.org/2000/svg';
+		const svg = doc.createElementNS(NS, 'svg');
+		svg.setAttribute('class', 'cr-ht-connector-svg cr-ht-pedigree-connectors');
+		svg.setAttribute('width', String(layout.width));
+		svg.setAttribute('height', String(layout.height));
+		svg.setAttribute('viewBox', '0 0 ' + String(layout.width) + ' ' + String(layout.height));
+		svg.setAttribute('aria-hidden', 'true');
+		for (const connector of layout.connectors) {
+			const path = doc.createElementNS(NS, 'path');
+			path.setAttribute('class', 'cr-ht-connector-path' + (connector.former ? ' is-former' : ''));
+			path.setAttribute('d', connector.d);
+			svg.appendChild(path);
+			if (connector.circle) {
+				const circle = doc.createElementNS(NS, 'circle');
+				circle.setAttribute('class', 'cr-ht-union-circle' + (connector.former ? ' is-former' : ''));
+				circle.setAttribute('cx', String(connector.circle.x));
+				circle.setAttribute('cy', String(connector.circle.y));
+				circle.setAttribute('r', '5');
+				svg.appendChild(circle);
+			}
+		}
+		wrap.appendChild(svg);
+
+		for (const node of layout.cards) {
+			const person = node.person;
+			const gen = node.generation;
+			const size = gen === 0 ? 'root' : gen <= 2 ? 'medium' : gen === 3 ? 'compact' : 'pill';
+			const card = this.createPersonCard(wrap, person, { showDates: false });
+			card.classList.add('cr-ht-pedigree-card', 'pedigree-' + size);
+			if (node.spouse) card.classList.add('is-spouse');
+			card.dataset.generation = String(gen);
+			card.style.left = String(node.x) + 'px';
+			card.style.top = String(node.y) + 'px';
+			card.style.width = String(node.width) + 'px';
+			card.style.height = String(node.height) + 'px';
+
+			const avatar = card.querySelector<HTMLElement>('.cr-ht-avatar');
+			if (size === 'pill') {
+				avatar?.remove();
+			} else {
+				avatar?.querySelector('.cr-ht-living-dot')?.remove();
+				const img = avatar?.querySelector('img');
+				if (avatar && img) {
+					img.addEventListener('error', () => {
+						img.remove();
+						fillSilhouette(avatar, person.sex);
+					});
+				}
+			}
+			const text = card.querySelector<HTMLElement>('.cr-ht-card-text');
+			if (text) {
+				text.empty();
+				text.createDiv({ cls: 'cr-ht-pedigree-name', text: person.name });
+				for (const line of formatPedigreeDates(person, gen)) {
+					text.createDiv({ cls: 'cr-ht-pedigree-date', text: line });
+				}
+			}
+
+			if (person.crId !== model.rootCrId) {
+				const label = 'Centralizar Descendentes em ' + person.name;
+				const button = wrap.createEl('button', {
+					cls: 'cr-ht-pedigree-next cr-ht-descendants-next',
+					attr: {
+						type: 'button',
+						'aria-label': label,
+						'data-reroot': person.crId,
+					},
+				});
+				button.style.left = String(node.x + node.width - 22) + 'px';
+				button.style.top = String(node.y + node.height + 3) + 'px';
+				const icon = getIcon('chevron-down') ? 'chevron-down' : 'chevron-right';
+				if (getIcon(icon)) setIcon(button, icon);
+				else button.textContent = 'v';
 				button.querySelector('svg')?.setAttribute('aria-hidden', 'true');
 				setTooltip(button, label);
 				button.addEventListener('click', (e) => {
@@ -1099,7 +1254,7 @@ export class HeritageTreeRenderer {
 		rootCircle.setAttribute('cx', String(cx));
 		rootCircle.setAttribute('cy', String(cy));
 		rootCircle.setAttribute('r', String(innerR - 6));
-		rootCircle.setAttribute('class', 'cr-ht-fan-root-circle');
+		rootCircle.setAttribute('class', 'cr-ht-fan-root-circle' + (root ? ' ' + sexClass(root.sex) : ''));
 		if (root) rootCircle.setAttribute('data-cr-id', root.crId);
 		rootGroup.appendChild(rootCircle);
 
@@ -1126,13 +1281,14 @@ export class HeritageTreeRenderer {
 			img.setAttribute('clip-path', `url(#${clipId})`);
 			rootGroup.appendChild(img);
 		} else if (root) {
-			const initials = document.createElementNS('http://www.w3.org/2000/svg', 'text');
-			initials.setAttribute('x', String(cx));
-			initials.setAttribute('y', String(cy - 16));
-			initials.setAttribute('text-anchor', 'middle');
-			initials.setAttribute('class', 'cr-ht-fan-root-initials');
-			initials.textContent = avatarInitials(root.name);
-			rootGroup.appendChild(initials);
+			const silhouette = document.createElementNS('http://www.w3.org/2000/svg', 'image');
+			silhouette.setAttribute('href', silhouetteDataUri(root.sex, document.body.classList.contains('theme-dark')));
+			silhouette.setAttribute('x', String(cx - 22));
+			silhouette.setAttribute('y', String(cy - 44));
+			silhouette.setAttribute('width', '44');
+			silhouette.setAttribute('height', '44');
+			silhouette.setAttribute('class', 'cr-ht-fan-silhouette');
+			rootGroup.appendChild(silhouette);
 		}
 
 		if (root) {
@@ -1333,14 +1489,14 @@ export class HeritageTreeRenderer {
 					initial.setAttribute('class', 'cr-ht-fan-avatar-bg');
 					group.appendChild(initial);
 
-					const initials = document.createElementNS(NS, 'text');
-					initials.setAttribute('x', String(tx));
-					initials.setAttribute('y', String(ay));
-					initials.setAttribute('text-anchor', 'middle');
-					initials.setAttribute('dominant-baseline', 'central');
-					initials.setAttribute('class', 'cr-ht-fan-avatar-initials');
-					initials.setAttribute('font-size', String(Math.max(8, avatarSize * 0.36)));
-					initials.textContent = avatarInitials(person.name);
+					initial.setAttribute('class', 'cr-ht-fan-avatar-bg ' + sexClass(person.sex));
+					const initials = document.createElementNS(NS, 'image');
+					initials.setAttribute('href', silhouetteDataUri(person.sex, document.body.classList.contains('theme-dark')));
+					initials.setAttribute('x', String(tx - avatarSize * 0.38));
+					initials.setAttribute('y', String(ay - avatarSize * 0.38));
+					initials.setAttribute('width', String(avatarSize * 0.76));
+					initials.setAttribute('height', String(avatarSize * 0.76));
+					initials.setAttribute('class', 'cr-ht-fan-silhouette');
 					group.appendChild(initials);
 
 					if (person.avatarUrl) {
@@ -1449,4 +1605,10 @@ interface FamilyUnit {
 	members: HeritagePersonCard[];
 	order: number;
 	initialMembers?: HeritagePersonCard[];
+}
+
+function unionStatus(a: HeritagePersonCard, b: HeritagePersonCard): string {
+	const fromA = a.unions?.find(item => item.spouseCrId === b.crId)?.status;
+	const fromB = b.unions?.find(item => item.spouseCrId === a.crId)?.status;
+	return fromA || fromB || '';
 }

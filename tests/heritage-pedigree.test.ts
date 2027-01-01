@@ -76,10 +76,10 @@ describe('pedigree layout', () => {
 		const father = layout.nodes.find(n => n.sosa === 2)!;
 		const mother = layout.nodes.find(n => n.sosa === 3)!;
 		const c = layout.connectors.find(c => c.sosa === 1)!;
-		expect(c.d.startsWith('M ' + String(child.x + child.width) + ' ' + String(child.y + child.height / 2) + ' H ')).toBe(true);
-		expect(c.d).toContain(String(father.y + father.height / 2) + ' H ' + String(father.x));
-		expect(c.d).toContain(String(mother.y + mother.height / 2) + ' H ' + String(mother.x));
-		expect(c.d).not.toMatch(/[CQSA]/);
+		expect(c.d.startsWith('M ' + String(child.x + child.width) + ' ' + String(child.y + child.height / 2))).toBe(true);
+		expect(c.d).toContain(String(father.x));
+		expect(c.d).toContain(String(mother.x));
+		expect(c.d).toMatch(/Q/);
 	});
 
 	it('handles a single known parent and a root without ancestors', () => {

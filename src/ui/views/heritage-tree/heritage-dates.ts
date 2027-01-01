@@ -141,6 +141,15 @@ function ageLabel(birth: LifeDate, end: Pick<LifeDate, 'year' | 'month' | 'day' 
 	return (approximate ? '~' : '') + String(age) + (age === 1 ? ' ano' : ' anos');
 }
 
+
+/** Born 110+ years ago with no death date is treated as deceased. */
+export function presumedDeceasedByAge(birthDate: string | null | undefined, deathDate: string | null | undefined, today: Date = new Date()): boolean {
+	if (deathDate) return false;
+	const match = String(birthDate ?? '').match(/(\d{3,4})/);
+	if (!match) return false;
+	return today.getFullYear() - Number(match[1]) >= 110;
+}
+
 /** Format life dates and age for every heritage view and its tooltips. */
 export function formatLifeLabel(card: HeritagePersonCard, today: Date = new Date()): string {
 	const birth = parseLifeDate(card.birthDate || card.birthYear);
@@ -163,7 +172,7 @@ export function formatLifeLabel(card: HeritagePersonCard, today: Date = new Date
 		const dates = birth.text + ' – ' + death.text;
 		return age ? dates + ' · ' + age : dates;
 	}
-	if (birth) return birth.text + ' †';
+	if (birth) return birth.text + ' – ?';
 	if (death) return '† ' + death.text;
 	return '†';
 }
@@ -179,7 +188,7 @@ export function formatFanLifeLabel(card: HeritagePersonCard, today: Date = new D
 	const suffix = age ? ' (' + age + ')' : '';
 	if (card.isLiving) return String(birth!.year) + suffix;
 	if (birth && death) return String(birth.year) + '–' + String(death.year) + suffix;
-	if (birth) return String(birth.year) + ' †';
+	if (birth) return String(birth.year) + ' – ?';
 	return '† ' + String(death!.year);
 }
 
@@ -196,11 +205,11 @@ export function formatPedigreeDates(card: HeritagePersonCard, generation: number
 		const lines: string[] = [];
 		if (birth) lines.push(birth.text);
 		if (death) lines.push('† ' + death.text);
-		else if (!card.isLiving) lines.push('†');
+		else if (!card.isLiving) lines.push('?');
 		return lines;
 	}
 	if (birth && death) return [String(birth.year) + ' - ' + String(death.year)];
-	if (birth) return [card.isLiving ? String(birth.year) : String(birth.year) + ' †'];
+	if (birth) return [card.isLiving ? String(birth.year) : String(birth.year) + ' – ?'];
 	if (death) return ['† ' + String(death.year)];
 	return card.isLiving ? [] : ['†'];
 }
