@@ -10,7 +10,7 @@ import { fillSilhouette, markAvatarSex, normalizeHeritageSex, sexClass, silhouet
 import { getIcon, Platform, setIcon, setTooltip } from 'obsidian';
 import type { HeritagePersonCard, HeritagePlaceholder, HeritageTreeModel, HeritageTreeViewMode } from './types';
 import { formatLifeLabel } from './heritage-tree-model';
-import { formatCardLifeLabel, formatFanLifeLabel, pedigreeDateSlots } from './heritage-dates';
+import { formatCardLifeLabel, formatFanLifeLabel, formatTreeCardLifeLabel, pedigreeDateSlots } from './heritage-dates';
 import { layoutPedigree } from './heritage-pedigree';
 import { layoutDescendants } from './heritage-descendants';
 import { avatarInitials } from './heritage-avatar';
@@ -834,7 +834,7 @@ export class HeritageTreeRenderer {
 		el.setAttribute('title', life ? `${card.name} (${life})` : card.name);
 		if (showDates) {
 			// Use the full card width so complete dates and ages remain readable.
-			const datesEl = el.createDiv({ cls: 'cr-ht-card-dates', text: formatCardLifeLabel(card) });
+			const datesEl = el.createDiv({ cls: 'cr-ht-card-dates', text: formatTreeCardLifeLabel(card) });
 			if (life) datesEl.setAttribute('title', life);
 			else datesEl.setAttribute('aria-hidden', 'true');
 		}

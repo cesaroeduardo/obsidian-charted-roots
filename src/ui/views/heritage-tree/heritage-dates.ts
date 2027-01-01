@@ -194,6 +194,49 @@ export function formatCardLifeLabel(card: HeritagePersonCard): string {
 	return '†';
 }
 
+/** Year-only dates with a deceased marker and age, for non-fan tree cards. */
+export function formatTreeCardLifeLabel(card: HeritagePersonCard, today: Date = new Date()): string {
+	const birth = parseLifeDate(card.birthDate || card.birthYear);
+	const death = parseLifeDate(card.deathDate || card.deathYear);
+	const base = formatCardLifeLabel(card);
+	const label = !card.isLiving && birth ? '† ' + base : base;
+	if (!birth || (!card.isLiving && !death)) return label;
+	const age = ageLabel(birth, card.isLiving ? {
+		year: today.getFullYear(),
+		month: today.getMonth() + 1,
+		day: today.getDate(),
+		approximate: false,
+		uncertainBound: false,
+	} : death!);
+	if (!age) return label;
+	const numericAge = age.replace(/^~/, '').replace(/ anos?$/, '');
+	return label + ' (' + numericAge + ')';
+}
+
+export function formatClassicCardDates(
+	birthDate: string | number | null | undefined,
+	deathDate: string | number | null | undefined,
+	living?: boolean,
+): { birth: string; death: string; both: string } {
+	const birth = formatCardYear(birthDate);
+	const death = formatCardYear(deathDate);
+	const deceased = !!death || living === false ||
+		presumedDeceasedByAge(birthDate ? String(birthDate) : null, deathDate ? String(deathDate) : null);
+	const both = formatTreeCardLifeLabel({
+		birthDate: birthDate ? String(birthDate) : null,
+		deathDate: deathDate ? String(deathDate) : null,
+		birthYear: null,
+		deathYear: null,
+		isLiving: !deceased,
+	} as HeritagePersonCard);
+	if (!deceased) return { birth: both, death: '', both };
+	return {
+		birth: birth ? '† ' + birth : '',
+		death: death ? '† ' + death : '†',
+		both,
+	};
+}
+
 /** Compact description below a person's name in the fan chart. */
 export function formatFanLifeLabel(card: HeritagePersonCard, today: Date = new Date()): string {
 	const birth = parseLifeDate(card.birthDate || card.birthYear);
@@ -211,7 +254,7 @@ export function formatFanLifeLabel(card: HeritagePersonCard, today: Date = new D
 
 export function formatPedigreeDates(card: HeritagePersonCard, generation: number): string[] {
 	if (generation >= 4) return [];
-	const label = formatCardLifeLabel(card);
+	const label = formatTreeCardLifeLabel(card);
 	return label ? [label] : [];
 }
 

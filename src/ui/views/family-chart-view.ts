@@ -24,7 +24,7 @@ import { RelationshipService } from '../../relationships/services/relationship-s
 import type { ParsedRelationship, RelationshipTypeDefinition } from '../../relationships/types/relationship-types';
 import { FamilyChartExportWizard } from './family-chart-export-wizard';
 import { DeletePersonConfirmModal, FamilyChartStyleModal, HighlightGroupsModal } from './family-chart-view-modals';
-import { formatCardYear } from './heritage-tree/heritage-dates';
+import { formatClassicCardDates } from './heritage-tree/heritage-dates';
 import { shouldPaintOverlayUnderLinks } from './family-chart-overlay-z';
 import { wrapNameToTwoLines } from './family-chart-name-wrap';
 import { effectiveCardSpacing } from './family-chart-spacing';
@@ -1144,8 +1144,10 @@ export class FamilyChartView extends ItemView {
 			this.chartData[personIndex].data.deathday = this.infoPanelEditData.deathDate;
 			// Keep `_display` mirrors in sync so the card re-renders with
 			// any updated tiebreak time stripped (#590).
-			this.chartData[personIndex].data['birthday_display'] = formatCardYear(this.infoPanelEditData.birthDate);
-			this.chartData[personIndex].data['deathday_display'] = formatCardYear(this.infoPanelEditData.deathDate);
+			const editedDates = formatClassicCardDates(this.infoPanelEditData.birthDate, this.infoPanelEditData.deathDate);
+			this.chartData[personIndex].data['birthday_display'] = editedDates.birth;
+			this.chartData[personIndex].data['deathday_display'] = editedDates.death;
+			this.chartData[personIndex].data['life_dates_display'] = editedDates.both;
 			if (this.infoPanelEditData.gender === 'M' || this.infoPanelEditData.gender === 'F' || this.infoPanelEditData.gender === 'X' || this.infoPanelEditData.gender === 'U') {
 				this.chartData[personIndex].data.gender = this.infoPanelEditData.gender;
 			}
@@ -1969,8 +1971,9 @@ export class FamilyChartView extends ItemView {
 				// in `buildDisplayFields()` (#590).
 				birthday: person.birthDate,
 				deathday: person.deathDate,
-				'birthday_display': formatCardYear(person.birthDate),
-				'deathday_display': formatCardYear(person.deathDate),
+				'birthday_display': formatClassicCardDates(person.birthDate, person.deathDate, person.cr_living).birth,
+				'deathday_display': formatClassicCardDates(person.birthDate, person.deathDate, person.cr_living).death,
+				'life_dates_display': formatClassicCardDates(person.birthDate, person.deathDate, person.cr_living).both,
 				avatar,
 				'alt name': unwrapWikilinkDisplay(person.altName),
 				'pronouns': Array.isArray(person.pronouns) ? person.pronouns.join(', ') : (person.pronouns || ''),
@@ -4722,8 +4725,8 @@ export class FamilyChartView extends ItemView {
 		// `birthday` / `deathday` fields stay reserved for edit-panel
 		// population and the not-yet-born / privacy filter checks.
 		if (this.showBirthDates && this.showDeathDates) {
-			displayFields.push(['birthday_display']);
-			displayFields.push(['deathday_display']);
+			displayFields.push(['life_dates_display']);
+			displayFields.push(['life_dates_reserved']);
 		} else if (this.showBirthDates) {
 			displayFields.push(['birthday_display']);
 		} else if (this.showDeathDates) {
