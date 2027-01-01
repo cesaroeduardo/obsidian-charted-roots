@@ -109,6 +109,63 @@ function seedFamily(app: App): {
 }
 
 describe('Portuguese frontmatter fixture (Eduardo vault)', () => {
+	it('resolves pai/mae when stored as single-item Obsidian list properties', () => {
+		const app = new App();
+		const eduardo = makeTFile({
+			path: 'Pessoas/Eduardo List.md',
+			basename: 'Eduardo List',
+			extension: 'md',
+		});
+		const rudimar = makeTFile({
+			path: 'Pessoas/Rudimar List.md',
+			basename: 'Rudimar List',
+			extension: 'md',
+		});
+		const carla = makeTFile({
+			path: 'Pessoas/Carla List.md',
+			basename: 'Carla List',
+			extension: 'md',
+		});
+		app.vault.files.set(eduardo.path, eduardo);
+		app.vault.files.set(rudimar.path, rudimar);
+		app.vault.files.set(carla.path, carla);
+		app.metadataCache._setFrontmatter(rudimar, {
+			cr_type: 'person',
+			cr_id: 'rudimar-list',
+			name: 'Rudimar List',
+		});
+		app.metadataCache._setFrontmatter(carla, {
+			cr_type: 'person',
+			cr_id: 'carla-list',
+			name: 'Carla List',
+		});
+		app.metadataCache._setFrontmatter(eduardo, {
+			cr_type: 'person',
+			cr_id: 'eduardo-list',
+			name: 'Eduardo List',
+			pai: ['[[Rudimar List]]'],
+			mae: ['[[Carla List]]'],
+		});
+
+		const service = new FamilyGraphService(app);
+		service.setPropertyAliases(portugueseAliases());
+		service.setSettings({
+			...DEFAULT_SETTINGS,
+			propertyAliases: portugueseAliases(),
+			noteTypeDetection: {
+				enableTagDetection: true,
+				primaryTypeProperty: 'cr_type',
+			},
+		});
+
+		const node = privates(service).extractPersonNode(eduardo) as {
+			fatherCrId?: string;
+			motherCrId?: string;
+		} | null;
+		expect(node?.fatherCrId).toBe('rudimar-list');
+		expect(node?.motherCrId).toBe('carla-list');
+	});
+
 	it('resolves pai/mae/conjuge/filhos aliases and wikilink relations', () => {
 		const app = new App();
 		const { eduardo, rudimar } = seedFamily(app);

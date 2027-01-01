@@ -1709,16 +1709,16 @@ export class FamilyGraphService {
 		const name = this.resolveProperty<string>(fm, 'name') || file.basename;
 
 		// Parse father relationship (prefer _id field, fallback to father field for legacy)
-		// Both father_id and father support aliases
+		// Both father_id and father support aliases. Obsidian list properties may store
+		// a single parent as ["[[Name]]"] — unwrap via getStringValue.
 		// Filter out unresolved Gramps handles that weren't replaced during import
-		const fatherIdValue = this.resolveProperty<string>(fm, 'father_id');
-		const fatherValue = this.resolveProperty<string>(fm, 'father');
+		const fatherIdValue = this.getStringValue(this.resolveProperty<unknown>(fm, 'father_id'));
+		const fatherValue = this.getStringValue(this.resolveProperty<unknown>(fm, 'father'));
 		const fatherCrId = this.filterGrampsHandle(fatherIdValue || this.extractCrIdFromWikilink(fatherValue) || undefined);
 
 		// Parse mother relationship (prefer _id field, fallback to mother field for legacy)
-		// Filter out unresolved Gramps handles that weren't replaced during import
-		const motherIdValue = this.resolveProperty<string>(fm, 'mother_id');
-		const motherValue = this.resolveProperty<string>(fm, 'mother');
+		const motherIdValue = this.getStringValue(this.resolveProperty<unknown>(fm, 'mother_id'));
+		const motherValue = this.getStringValue(this.resolveProperty<unknown>(fm, 'mother'));
 		const motherCrId = this.filterGrampsHandle(motherIdValue || this.extractCrIdFromWikilink(motherValue) || undefined);
 
 		// Parse gender-neutral parent relationships (opt-in via settings)
