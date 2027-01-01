@@ -3,7 +3,8 @@
  */
 
 import type { PersonProfileData, ProfileRelative } from './person-profile-data';
-import { getIcon, setIcon } from 'obsidian';
+import { getIcon, setIcon, setTooltip } from 'obsidian';
+import { SOCIAL_ICONS } from './person-profile-social-icons';
 import { fillSilhouette, markAvatarSex } from './heritage-sex';
 
 export type HeritageProfileView = 'family' | 'pedigree' | 'fan' | 'descendants';
@@ -33,11 +34,8 @@ function avatar(parent: HTMLElement, person: { name: string; initials: string; a
 }
 
 function nicknameLabel(nickname: string): string {
-	const clean = nickname.replace(/^@/, '').trim();
-	if (!clean) return '';
-	return /\s/.test(clean) ? clean : '@' + clean;
+	return nickname.trim().replace(/^@+/, '').trim();
 }
-
 
 export function renderPersonProfile(
 	container: HTMLElement,
@@ -60,15 +58,13 @@ export function renderPersonProfile(
 
 	const identity = container.createDiv({ cls: 'cr-pp-identity' });
 	identity.createDiv({ cls: 'cr-pp-name', text: data.name });
+	const nicks = data.nicknames.length > 0 ? data.nicknames.map(nicknameLabel).filter(Boolean) : [];
+	if (nicks.length > 0) {
+		identity.createDiv({ cls: 'cr-pp-nickname', text: nicks.join(' · ') });
+	}
 	if (data.kinshipLabel) {
 		const kin = identity.createDiv({ cls: 'cr-pp-kinship', text: data.kinshipLabel });
 		if (data.kinshipAffinity) kin.createSpan({ cls: 'cr-kin-badge', text: 'afinidade' });
-	}
-	if (data.nicknames.length > 0) {
-		const nicks = data.nicknames.map(nicknameLabel).filter(Boolean);
-		if (nicks.length > 0) {
-			identity.createDiv({ cls: 'cr-pp-nickname', text: nicks.join(' · ') });
-		}
 	}
 
 	const bio = identity.createDiv({ cls: 'cr-pp-bio' });
@@ -76,18 +72,24 @@ export function renderPersonProfile(
 		if (!text) return;
 		bio.createDiv({ cls: ['cr-pp-bio-line', cls].filter(Boolean).join(' '), text });
 	};
+	const location = (parent: HTMLElement, place: string, label?: string): void => {
+		if (!place) return;
+		const wrap = parent.createSpan({ cls: 'cr-pp-location' });
+		const icon = wrap.createSpan({ cls: 'cr-pp-location-icon', attr: { 'aria-hidden': 'true' } });
+		if (getIcon('map-pin')) {
+			setIcon(icon, 'map-pin');
+		} else {
+			icon.innerHTML = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>';
+		}
+		wrap.createSpan({ cls: 'cr-pp-location-text', text: (label ? label + ': ' : '') + place });
+	};
 	bioLine(data.lifeLabel);
-	bioLine(data.birthPlace);
-	bioLine(data.occupation);
-	bioLine(data.sideLabel);
-	if (data.instagram) {
-		const link = bio.createEl('a', {
-			cls: 'cr-pp-instagram',
-			text: '@' + data.instagram.handle,
-			attr: { href: data.instagram.url, target: '_blank', rel: 'noopener' },
-		});
-		link.setAttribute('aria-label', 'Instagram de ' + data.name);
+	bioLine(data.birthdayCountdown || '', 'cr-pp-birthday-countdown');
+	if (data.birthPlace) location(bio.createDiv({ cls: 'cr-pp-bio-line' }), data.birthPlace);
+	for (const item of data.additionalPlaces ?? []) {
+		location(bio.createDiv({ cls: 'cr-pp-bio-line' }), item.place, item.label);
 	}
+	bioLine(data.occupation);
 	if (!bio.hasChildNodes()) bio.remove();
 
 	const buttons = container.createDiv({ cls: 'cr-pp-actions' });
@@ -100,13 +102,40 @@ export function renderPersonProfile(
 	};
 	actionButton('Editar nota', 'pencil', () => actions.onOpenNote?.());
 	actionButton('Ver árvore', getIcon('network') ? 'network' : 'users', () => actions.onViewTree?.('family'));
-	if (data.instagram) {
-		const ig = buttons.createEl('a', {
-			cls: 'cr-pp-btn',
-			text: 'Instagram',
-			attr: { href: data.instagram.url, target: '_blank', rel: 'noopener' },
-		});
-		ig.setAttribute('role', 'button');
+
+	if (data.socialLinks && data.socialLinks.length > 0) {
+		const section = container.createDiv({ cls: 'cr-pp-section cr-pp-social' });
+		section.createDiv({ cls: 'cr-pp-section-title', text: 'Redes sociais' });
+		const row = section.createDiv({ cls: 'cr-pp-social-links' });
+		for (const social of data.socialLinks) {
+			const link = row.createEl('a', {
+				cls: 'cr-pp-social-link external-link',
+				attr: {
+					href: social.url,
+					target: '_blank',
+					rel: 'noopener noreferrer',
+					'aria-label': social.label + ': ' + social.tooltip,
+				},
+			});
+			link.innerHTML = SOCIAL_ICONS[social.network];
+			link.dataset.network = social.network;
+			if (social.network === 'site') {
+				const host = new URL(social.url).hostname;
+				const favicon = link.ownerDocument.createElement('img');
+				favicon.className = 'cr-pp-social-favicon';
+				favicon.alt = '';
+				favicon.width = 22;
+				favicon.height = 22;
+				favicon.loading = 'lazy';
+				favicon.referrerPolicy = 'no-referrer';
+				favicon.addEventListener('error', () => {
+					link.innerHTML = SOCIAL_ICONS.site;
+				}, { once: true });
+				favicon.src = 'https://www.google.com/s2/favicons?domain=' + encodeURIComponent(host) + '&sz=64';
+				link.replaceChildren(favicon);
+			}
+			setTooltip(link, social.tooltip);
+		}
 	}
 
 	const groups: Array<{ title: string; people: ProfileRelative[] }> = [
@@ -165,9 +194,18 @@ export function renderPersonProfile(
 		for (const event of data.timeline) {
 			const item = list.createDiv({ cls: 'cr-pp-event' });
 			item.createDiv({ cls: 'cr-pp-event-title', text: event.title });
-			const details = [event.date, event.place, event.description].filter(Boolean);
+			const details = [
+				{ text: event.date, location: false },
+				{ text: event.place, location: true },
+				{ text: event.description, location: false },
+			].filter(detail => detail.text);
 			if (details.length > 0) {
-				item.createDiv({ cls: 'cr-pp-event-detail', text: details.join(' · ') });
+				const line = item.createDiv({ cls: 'cr-pp-event-detail' });
+				details.forEach((detail, index) => {
+					if (index > 0) line.appendText(' · ');
+					if (detail.location) location(line, detail.text);
+					else line.appendText(detail.text);
+				});
 			}
 		}
 	}

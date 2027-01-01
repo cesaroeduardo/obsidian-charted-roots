@@ -4,7 +4,9 @@
  */
 
 import type { PersonNode } from '../../../core/family-graph';
-import { formatLifeLabel, presumedDeceasedByAge } from './heritage-dates';
+import { parseSocialLinks, type ProfileSocialLink } from './person-profile-social';
+import { birthdayCountdown, formatLifeLabel, presumedDeceasedByAge } from './heritage-dates';
+import { lifeStateOf } from '../../../calendar/birthday-data';
 import { avatarInitials } from './heritage-avatar';
 import { sortByBirthOrder } from './heritage-birth-order';
 import { normalizeHeritageSex } from './heritage-sex';
@@ -62,11 +64,14 @@ export interface PersonProfileData {
 	sex?: string | null;
 	counters: ProfileCounter[];
 	lifeLabel: string;
+	birthdayCountdown?: string;
 	birthPlace: string;
 	deathPlace: string;
+	additionalPlaces?: Array<{ label: string; place: string }>;
 	occupation: string;
 	sideLabel: string;
 	instagram: { handle: string; url: string } | null;
+	socialLinks?: ProfileSocialLink[];
 	parents: ProfileRelative[];
 	spouses: ProfileRelative[];
 	unions: ProfileUnion[];
@@ -231,6 +236,58 @@ export function sideLabel(value: unknown): string {
 	if (paternal) return 'Lado paterno';
 	if (maternal) return 'Lado materno';
 	return '';
+}
+
+function profileCombinedKinship(graph: ProfileGraph, rootCrId: string | null | undefined, person: PersonNode, value: unknown): string | null {
+	const kinship = profileKinship(graph, rootCrId, person.crId);
+	if (!rootCrId || rootCrId === person.crId) return kinship;
+	const root = graph.getPersonByCrId(rootCrId);
+	if (!root) return kinship;
+
+	const people = graph.getAllPeople();
+	const parents = new Map<string, Set<string>>();
+	const addParent = (child: string, parent: string): void => {
+		if (!parents.has(child)) parents.set(child, new Set<string>());
+		parents.get(child)!.add(parent);
+	};
+	for (const item of people) {
+		for (const parent of parentIds(item)) addParent(item.crId, parent);
+		for (const child of item.childrenCrIds ?? []) addParent(child, item.crId);
+	}
+	const rootParents = parents.get(root.crId) ?? new Set<string>();
+	if (rootParents.has(person.crId)) return kinship;
+	if ([...(parents.get(person.crId) ?? [])].some(id => rootParents.has(id))) return kinship;
+	if ((root.spouseCrIds ?? []).includes(person.crId) || (person.spouseCrIds ?? []).includes(root.crId)) return kinship;
+
+	const seen = new Set<string>();
+	const queue = [person.crId];
+	while (queue.length > 0) {
+		const id = queue.pop()!;
+		if (seen.has(id)) continue;
+		seen.add(id);
+		for (const parent of parents.get(id) ?? []) {
+			if (parent === root.crId) return kinship;
+			queue.push(parent);
+		}
+	}
+
+	const simple = kinshipLabel(people, rootCrId, person.crId) || '';
+	if (/^(Pai|Mãe|Você|Irmão|Irmã|Meio-irm|Filho|Filha|Neto|Neta|Bisneto|Bisneta|Trineto|Trineta|Descendente|Marido|Esposa|Cônjuge)/i.test(simple)) return kinship;
+	if (/(?:^|\s)(?:patern[oa]|matern[oa])(?:\s|,|$)/i.test(simple)) return kinship;
+
+	const side = sideLabel(value);
+	if (!side) return kinship;
+	if (!kinship) return side;
+
+	const oneSide = side === 'Lado paterno' ? 'patern' : side === 'Lado materno' ? 'matern' : '';
+	if (oneSide && /^(Tio|Tia|Sobrinho|Sobrinha|Primo|Prima|Avô|Avó|Bisavô|Bisavó|Trisavô|Trisavó)(?: de \d+º grau)?$/i.test(simple)) {
+		const sex = normalizeHeritageSex(person.sex);
+		const feminine = sex === 'F' || (sex !== 'M' && /^(Tia|Sobrinha|Prima|Avó|Bisavó|Trisavó)/i.test(simple));
+		const suffix = oneSide + (feminine ? 'a' : 'o');
+		const match = kinship.match(/^(.*?)( de \d+º grau)$/i);
+		return match ? match[1] + ' ' + suffix + match[2] : kinship + ' ' + suffix;
+	}
+	return kinship + ' · ' + side;
 }
 
 function parentIds(person: PersonNode): string[] {
@@ -429,6 +486,17 @@ export function buildPersonProfile(options: {
 		person: relative(person),
 		children,
 	};
+	const instagram = parseInstagram(markdown);
+	const socialLinks = parseSocialLinks(fm, markdown);
+	if (instagram && !socialLinks.some(link => link.network === 'instagram')) {
+		socialLinks.unshift({
+			network: 'instagram',
+			label: 'Instagram',
+			url: instagram.url,
+			tooltip: '@' + instagram.handle,
+		});
+	}
+
 	return {
 		crId: person.crId,
 		name,
@@ -438,11 +506,28 @@ export function buildPersonProfile(options: {
 		sex: person.sex ?? null,
 		counters,
 		lifeLabel: lifeLabelForPerson(person, status, options.today),
+		birthdayCountdown: !textValue(fm.falecimento) && lifeStateOf(
+			{ ...person, birthDate: textValue(fm.nascimento) || person.birthDate },
+			status,
+			options.today ?? new Date()
+		) === 'living'
+			? birthdayCountdown(textValue(fm.nascimento) || person.birthDate, options.today ?? new Date())
+			: '',
 		birthPlace: textValue(fm.local_nascimento) || textValue(person.birthPlace),
 		deathPlace: textValue(fm.local_falecimento) || textValue(person.deathPlace),
+		additionalPlaces: [
+			{ label: 'Falecimento', place: textValue(fm.local_falecimento) || textValue(person.deathPlace) },
+			{ label: 'Sepultamento', place: textValue(fm.local_sepultamento) },
+			{ label: 'Casamento', place: textValue(fm.local_casamento) },
+			{ label: 'Batismo', place: textValue(fm.local_batismo) },
+			{ label: 'Cidade', place: textValue(fm.cidade) },
+		].filter(item => item.place && !parseTimeline(markdown).some(event =>
+			event.place === item.place && event.title.toLowerCase().includes(item.label.toLowerCase())
+		)),
 		occupation: textValue(fm.profissao) || textValue(person.occupation),
 		sideLabel: sideLabel(fm.lado),
-		instagram: parseInstagram(markdown),
+		instagram,
+		socialLinks,
 		parents,
 		spouses,
 		unions,
@@ -453,7 +538,7 @@ export function buildPersonProfile(options: {
 		sources: parseSources(markdown),
 		tasks: parseTasks(markdown),
 		filePath: person.file?.path ?? '',
-		kinshipLabel: profileKinship(graph, options.rootCrId, crId),
+		kinshipLabel: profileCombinedKinship(graph, options.rootCrId, person, fm.lado),
 		kinshipAffinity: /padrasto|madrasta|entead|cunhad|sogro|sogra|afinidade|ex-|meio-|genro|nora/i.test(profileKinship(graph, options.rootCrId, crId) || ''),
 	};
 }

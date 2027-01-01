@@ -106,7 +106,7 @@
   padding: 0;
   border-radius: 7px;
   font-size: 13px;
-  font-weight: 600;
+  font-weight: var(--cr-font-weight-emphasis, 500);
   box-shadow: none;
   cursor: pointer;
 }
@@ -139,7 +139,7 @@
   gap: 6px;
   font-size: 13px;
   color: var(--cr-ht-muted);
-  font-weight: 500;
+  font-weight: var(--cr-font-weight-emphasis, 500);
 }
 
 .cr-heritage-generations-select {
@@ -148,7 +148,7 @@
   padding: 4px 8px;
   background: var(--cr-ht-card-bg);
   color: var(--cr-ht-ink);
-  font-weight: 600;
+  font-weight: var(--cr-font-weight-emphasis, 500);
 }
 
 .cr-heritage-tool-btn {
@@ -277,7 +277,7 @@
   display: grid;
   place-items: center;
   font-size: 13px;
-  font-weight: 700;
+  font-weight: var(--cr-font-weight-emphasis, 500);
   color: var(--cr-ht-ink);
   letter-spacing: 0.02em;
 }
@@ -321,11 +321,11 @@
 }
 
 .cr-ht-card-given {
-  font-weight: 700;
+  font-weight: var(--cr-font-weight-emphasis, 500);
 }
 
 .cr-ht-card-surname {
-  font-weight: 500;
+  font-weight: var(--cr-font-weight-emphasis, 500);
   color: var(--cr-ht-ink);
 }
 
@@ -338,7 +338,7 @@
   line-height: 1.35;
   color: var(--cr-ht-muted);
   margin-top: 6px;
-  font-weight: 500;
+  font-weight: var(--cr-font-weight-emphasis, 500);
   white-space: normal;
   overflow-wrap: anywhere;
 }
@@ -361,7 +361,7 @@
   border-radius: 10px;
   color: var(--cr-ht-muted);
   font-size: 12px;
-  font-weight: 600;
+  font-weight: var(--cr-font-weight-emphasis, 500);
   background: color-mix(in srgb, var(--cr-ht-surface) 70%, transparent);
 }
 
@@ -544,33 +544,33 @@
 
 .cr-ht-fan-root-initials {
   font-size: 14px;
-  font-weight: 700;
+  font-weight: var(--cr-font-weight-emphasis, 500);
   fill: var(--cr-ht-ink);
 }
 
 .cr-ht-fan-root-name {
   font-size: 13px;
-  font-weight: 700;
+  font-weight: var(--cr-font-weight-emphasis, 500);
   fill: var(--cr-ht-ink);
 }
 
 .cr-ht-fan-root-dates {
   font-size: 11px;
   fill: var(--cr-ht-muted);
-  font-weight: 500;
+  font-weight: var(--cr-font-weight-emphasis, 500);
 }
 
 .cr-ht-fan-label-given {
-  font-weight: 700;
+  font-weight: var(--cr-font-weight-emphasis, 500);
 }
 
 .cr-ht-fan-root-surname {
-  font-weight: 500;
+  font-weight: var(--cr-font-weight-emphasis, 500);
 }
 
 .cr-ht-fan-label {
   font-size: 12px;
-  font-weight: 600;
+  font-weight: var(--cr-font-weight-emphasis, 500);
   fill: var(--cr-ht-ink);
   pointer-events: none;
   paint-order: stroke;
@@ -582,7 +582,7 @@
 .cr-ht-fan-label.is-placeholder {
   fill: var(--cr-ht-muted);
   font-size: 14px;
-  font-weight: 700;
+  font-weight: var(--cr-font-weight-emphasis, 500);
   stroke: none;
 }
 
@@ -715,7 +715,7 @@
   color: var(--text-muted);
   font-family: var(--font-interface);
   font-size: 11px;
-  font-weight: 500;
+  font-weight: var(--cr-font-weight-emphasis, 500);
   line-height: 16px;
   white-space: nowrap;
   box-shadow: none;
@@ -769,7 +769,7 @@
 }
 
 .cr-heritage-search-name {
-  font-weight: 600;
+  font-weight: var(--cr-font-weight-emphasis, 500);
 }
 
 .cr-heritage-search-years {
@@ -803,7 +803,7 @@
   background: var(--cr-ht-card-bg);
   color: var(--cr-ht-ink);
   font-size: 12px;
-  font-weight: 500;
+  font-weight: var(--cr-font-weight-emphasis, 500);
   cursor: pointer;
 }
 
@@ -854,7 +854,7 @@
 
 .cr-ht-fan-avatar-initials {
   fill: var(--cr-ht-ink);
-  font-weight: 600;
+  font-weight: var(--cr-font-weight-emphasis, 500);
   text-anchor: middle;
 }
 
@@ -967,7 +967,7 @@
   background: var(--background-secondary);
   color: var(--text-muted);
   font-size: 11px;
-  font-weight: 600;
+  font-weight: var(--cr-font-weight-emphasis, 500);
 }
 
 .cr-heritage-search-avatar img {
@@ -1092,7 +1092,7 @@
   overflow-wrap: anywhere;
   color: var(--text-normal);
   font-size: 13px;
-  font-weight: 600;
+  font-weight: var(--cr-font-weight-emphasis, 500);
   line-height: 16px;
 }
 
@@ -1123,7 +1123,7 @@
 .cr-heritage-tree .cr-ht-pedigree .pedigree-root .cr-ht-pedigree-name {
   font-size: 17px;
   line-height: 21px;
-  font-weight: 700;
+  font-weight: var(--cr-font-weight-emphasis, 500);
 }
 
 .cr-heritage-tree .cr-ht-pedigree .pedigree-root .cr-ht-pedigree-date {
@@ -1174,7 +1174,7 @@
 
 .cr-heritage-tree .cr-ht-pedigree .pedigree-pill .cr-ht-pedigree-name {
   font-size: 11px;
-  font-weight: 500;
+  font-weight: var(--cr-font-weight-emphasis, 500);
 }
 
 .cr-heritage-tree .cr-ht-pedigree .cr-ht-pedigree-next {
@@ -1227,7 +1227,7 @@
   background: var(--background-secondary);
   color: var(--text-muted);
   font-size: 10px;
-  font-weight: 700;
+  font-weight: var(--cr-font-weight-emphasis, 500);
 }
 
 .cr-heritage-home-avatar img {
@@ -1244,7 +1244,7 @@
   white-space: nowrap;
   color: var(--text-normal);
   font-size: 12px;
-  font-weight: 600;
+  font-weight: var(--cr-font-weight-emphasis, 500);
 }
 
 /* Silhouettes */
@@ -1472,4 +1472,211 @@
   max-height: var(--cr-heritage-control-height);
   margin-top: 0;
   margin-bottom: 0;
+}
+
+/* Uniform card heights within each family view and generation. */
+.cr-heritage-tree .cr-ht-family {
+  --cr-ht-family-card-height: 112px;
+}
+
+.cr-heritage-tree .cr-ht-family .cr-ht-card {
+  display: grid;
+  grid-template-columns: var(--cr-ht-avatar-size) minmax(0, 1fr);
+  grid-template-rows: calc(var(--cr-ht-avatar-size) + 4px) 16px;
+  align-content: center;
+  align-items: center;
+  column-gap: 12px;
+  row-gap: 6px;
+  box-sizing: border-box;
+  height: var(--cr-ht-family-card-height);
+  min-height: var(--cr-ht-family-card-height);
+  max-height: var(--cr-ht-family-card-height);
+  flex-shrink: 0;
+  padding: 12px;
+}
+
+.cr-heritage-tree .cr-ht-family .cr-ht-card .cr-ht-avatar {
+  grid-column: 1;
+  grid-row: 1;
+  box-sizing: border-box;
+  width: var(--cr-ht-avatar-size);
+  height: var(--cr-ht-avatar-size);
+  align-self: center;
+  flex: 0 0 var(--cr-ht-avatar-size);
+  margin: 0;
+}
+
+.cr-heritage-tree .cr-ht-family .cr-ht-card-text {
+  grid-column: 2;
+  grid-row: 1;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.cr-heritage-tree .cr-ht-family .cr-ht-card-name {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  height: 36px;
+  max-height: 36px;
+  overflow: hidden;
+  font-size: 13px;
+  line-height: 18px;
+}
+
+.cr-heritage-tree .cr-ht-family .cr-ht-card-given,
+.cr-heritage-tree .cr-ht-family .cr-ht-card-surname,
+.cr-heritage-tree .cr-ht-pedigree .cr-ht-pedigree-given,
+.cr-heritage-tree .cr-ht-pedigree .cr-ht-pedigree-surname {
+  display: block;
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cr-heritage-tree .cr-ht-family .cr-ht-card-given,
+.cr-heritage-tree .cr-ht-family .cr-ht-card-surname {
+  height: 18px;
+  line-height: 18px;
+}
+
+.cr-heritage-tree .cr-ht-family .cr-ht-card-dates {
+  grid-column: 1 / -1;
+  grid-row: 2;
+  height: 16px;
+  min-height: 16px;
+  margin: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  overflow-wrap: normal;
+  font-weight: 400;
+  line-height: 16px;
+}
+
+.cr-heritage-tree .cr-ht-pedigree .cr-ht-card.cr-ht-pedigree-card {
+  --cr-ht-root-card-height: 112px;
+
+  height: var(--cr-ht-generation-card-height, var(--cr-ht-root-card-height));
+  min-height: var(--cr-ht-generation-card-height, var(--cr-ht-root-card-height));
+  max-height: var(--cr-ht-generation-card-height, var(--cr-ht-root-card-height));
+  box-sizing: border-box;
+}
+
+.cr-heritage-tree .cr-ht-pedigree .cr-ht-avatar {
+  box-sizing: border-box;
+  flex-grow: 0;
+  flex-shrink: 0;
+}
+
+.cr-heritage-tree .cr-ht-pedigree .cr-ht-card-text {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 0;
+}
+
+.cr-heritage-tree .cr-ht-pedigree .cr-ht-pedigree-name {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  flex: 0 0 32px;
+  height: 32px;
+  min-height: 32px;
+  max-height: 32px;
+  overflow: hidden;
+  line-height: 16px;
+  overflow-wrap: normal;
+}
+
+.cr-heritage-tree .cr-ht-pedigree .cr-ht-pedigree-given,
+.cr-heritage-tree .cr-ht-pedigree .cr-ht-pedigree-surname {
+  height: 16px;
+  line-height: 16px;
+}
+
+.cr-heritage-tree .cr-ht-pedigree .pedigree-root .cr-ht-pedigree-name {
+  flex-basis: 42px;
+  height: 42px;
+  min-height: 42px;
+  max-height: 42px;
+}
+
+.cr-heritage-tree .cr-ht-pedigree .pedigree-root .cr-ht-pedigree-given,
+.cr-heritage-tree .cr-ht-pedigree .pedigree-root .cr-ht-pedigree-surname {
+  height: 21px;
+  line-height: 21px;
+}
+
+.cr-heritage-tree .cr-ht-pedigree .pedigree-compact .cr-ht-pedigree-name {
+  flex-basis: 28px;
+  height: 28px;
+  min-height: 28px;
+  max-height: 28px;
+}
+
+.cr-heritage-tree .cr-ht-pedigree .pedigree-compact .cr-ht-pedigree-given,
+.cr-heritage-tree .cr-ht-pedigree .pedigree-compact .cr-ht-pedigree-surname {
+  height: 14px;
+  line-height: 14px;
+}
+
+.cr-heritage-tree .cr-ht-pedigree .cr-ht-pedigree-date {
+  flex: 0 0 16px;
+  height: 16px;
+  min-height: 16px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  line-height: 16px;
+}
+
+.cr-heritage-tree .cr-ht-pedigree .pedigree-root .cr-ht-pedigree-date {
+  flex-basis: 19px;
+  height: 19px;
+  min-height: 19px;
+  margin: 0;
+  line-height: 19px;
+}
+
+.cr-heritage-tree .cr-ht-pedigree .cr-ht-pedigree-kinship {
+  flex: 0 0 15px;
+  height: 15px;
+  min-height: 15px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cr-heritage-tree .cr-ht-pedigree .pedigree-compact .cr-ht-pedigree-date,
+.cr-heritage-tree .cr-ht-pedigree .pedigree-compact .cr-ht-pedigree-kinship {
+  flex-basis: 14px;
+  height: 14px;
+  min-height: 14px;
+  line-height: 14px;
+}
+
+.cr-heritage-tree .cr-ht-pedigree .pedigree-pill .cr-ht-pedigree-name {
+  display: block;
+  flex-basis: 16px;
+  height: 16px;
+  min-height: 16px;
+  max-height: 16px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  line-height: 16px;
+}
+
+.cr-heritage-tree .cr-ht-pedigree:not(.cr-ht-descendants) .cr-ht-card-text.has-inline-sex {
+  display: grid;
+  grid-template-columns: 12px minmax(0, 1fr);
+}
+
+.cr-heritage-tree .cr-ht-family .cr-ht-card-name[title],
+.cr-heritage-tree .cr-ht-pedigree .cr-ht-pedigree-name[title] {
+  cursor: pointer;
 }

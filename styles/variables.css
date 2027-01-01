@@ -1,6 +1,9 @@
 /* Charted Roots CSS Variables */
 
 :root {
+  /* Typography */
+  --cr-font-weight-emphasis: 500;
+
   /* Spacing */
   --cr-spacing-xs: 4px;
   --cr-spacing-sm: 8px;

@@ -8,10 +8,12 @@
 }
 
 .cr-person-profile {
+  --cr-pp-padding-inline: 16px;
+
   display: flex;
   flex-direction: column;
   gap: 14px;
-  padding: 18px 16px 28px;
+  padding: 18px var(--cr-pp-padding-inline) 28px;
   color: var(--text-normal);
   background: var(--background-primary);
 }
@@ -44,7 +46,7 @@
 }
 
 .cr-pp-initials {
-  font-weight: 700;
+  font-weight: var(--cr-font-weight-emphasis, 500);
   color: var(--text-normal);
   letter-spacing: 0.02em;
 }
@@ -71,7 +73,7 @@
 
 .cr-pp-stat-value {
   font-size: 18px;
-  font-weight: 700;
+  font-weight: var(--cr-font-weight-emphasis, 500);
   line-height: 1.2;
   color: var(--text-normal);
 }
@@ -85,7 +87,7 @@
 
 .cr-pp-name {
   font-size: 16px;
-  font-weight: 700;
+  font-weight: var(--cr-font-weight-emphasis, 500);
   line-height: 1.3;
   color: var(--text-normal);
 }
@@ -93,7 +95,10 @@
 .cr-pp-nickname {
   margin-top: 2px;
   font-size: 13px;
-  color: var(--text-muted);
+  font-weight: 400;
+  font-style: normal;
+  color: var(--text-normal);
+  overflow-wrap: anywhere;
 }
 
 .cr-pp-bio {
@@ -107,17 +112,6 @@
   font-size: 13px;
   line-height: 1.4;
   color: var(--text-normal);
-}
-
-.cr-pp-instagram {
-  font-size: 13px;
-  color: var(--text-accent);
-  text-decoration: none;
-  width: fit-content;
-}
-
-.cr-pp-instagram:hover {
-  text-decoration: underline;
 }
 
 .cr-pp-actions {
@@ -134,7 +128,7 @@
   border-radius: 8px;
   padding: 6px 10px;
   font-size: 12px;
-  font-weight: 600;
+  font-weight: var(--cr-font-weight-emphasis, 500);
   line-height: 1.3;
   cursor: pointer;
   text-decoration: none;
@@ -157,7 +151,7 @@
 .cr-pp-group-title,
 .cr-pp-section-title {
   font-size: 12px;
-  font-weight: 700;
+  font-weight: 400;
   letter-spacing: 0.02em;
   color: var(--text-muted);
   margin-bottom: 8px;
@@ -226,7 +220,7 @@
 
 .cr-pp-event-title {
   font-size: 13px;
-  font-weight: 650;
+  font-weight: var(--cr-font-weight-emphasis, 500);
   color: var(--text-normal);
 }
 
@@ -244,7 +238,7 @@
 .cr-pp-details summary {
   cursor: pointer;
   font-size: 13px;
-  font-weight: 650;
+  font-weight: var(--cr-font-weight-emphasis, 500);
   color: var(--text-normal);
 }
 
@@ -288,7 +282,7 @@
   border-radius: 999px;
   padding: 3px 8px;
   font-size: 11px;
-  font-weight: 600;
+  font-weight: var(--cr-font-weight-emphasis, 500);
   cursor: pointer;
   box-shadow: none;
 }
@@ -382,7 +376,7 @@
 
 .cr-pp-tree-avatar .cr-pp-initials {
   font-size: 11px;
-  font-weight: 700;
+  font-weight: var(--cr-font-weight-emphasis, 500);
 }
 
 .cr-pp-tree-name {
@@ -399,7 +393,7 @@
 
 .cr-pp-tree-node.is-current .cr-pp-tree-name {
   color: var(--text-normal);
-  font-weight: 700;
+  font-weight: var(--cr-font-weight-emphasis, 500);
 }
 
 .cr-pp-tree-row.is-parents::before,
@@ -525,7 +519,7 @@
   overflow-wrap: anywhere;
 }
 .cr-pp-union-type {
-  font-weight: 650;
+  font-weight: var(--cr-font-weight-emphasis, 500);
 }
 .cr-pp-union-dates,
 .cr-pp-union-children {
@@ -553,7 +547,7 @@
   background: var(--background-secondary);
   color: var(--text-normal);
   font-size: 12px;
-  font-weight: 600;
+  font-weight: var(--cr-font-weight-emphasis, 500);
   line-height: 1;
   white-space: nowrap;
   box-shadow: none;
@@ -591,4 +585,173 @@
   line-clamp: none;
   white-space: normal;
   overflow: visible;
+}
+
+/* Social networks */
+.cr-person-profile .cr-pp-social-links {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  margin-top: 8px;
+}
+
+.cr-person-profile a.cr-pp-social-link,
+.cr-person-profile a.cr-pp-social-link:visited {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 20px;
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  padding: 0;
+  color: var(--text-muted);
+  background: none;
+  text-decoration: none;
+  box-shadow: none;
+  transition: color 120ms ease;
+}
+
+.cr-person-profile a.cr-pp-social-link::before,
+.cr-person-profile a.cr-pp-social-link::after {
+  content: none;
+  display: none;
+}
+
+.cr-person-profile a.cr-pp-social-link svg {
+  display: block;
+  width: 20px;
+  height: 20px;
+}
+
+.cr-person-profile a.cr-pp-social-link:hover,
+.cr-person-profile a.cr-pp-social-link:focus-visible {
+  color: var(--text-normal);
+  text-decoration: none;
+}
+
+/* Section dividers extend across the full sidebar width. */
+.cr-person-profile > .cr-pp-section,
+.cr-person-profile > .cr-pp-highlights,
+.cr-person-profile > .cr-pp-divider {
+  box-sizing: border-box;
+  align-self: stretch;
+  margin-left: calc(-1 * var(--cr-pp-padding-inline, 16px));
+  margin-right: calc(-1 * var(--cr-pp-padding-inline, 16px));
+  padding-left: var(--cr-pp-padding-inline, 16px);
+  padding-right: var(--cr-pp-padding-inline, 16px);
+}
+
+/* Location markers */
+.cr-person-profile .cr-pp-location {
+  display: inline-flex;
+  align-items: flex-start;
+  gap: 4px;
+  max-width: 100%;
+  vertical-align: top;
+}
+
+.cr-person-profile .cr-pp-location-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 14px;
+  width: 14px;
+  height: 1.4em;
+  color: var(--text-muted);
+}
+
+.cr-person-profile .cr-pp-location-icon svg {
+  display: block;
+  width: 14px;
+  height: 14px;
+}
+
+.cr-person-profile .cr-pp-location-text {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+/* Colored social network logos */
+.cr-person-profile a.cr-pp-social-link,
+.cr-person-profile a.cr-pp-social-link:visited {
+  flex: 0 0 22px;
+  width: 22px;
+  height: 22px;
+  overflow: hidden;
+  border-radius: 5px;
+  --cr-pp-social-adaptive-color: #000;
+}
+
+.theme-dark .cr-person-profile a.cr-pp-social-link,
+.cr-person-profile.theme-dark a.cr-pp-social-link {
+  --cr-pp-social-adaptive-color: #fff;
+}
+
+.cr-person-profile a.cr-pp-social-link svg,
+.cr-person-profile .cr-pp-social-favicon {
+  display: block;
+  width: 22px;
+  height: 22px;
+  object-fit: contain;
+  border-radius: 5px;
+}
+
+.cr-person-profile .cr-pp-social-adaptive {
+  fill: var(--cr-pp-social-adaptive-color, #000);
+}
+
+/* Limit default emphasis and heading weights in heritage views. */
+.cr-person-profile strong,
+.cr-person-profile b,
+.cr-person-profile h1,
+.cr-person-profile h2,
+.cr-person-profile h3,
+.cr-person-profile h4,
+.cr-person-profile h5,
+.cr-person-profile h6,
+.cr-person-profile th,
+.cr-heritage-tree strong,
+.cr-heritage-tree b,
+.cr-heritage-tree h1,
+.cr-heritage-tree h2,
+.cr-heritage-tree h3,
+.cr-heritage-tree h4,
+.cr-heritage-tree h5,
+.cr-heritage-tree h6,
+.cr-heritage-tree th,
+.cr-birthday-view strong,
+.cr-birthday-view b,
+.cr-birthday-view h1,
+.cr-birthday-view h2,
+.cr-birthday-view h3,
+.cr-birthday-view h4,
+.cr-birthday-view h5,
+.cr-birthday-view h6,
+.cr-birthday-view th,
+.cr-actions-row strong,
+.cr-actions-row b,
+.cr-actions-row h1,
+.cr-actions-row h2,
+.cr-actions-row h3,
+.cr-actions-row h4,
+.cr-actions-row h5,
+.cr-actions-row h6,
+.cr-actions-row th {
+  font-weight: var(--cr-font-weight-emphasis, 500);
+}
+
+.cr-person-profile .cr-pp-group-title,
+.cr-person-profile .cr-pp-section-title,
+.cr-birthday-view .cr-bday-side-title {
+  font-weight: 400;
+  color: var(--text-muted);
+}
+
+.cr-person-profile .cr-pp-birthday-countdown {
+  color: var(--text-muted);
+  font-size: 12px;
+  font-weight: 400;
 }

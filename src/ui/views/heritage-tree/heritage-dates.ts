@@ -213,3 +213,63 @@ export function formatPedigreeDates(card: HeritagePersonCard, generation: number
 	if (death) return ['† ' + String(death.year)];
 	return card.isLiving ? [] : ['†'];
 }
+
+/** Fixed date slots keep every card in the same generation aligned. */
+export function pedigreeDateSlots(card: HeritagePersonCard, generation: number): string[] {
+	const lines = formatPedigreeDates(card, generation);
+	if (generation >= 4) return [];
+	if (generation === 0 || generation === 3) return [lines[0] ?? ''];
+	const birth = parseLifeDate(card.birthDate || card.birthYear);
+	const death = parseLifeDate(card.deathDate || card.deathYear);
+	return [
+		birth ? birth.text : '',
+		death ? '† ' + death.text : !card.isLiving ? '?' : '',
+	];
+}
+
+/** Countdown to the next birthday, using calendar days rather than elapsed hours. */
+export function birthdayCountdown(value: string | number | null | undefined, today: Date = new Date()): string {
+	const raw = String(value ?? '').trim();
+	if (!raw) return '';
+	const isoDay = raw.match(/^--(\d{2})-(\d{2})$/);
+	const brDay = raw.match(/^(\d{1,2})[/.-](\d{1,2})$/);
+	let date: LifeDate | null;
+	let knownYear = true;
+	if (isoDay || brDay) {
+		const month = Number(isoDay ? isoDay[1] : brDay![2]);
+		const day = Number(isoDay ? isoDay[2] : brDay![1]);
+		date = parseLifeDate('2000-' + pad(month) + '-' + pad(day));
+		knownYear = false;
+	} else {
+		date = parseLifeDate(raw);
+	}
+	if (!date || date.month === null || date.day === null || date.uncertainBound) return '';
+
+	const start = Date.UTC(today.getFullYear(), today.getMonth(), today.getDate());
+	if (knownYear && Date.UTC(date.year, date.month - 1, date.day) > start) return '';
+
+	const occurrence = (year: number): number => {
+		const leap = year % 4 === 0 && (year % 100 !== 0 || year % 400 === 0);
+		const day = date!.month === 2 && date!.day === 29 && !leap ? 28 : date!.day!;
+		return Date.UTC(year, date!.month! - 1, day);
+	};
+	let year = today.getFullYear();
+	let next = occurrence(year);
+	if (next < start) {
+		year++;
+		next = occurrence(year);
+	}
+	const days = Math.round((next - start) / 86400000);
+	if (days >= 90) return '';
+	if (days === 0) return 'Hoje é aniversário! 🎂';
+	if (days === 1) return 'Amanhã é aniversário';
+	const age = knownYear ? year - date.year : null;
+	const suffix = age !== null && age > 0 ? ' (' + String(age) + (age === 1 ? ' ano)' : ' anos)') : '';
+	if (days < 30) {
+		const weekdays = ['domingo', 'segunda-feira', 'terça-feira', 'quarta-feira', 'quinta-feira', 'sexta-feira', 'sábado'];
+		const nextDate = new Date(next);
+		const when = weekdays[nextDate.getUTCDay()] + ', ' + pad(nextDate.getUTCDate()) + '/' + pad(nextDate.getUTCMonth() + 1);
+		return 'Faltam ' + String(days) + ' dias · ' + when + suffix;
+	}
+	return 'Faltam ' + String(days) + ' dias para o aniversário' + suffix;
+}

@@ -10,7 +10,7 @@ import { fillSilhouette, markAvatarSex, normalizeHeritageSex, sexClass, silhouet
 import { getIcon, Platform, setIcon, setTooltip } from 'obsidian';
 import type { HeritagePersonCard, HeritagePlaceholder, HeritageTreeModel, HeritageTreeViewMode } from './types';
 import { formatLifeLabel } from './heritage-tree-model';
-import { formatFanLifeLabel, formatPedigreeDates } from './heritage-dates';
+import { formatFanLifeLabel, pedigreeDateSlots } from './heritage-dates';
 import { layoutPedigree } from './heritage-pedigree';
 import { layoutDescendants } from './heritage-descendants';
 import { avatarInitials } from './heritage-avatar';
@@ -46,6 +46,29 @@ export interface HeritageTreeRendererCallbacks {
 	onChangeGenerations?: (generations: number) => void;
 	onSearch?: () => void;
 	onHome?: () => void;
+}
+
+/** Shared two-line names and reserved date slots for horizontal and descending trees. */
+function renderPedigreeName(text: HTMLElement, name: string, generation: number): HTMLElement {
+	const el = text.createDiv({ cls: 'cr-ht-pedigree-name' });
+	el.setAttribute('title', name);
+	if (generation >= 4) {
+		el.setText(name);
+	} else {
+		const { given, surnames } = splitPersonName(name);
+		el.createDiv({ cls: 'cr-ht-pedigree-given', text: given || name });
+		const surname = el.createDiv({ cls: 'cr-ht-pedigree-surname', text: surnames });
+		if (!surnames) surname.setAttribute('aria-hidden', 'true');
+	}
+	return el;
+}
+
+function renderPedigreeDates(text: HTMLElement, person: HeritagePersonCard, generation: number): void {
+	for (const line of pedigreeDateSlots(person, generation)) {
+		const date = text.createDiv({ cls: 'cr-ht-pedigree-date', text: line });
+		if (line) date.setAttribute('title', line);
+		else date.setAttribute('aria-hidden', 'true');
+	}
 }
 
 export class HeritageTreeRenderer {
@@ -651,14 +674,21 @@ export class HeritageTreeRenderer {
 		}
 		const life = formatLifeLabel(card);
 		el.setAttribute('title', life ? `${card.name} (${life})` : card.name);
-		if (showDates && life) {
+		if (showDates) {
 			// Use the full card width so complete dates and ages remain readable.
-			const datesEl = el.createDiv({ cls: 'cr-ht-card-dates' });
-			const chunks = life.match(/~?[0-9]+ anos?|[^\s]+/g) ?? [life];
-			chunks.forEach((chunk, i) => {
-				if (i > 0) datesEl.appendText(' ');
-				datesEl.createSpan({ cls: 'cr-ht-card-date-part', text: chunk });
-			});
+			const datesEl = el.createDiv({ cls: 'cr-ht-card-dates', text: life });
+			if (life) datesEl.setAttribute('title', life);
+			else datesEl.setAttribute('aria-hidden', 'true');
+		}
+		if (showDates) {
+			const name = el.querySelector<HTMLElement>('.cr-ht-card-name');
+			if (name && !name.querySelector('.cr-ht-card-surname')) {
+				name.createDiv({ cls: 'cr-ht-card-surname', attr: { 'aria-hidden': 'true' } });
+			}
+		}
+		if (showDates) {
+			el.removeAttribute('title');
+			setTooltip(el, life ? card.name + ' (' + life + ')' : card.name);
 		}
 
 		el.addEventListener('click', (e) => {
@@ -1089,7 +1119,8 @@ export class HeritageTreeRenderer {
 			card.style.left = String(node.x) + 'px';
 			card.style.top = String(node.y) + 'px';
 			card.style.width = String(node.width) + 'px';
-			card.style.height = String(node.height) + 'px';
+			card.style.setProperty('--cr-ht-generation-card-height', String(node.height) + 'px');
+			card.style.height = 'var(--cr-ht-generation-card-height)';
 
 			const avatar = card.querySelector<HTMLElement>('.cr-ht-avatar');
 			if (size === 'pill') {
@@ -1132,19 +1163,19 @@ export class HeritageTreeRenderer {
 					icon.querySelector('svg')?.setAttribute('aria-hidden', 'true');
 					return icon;
 				};
-				const nameEl = text.createDiv({ cls: 'cr-ht-pedigree-name', text: person.name });
+				const nameEl = renderPedigreeName(text, person.name, gen);
 				const icon = sexIcon();
-				if (kinship && size !== 'pill') {
+				if (gen > 0 && size !== 'pill') {
 					const kinshipEl = text.createDiv({ cls: 'cr-ht-pedigree-kinship' });
-					kinshipEl.createSpan({ cls: 'cr-ht-pedigree-kinship-label', text: kinship });
+					kinshipEl.createSpan({ cls: 'cr-ht-pedigree-kinship-label', text: kinship || '' });
+					if (kinship) kinshipEl.setAttribute('title', kinship);
+					else kinshipEl.setAttribute('aria-hidden', 'true');
 					if (icon) kinshipEl.appendChild(icon);
-				} else if (icon) {
+				} else if (icon && gen > 0) {
 					text.insertBefore(icon, nameEl);
 					text.classList.add('has-inline-sex');
 				}
-				for (const line of formatPedigreeDates(person, gen)) {
-					text.createDiv({ cls: 'cr-ht-pedigree-date', text: line });
-				}
+				renderPedigreeDates(text, person, gen);
 			}
 
 			if (layout.lastGeneration > 0 && gen === layout.lastGeneration) {
@@ -1215,7 +1246,8 @@ export class HeritageTreeRenderer {
 			card.style.left = String(node.x) + 'px';
 			card.style.top = String(node.y) + 'px';
 			card.style.width = String(node.width) + 'px';
-			card.style.height = String(node.height) + 'px';
+			card.style.setProperty('--cr-ht-generation-card-height', String(node.height) + 'px');
+			card.style.height = 'var(--cr-ht-generation-card-height)';
 
 			const avatar = card.querySelector<HTMLElement>('.cr-ht-avatar');
 			if (size === 'pill') {
@@ -1230,13 +1262,14 @@ export class HeritageTreeRenderer {
 					});
 				}
 			}
+			const descendantTitle = card.getAttribute('title') || person.name;
+			card.removeAttribute('title');
+			setTooltip(card, descendantTitle);
 			const text = card.querySelector<HTMLElement>('.cr-ht-card-text');
 			if (text) {
 				text.empty();
-				text.createDiv({ cls: 'cr-ht-pedigree-name', text: person.name });
-				for (const line of formatPedigreeDates(person, gen)) {
-					text.createDiv({ cls: 'cr-ht-pedigree-date', text: line });
-				}
+				renderPedigreeName(text, person.name, gen);
+				renderPedigreeDates(text, person, gen);
 			}
 
 			if (person.crId !== model.rootCrId) {
