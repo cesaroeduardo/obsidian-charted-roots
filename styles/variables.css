@@ -29,9 +29,9 @@
   --cr-border-radius: 6px;
 
   /* Border radius scale */
-  --cr-radius-xs: 4px;  /* Small buttons, tight items */
-  --cr-radius-sm: 6px;  /* Default - matches --cr-border-radius */
-  --cr-radius-md: 8px;  /* Medium panels, cards */
+  --cr-radius-xs: 4px; /* Small buttons, tight items */
+  --cr-radius-sm: 6px; /* Default - matches --cr-border-radius */
+  --cr-radius-md: 8px; /* Medium panels, cards */
   --cr-radius-lg: 12px; /* Large containers */
 
   /* Family Chart View - customizable via Style Settings plugin */

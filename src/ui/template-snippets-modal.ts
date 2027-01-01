@@ -358,6 +358,12 @@ sort: chronological
 
 ## Media
 
+\`\`\`charted-roots-tree
+root: your-person-cr-id
+view: family
+generations: 5
+\`\`\`
+
 \`\`\`charted-roots-media
 columns: 3
 editable: true

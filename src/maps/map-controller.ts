@@ -92,12 +92,12 @@ import type {
 } from './types/map-types';
 import { getMarkerColor, isMarkerTypeVisible, formatPopupDateRange, coordsBelongToCRS } from './types/map-types';
 import { ImageMapManager } from './image-map-manager';
+import { CARTO_ATTRIBUTION, getCartoVoyagerTileUrl } from './carto-tile-url';
 
 const logger = getLogger('MapController');
 
 // Tile URLs — CartoDB Voyager (doesn't require referrer header, unlike tile.openstreetmap.org)
-const OSM_TILE_URL = 'https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png';
-const OSM_ATTRIBUTION = '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/attributions">CARTO</a>';
+const OSM_ATTRIBUTION = CARTO_ATTRIBUTION;
 
 /**
  * Controller for Leaflet map functionality
@@ -203,6 +203,14 @@ export class MapController {
 	}
 
 	/**
+	 * CARTO Voyager tile URL, with optional API key from plugin settings.
+	 * The key itself is never logged.
+	 */
+	private getOsmTileUrl(): string {
+		return getCartoVoyagerTileUrl(this.plugin.settings.cartoBasemapsApiKey);
+	}
+
+	/**
 	 * Update settings (e.g., when heat map intensity changes)
 	 */
 	updateSettings(settings: Partial<MapSettings>): void {
@@ -234,7 +242,7 @@ export class MapController {
 				return tile;
 			}
 		});
-		this.tileLayer = new (TileLayerNoRef as unknown as typeof L.TileLayer)(OSM_TILE_URL, {
+		this.tileLayer = new (TileLayerNoRef as unknown as typeof L.TileLayer)(this.getOsmTileUrl(), {
 			attribution: OSM_ATTRIBUTION,
 			maxZoom: 19
 		}).addTo(this.map);
@@ -380,7 +388,7 @@ export class MapController {
 				return tile;
 			}
 		});
-		const miniMapTiles = new (MiniTileLayer as unknown as typeof L.TileLayer)(OSM_TILE_URL, {
+		const miniMapTiles = new (MiniTileLayer as unknown as typeof L.TileLayer)(this.getOsmTileUrl(), {
 			attribution: '',
 			maxZoom: 13
 		});
@@ -2090,7 +2098,7 @@ export class MapController {
 			}
 
 			if (!this.tileLayer) {
-				this.tileLayer = L.tileLayer(OSM_TILE_URL, {
+				this.tileLayer = L.tileLayer(this.getOsmTileUrl(), {
 					attribution: OSM_ATTRIBUTION,
 					maxZoom: 19
 				});
@@ -2241,7 +2249,7 @@ export class MapController {
 		if (targetCRS === 'geographic') {
 			// Geographic mode - add OSM tiles or custom image overlay
 			if (mapId === 'openstreetmap') {
-				this.tileLayer = L.tileLayer(OSM_TILE_URL, {
+				this.tileLayer = L.tileLayer(this.getOsmTileUrl(), {
 					attribution: OSM_ATTRIBUTION,
 					maxZoom: 19
 				}).addTo(this.map);

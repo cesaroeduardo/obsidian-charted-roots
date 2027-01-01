@@ -44,6 +44,13 @@ async function activateSidebarView(plugin: CanvasRootsPlugin, viewType: string):
 	}
 }
 
+export interface ActivateFamilyChartOptions {
+	/** Heritage tree layout mode (family / pedigree / fan) */
+	heritageView?: 'family' | 'pedigree' | 'fan';
+	/** Generation depth for heritage layouts */
+	generations?: number;
+}
+
 /**
  * Activate the Family Chart view
  */
@@ -51,7 +58,8 @@ export async function activateFamilyChartView(
 	plugin: CanvasRootsPlugin,
 	rootPersonId?: string,
 	useMainWorkspace: boolean = true,
-	forceNew: boolean = false
+	forceNew: boolean = false,
+	options?: ActivateFamilyChartOptions
 ): Promise<void> {
 	const { workspace } = plugin.app;
 
@@ -60,10 +68,22 @@ export async function activateFamilyChartView(
 
 	const leaves = workspace.getLeavesOfType(VIEW_TYPE_FAMILY_CHART);
 
+	// Resolve a root when callers omit one so the chart never opens empty
+	let resolvedRoot = rootPersonId;
+	if (!resolvedRoot) {
+		const { resolveChartRootCrId } = await import('../core/chart-root-resolver');
+		const familyGraph = plugin.createFamilyGraphService();
+		resolvedRoot = resolveChartRootCrId({
+			app: plugin.app,
+			settings: plugin.settings,
+			familyGraph,
+		}) ?? undefined;
+	}
+
 	// Check if we should reuse an existing leaf
 	// Only reuse if one exists, we're not forcing new, AND we have a root person to show
 	// (without a root person, opening existing view would show stale data)
-	if (leaves.length > 0 && !forceNew && rootPersonId) {
+	if (leaves.length > 0 && !forceNew && resolvedRoot) {
 		if (useMainWorkspace) {
 			const mainLeaf = leaves.find(l => l.getRoot() === workspace.rootSplit);
 			leaf = mainLeaf || leaves[0];
@@ -71,6 +91,12 @@ export async function activateFamilyChartView(
 			leaf = leaves[0];
 		}
 	}
+
+	const viewState = {
+		rootPersonId: resolvedRoot,
+		heritageView: options?.heritageView ?? plugin.settings.defaultHeritageTreeView,
+		heritageGenerations: options?.generations ?? plugin.settings.defaultHeritageGenerations,
+	};
 
 	// If no suitable existing leaf or if we need a new one
 	if (!leaf) {
@@ -83,7 +109,7 @@ export async function activateFamilyChartView(
 			await leaf.setViewState({
 				type: VIEW_TYPE_FAMILY_CHART,
 				active: true,
-				state: rootPersonId ? { rootPersonId } : undefined
+				state: viewState
 			});
 			isNewLeaf = true;
 		}
@@ -93,9 +119,14 @@ export async function activateFamilyChartView(
 	if (leaf) {
 		void workspace.revealLeaf(leaf);
 
-		// If reusing an existing leaf, set the root person directly
-		if (!isNewLeaf && rootPersonId && leaf.view instanceof FamilyChartView) {
-			leaf.view.setRootPerson(rootPersonId);
+		// If reusing an existing leaf, set the root person / heritage mode directly
+		if (!isNewLeaf && leaf.view instanceof FamilyChartView) {
+			if (options?.heritageView) {
+				leaf.view.setHeritageView(options.heritageView, options.generations);
+			}
+			if (resolvedRoot) {
+				leaf.view.setRootPerson(resolvedRoot);
+			}
 		}
 	}
 }

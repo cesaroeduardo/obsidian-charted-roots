@@ -2069,9 +2069,53 @@ export class FamilyGraphService {
 	 * Parse media array from frontmatter.
 	 * Handles all YAML/Obsidian formats: string arrays, Link objects,
 	 * nested arrays (from unquoted wikilinks), and single values.
+	 * Uses property aliases so user fields like `foto` → `media` work.
 	 */
 	private parseMediaProperty(fm: Record<string, unknown>): string[] {
-		return parseMediaRefs(fm.media);
+		// Canonical `media` (and aliases mapping to it), then built-in `foto`
+		const mediaValue = this.resolveProperty<unknown>(fm, 'media');
+		if (mediaValue !== undefined) {
+			return parseMediaRefs(mediaValue);
+		}
+		if (fm.foto !== undefined) {
+			return parseMediaRefs(fm.foto);
+		}
+		return [];
+	}
+
+	/**
+	 * Resolve a wikilink basename to a cr_id without PersonIndexService.
+	 * Uses Obsidian link resolution first, then scans the loaded person cache
+	 * by basename / path so one-sided vaults still link up.
+	 */
+	private resolveWikilinkWithoutIndex(basename: string): string | null {
+		// Prefer Obsidian's link resolver (works even mid cache rebuild)
+		const dest = this.app.metadataCache.getFirstLinkpathDest(basename, '');
+		if (dest) {
+			const cache = this.app.metadataCache.getFileCache(dest);
+			const crId = cache?.frontmatter?.cr_id;
+			if (typeof crId === 'string' && crId) return crId;
+		}
+
+		// Scan already-loaded people by basename/name/path.
+		// Do NOT call ensureCacheLoaded here — extractCrIdFromWikilink runs
+		// during loadPersonCache and must stay reentrancy-safe.
+		const needle = basename.includes('/')
+			? basename.split('/').pop()!
+			: basename;
+		const needleLower = needle.toLowerCase();
+
+		for (const person of this.personCache.values()) {
+			if (
+				person.file.basename.toLowerCase() === needleLower ||
+				person.name.toLowerCase() === needleLower ||
+				person.file.path.replace(/\.md$/i, '').toLowerCase() === basename.toLowerCase()
+			) {
+				return person.crId;
+			}
+		}
+
+		return null;
 	}
 
 	/**
@@ -2099,15 +2143,15 @@ export class FamilyGraphService {
 			if (crId) {
 				return crId;
 			}
-
-			// Wikilink couldn't be resolved (no match or ambiguous)
-			logger.debug('extractCrIdFromWikilink', `Could not resolve wikilink: ${value}`);
-			return null;
 		}
 
-		// PersonIndexService not available - fall back to old behavior
-		// (return null for wikilinks, requiring _id fields)
-		logger.debug('extractCrIdFromWikilink', 'PersonIndexService not available, wikilink not resolved');
+		// Fallback when the index is missing or could not resolve the link
+		const fallbackCrId = this.resolveWikilinkWithoutIndex(basename);
+		if (fallbackCrId) {
+			return fallbackCrId;
+		}
+
+		logger.debug('extractCrIdFromWikilink', `Could not resolve wikilink: ${value}`);
 		return null;
 	}
 

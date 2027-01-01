@@ -226,7 +226,12 @@ export interface EntityMedia {
  */
 export function normalizeMediaRef(item: unknown): string | null {
 	if (typeof item === 'string') {
-		return item;
+		const trimmed = item.trim();
+		// Accept Obsidian embeds (![[file]]) the same as regular wikilinks
+		if (trimmed.startsWith('![[') && trimmed.endsWith(']]')) {
+			return trimmed.slice(1);
+		}
+		return trimmed;
 	}
 
 	// Obsidian Link object (unquoted wikilinks parsed by metadata cache)
@@ -262,9 +267,10 @@ export function normalizeMediaRef(item: unknown): string | null {
 export function parseMediaRefs(mediaValue: unknown): string[] {
 	if (!mediaValue) return [];
 
-	// Single string value
+	// Single string value (including embeds like ![[file.jpg]])
 	if (typeof mediaValue === 'string') {
-		return [mediaValue];
+		const normalized = normalizeMediaRef(mediaValue);
+		return normalized ? [normalized] : [];
 	}
 
 	// Array of items (most common)
@@ -303,7 +309,14 @@ export class MediaService {
 	 * nested arrays (from unquoted wikilinks), and single values.
 	 */
 	parseMediaProperty(frontmatter: Record<string, unknown>): string[] {
-		return parseMediaRefs(frontmatter.media);
+		// Prefer canonical `media`, then common aliases such as `foto`
+		const mediaValue =
+			frontmatter.media !== undefined
+				? frontmatter.media
+				: frontmatter.foto !== undefined
+					? frontmatter.foto
+					: undefined;
+		return parseMediaRefs(mediaValue);
 	}
 
 	/**

@@ -273,6 +273,12 @@ export interface CanvasRootsSettings {
 	lastFamilyChartExport?: LastFamilyChartExportSettings;
 	// Family Chart custom colors
 	familyChartColors?: FamilyChartColors;
+	/** Default root person cr_id for Family Chart / heritage tree when none is implied */
+	defaultRootPersonCrId: string;
+	/** Default heritage tree layout: family | pedigree | fan */
+	defaultHeritageTreeView: 'family' | 'pedigree' | 'fan';
+	/** Default generation depth for heritage tree views (0 = unlimited / 5+) */
+	defaultHeritageGenerations: number;
 	// Folder filtering
 	folderFilterMode: FolderFilterMode;
 	excludedFolders: string[];
@@ -314,6 +320,12 @@ export interface CanvasRootsSettings {
 	// Place lookup settings (#218)
 	/** GeoNames username for API access (free registration at geonames.org) */
 	geonamesUsername: string;
+	/**
+	 * CARTO Basemaps API key for world-map tiles (free personal tier).
+	 * Stored only in plugin data.json; never logged.
+	 * @see https://carto.com/basemaps/apikey
+	 */
+	cartoBasemapsApiKey: string;
 	/** Heat map intensity level for the map view */
 	heatMapIntensity: 'low' | 'medium' | 'high';
 	/** Customizable heat map intensity presets (radius multiplier, blur multiplier, minimum opacity) */
@@ -800,6 +812,10 @@ export const DEFAULT_SETTINGS: CanvasRootsSettings = {
 	syncOnFileModify: true,             // Default: ON - sync when files are modified
 	// Layout algorithm default
 	defaultLayoutType: 'standard',      // Default: standard family-chart layout
+	// Family Chart / heritage tree defaults
+	defaultRootPersonCrId: '',          // Empty = resolve from active note / root_person / fallback
+	defaultHeritageTreeView: 'family',  // MyHeritage-style family view first
+	defaultHeritageGenerations: 5,      // Generations shown in heritage tree views
 	// Privacy settings defaults
 	enablePrivacyProtection: false,     // Default: OFF - user must opt-in to privacy protection
 	livingPersonAgeThreshold: 100,      // Assume alive if born within last 100 years with no death date
@@ -844,6 +860,7 @@ export const DEFAULT_SETTINGS: CanvasRootsSettings = {
 	enableDMSCoordinates: false,             // Opt-in: accept DMS coordinate format
 	// Place lookup settings (#218)
 	geonamesUsername: '',                    // GeoNames username (required for GeoNames API)
+	cartoBasemapsApiKey: '',                 // CARTO Basemaps API key (optional; removes watermark)
 	heatMapIntensity: 'medium' as const,    // Heat map intensity: low, medium, high
 	heatMapPresets: {
 		low: { radius: 0.55, blur: 1.2, opacity: 0.1 },
@@ -2141,6 +2158,26 @@ export class CanvasRootsSettingTab extends PluginSettingTab {
 					this.plugin.settings.geonamesUsername = value.trim();
 					await this.plugin.saveSettings();
 				}));
+
+		new Setting(placesContent)
+			.setName('CARTO Basemaps API key')
+			.setDesc(createFragment(f => {
+				f.appendText('Optional. Removes the "API KEY REQUIRED" watermark on world maps. Free personal keys at ');
+				f.createEl('a', { text: 'carto.com/basemaps/apikey', href: 'https://carto.com/basemaps/apikey' });
+				f.appendText('. Stored only in this vault\'s plugin data.');
+			}))
+			.addText(text => {
+				text
+					.setPlaceholder('your-carto-api-key')
+					.setValue(this.plugin.settings.cartoBasemapsApiKey || '')
+					.onChange(async (value) => {
+						this.plugin.settings.cartoBasemapsApiKey = value.trim();
+						await this.plugin.saveSettings();
+					});
+				text.inputEl.type = 'password';
+				text.inputEl.autocomplete = 'off';
+				text.inputEl.setAttribute('spellcheck', 'false');
+			});
 
 		// Heat map intensity
 		new Setting(placesContent)

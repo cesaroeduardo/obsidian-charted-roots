@@ -46,6 +46,7 @@ const CONFIG = {
     'folder-scan.css',   // Folder scan modal
     'relationship-calculator.css', // Relationship calculator modal
     'family-chart-view.css', // Interactive family chart view
+    'heritage-tree.css', // MyHeritage-style family / pedigree / fan views
     'family-chart-export.css', // Family chart export wizard modal
     'report-wizard.css', // Report generator wizard modal
     'book-builder.css',  // Book builder wizard modal

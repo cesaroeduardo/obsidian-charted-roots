@@ -31,7 +31,7 @@ import { PlaceGraphService } from './src/core/place-graph';
 import { EvidenceService, ProofSummaryService, SourceService } from './src/sources';
 import { EventService } from './src/events/services/event-service';
 import { DateService, createDateService } from './src/dates';
-import { TimelineProcessor, RelationshipsProcessor, MediaProcessor, SourceRolesProcessor, TransfersProcessor, MembersProcessor, SourcesProcessor, ExtractionsProcessor, NegativeFindingsProcessor, ResearchTimelineProcessor, UniverseEntitiesProcessor, UniverseMapsProcessor } from './src/dynamic-content';
+import { TimelineProcessor, RelationshipsProcessor, MediaProcessor, SourceRolesProcessor, TransfersProcessor, MembersProcessor, SourcesProcessor, ExtractionsProcessor, NegativeFindingsProcessor, ResearchTimelineProcessor, UniverseEntitiesProcessor, UniverseMapsProcessor, TreeProcessor } from './src/dynamic-content';
 import { RecentFilesService, RecentEntityType } from './src/core/recent-files-service';
 import { registerCustomIcons } from './src/ui/lucide-icons';
 import { MediaService } from './src/core/media-service';
@@ -723,6 +723,13 @@ export default class CanvasRootsPlugin extends Plugin {
 			(source, el, ctx) => universeMapsProcessor.process(source, el, ctx)
 		);
 
+		// Heritage tree embed (MyHeritage-style family / pedigree / fan)
+		const treeProcessor = new TreeProcessor(this);
+		this.registerMarkdownCodeBlockProcessor(
+			'charted-roots-tree',
+			(source, el, ctx) => treeProcessor.process(source, el, ctx)
+		);
+
 		// Timeline-callout sibling marker — adds `.cr-has-timeline` class to
 		// any <div> containing a `[data-callout="cr-timeline"]` direct child so
 		// adjacent-sibling CSS rules can give timelines spacing without :has().
@@ -1254,8 +1261,13 @@ export default class CanvasRootsPlugin extends Plugin {
 		}
 	}
 
-	async activateFamilyChartView(rootPersonId?: string, useMainWorkspace = true, forceNew = false): Promise<void> {
-		return _activateFamilyChartView(this, rootPersonId, useMainWorkspace, forceNew);
+	async activateFamilyChartView(
+		rootPersonId?: string,
+		useMainWorkspace = true,
+		forceNew = false,
+		options?: import('./src/plugin/activation').ActivateFamilyChartOptions
+	): Promise<void> {
+		return _activateFamilyChartView(this, rootPersonId, useMainWorkspace, forceNew, options);
 	}
 	async activateMapView(mapId?: string, forceNew = false, splitDirection?: 'horizontal' | 'vertical', focusCoordinates?: { lat: number; lng: number; zoom?: number }): Promise<void> {
 		return _activateMapView(this, mapId, forceNew, splitDirection, focusCoordinates);
