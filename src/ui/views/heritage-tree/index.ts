@@ -10,3 +10,10 @@ export {
 	HERITAGE_ZOOM_MIN,
 	HERITAGE_ZOOM_MAX,
 } from './heritage-zoom';
+export {
+	avatarCandidateRefs,
+	avatarInitials,
+	extractMediaLink,
+	resolveAvatarFile,
+	resolvePersonAvatarFile,
+} from './heritage-avatar';
