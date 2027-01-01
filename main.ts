@@ -37,6 +37,7 @@ import { registerCustomIcons } from './src/ui/lucide-icons';
 import { MediaService } from './src/core/media-service';
 import { MigrationNoticeView, VIEW_TYPE_MIGRATION_NOTICE } from './src/ui/views/migration-notice-view';
 import { ProfileView, VIEW_TYPE_ENTITY_PROFILE } from './src/profile-view/profile-view';
+import { PersonProfileView, VIEW_TYPE_PERSON_PROFILE } from './src/ui/views/heritage-tree/person-profile-view';
 import { WebClipperService } from './src/core/web-clipper-service';
 import { createUniverseService } from './src/universes/services/universe-service';
 import { PluginRenameMigrationService, showMigrationNotice } from './src/migration/plugin-rename-migration-service';
@@ -587,6 +588,12 @@ export default class CanvasRootsPlugin extends Plugin {
 		this.registerCRView(
 			VIEW_TYPE_ENTITY_PROFILE,
 			(leaf) => new ProfileView(leaf, this)
+		);
+
+		// Register the heritage person profile shown in the right sidebar
+		this.registerCRView(
+			VIEW_TYPE_PERSON_PROFILE,
+			(leaf) => new PersonProfileView(leaf, this)
 		);
 
 		// Register URI protocol handler for opening map at specific coordinates

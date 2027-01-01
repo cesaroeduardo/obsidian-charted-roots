@@ -5875,6 +5875,15 @@ export class FamilyChartView extends ItemView {
 	/**
 	 * Set the root person and refresh the chart
 	 */
+	/** Re-root the heritage tree on a person and center the card when possible. */
+	focusHeritagePerson(crId: string): void {
+		if (this.heritageView === 'family' || this.heritageView === 'pedigree' || this.heritageView === 'fan') {
+			this.getHeritageNavigator().select(crId);
+			return;
+		}
+		this.setRootPerson(crId);
+	}
+
 	setRootPerson(crId: string): void {
 		if (this.heritageView === 'family' || this.heritageView === 'pedigree' || this.heritageView === 'fan') {
 			this.getHeritageNavigator().navigate(crId, false);

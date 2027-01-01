@@ -1,0 +1,405 @@
+/**
+ * Data for the Instagram-style person profile shown in the right sidebar.
+ * Only facts present in the note or the family graph are included.
+ */
+
+import type { PersonNode } from '../../../core/family-graph';
+import { formatLifeLabel } from './heritage-dates';
+import { avatarInitials } from './heritage-avatar';
+import type { HeritagePersonCard } from './types';
+
+export interface ProfileRelative {
+	crId: string;
+	name: string;
+	initials: string;
+	avatarUrl: string | null;
+}
+
+export interface ProfileCounter {
+	value: number;
+	label: string;
+}
+
+export interface ProfileTimelineEvent {
+	title: string;
+	date: string;
+	place: string;
+	description: string;
+}
+
+export interface ProfileTask {
+	text: string;
+	done: boolean;
+}
+
+export interface ProfileMiniTree {
+	paternalGrandparents: ProfileRelative[];
+	maternalGrandparents: ProfileRelative[];
+	father: ProfileRelative | null;
+	mother: ProfileRelative | null;
+	otherParents: ProfileRelative[];
+	person: ProfileRelative;
+	children: ProfileRelative[];
+}
+
+export interface PersonProfileData {
+	crId: string;
+	name: string;
+	nicknames: string[];
+	initials: string;
+	avatarUrl: string | null;
+	counters: ProfileCounter[];
+	lifeLabel: string;
+	birthPlace: string;
+	deathPlace: string;
+	occupation: string;
+	sideLabel: string;
+	instagram: { handle: string; url: string } | null;
+	parents: ProfileRelative[];
+	spouses: ProfileRelative[];
+	siblings: ProfileRelative[];
+	children: ProfileRelative[];
+	miniTree: ProfileMiniTree;
+	timeline: ProfileTimelineEvent[];
+	sources: string[];
+	tasks: ProfileTask[];
+	filePath: string;
+}
+
+export interface ProfileGraph {
+	ensureCacheLoaded(): void;
+	getPersonByCrId(crId: string): PersonNode | undefined;
+	getAllPeople(): PersonNode[];
+}
+
+export function textValue(value: unknown): string {
+	if (value === undefined || value === null) return '';
+	if (Array.isArray(value)) {
+		return value.map(textValue).filter(Boolean).join(', ');
+	}
+	if (typeof value === 'string' || typeof value === 'number' || typeof value === 'boolean') {
+		return String(value).trim();
+	}
+	return '';
+}
+
+export function listValue(value: unknown): string[] {
+	if (value === undefined || value === null || value === '') return [];
+	const items = Array.isArray(value) ? value : [value];
+	return items.map(textValue).filter(Boolean);
+}
+
+function stripFrontmatter(markdown: string): string {
+	if (!markdown.startsWith('---')) return markdown;
+	const end = markdown.indexOf('\n---', 3);
+	if (end < 0) return markdown;
+	const after = markdown.indexOf('\n', end + 1);
+	return after < 0 ? '' : markdown.slice(after + 1);
+}
+
+function sectionBody(markdown: string, heading: string): string {
+	const body = stripFrontmatter(markdown);
+	const lines = body.split('\n');
+	const start = lines.findIndex(line => line.trim().toLowerCase() === '## ' + heading.toLowerCase());
+	if (start < 0) return '';
+	const collected: string[] = [];
+	for (let i = start + 1; i < lines.length; i++) {
+		if (/^##\s+/.test(lines[i]) && !/^###\s+/.test(lines[i])) break;
+		collected.push(lines[i]);
+	}
+	return collected.join('\n');
+}
+
+export function plainText(value: string): string {
+	return value
+		.replace(/\[\[([^\]|]+)\|([^\]]+)\]\]/g, '$2')
+		.replace(/\[\[([^\]]+)\]\]/g, '$1')
+		.replace(/\[([^\]]+)\]\(([^)]+)\)/g, '$1')
+		.replace(/[*_]/g, '')
+		.replace(/\s+/g, ' ')
+		.trim();
+}
+
+function isPlaceholder(text: string): boolean {
+	const clean = text.trim();
+	if (!clean) return true;
+	if (/^\*.*\*$/.test(clean)) return true;
+	if (/^arraste /i.test(clean)) return true;
+	return false;
+}
+
+function formatTimelineDate(value: string): string {
+	const iso = value.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+	if (iso) return iso[3] + '/' + iso[2] + '/' + iso[1];
+	return value;
+}
+
+export function parseTimeline(markdown: string): ProfileTimelineEvent[] {
+	const section = sectionBody(markdown, 'Linha do tempo');
+	if (!section.trim()) return [];
+	const events: ProfileTimelineEvent[] = [];
+	let current: ProfileTimelineEvent | null = null;
+	const push = () => {
+		if (!current) return;
+		if (current.date || current.place || current.description) events.push(current);
+		current = null;
+	};
+	for (const raw of section.split('\n')) {
+		const line = raw.trim();
+		const heading = line.match(/^###\s+(.+)$/);
+		if (heading) {
+			push();
+			current = { title: heading[1].trim(), date: '', place: '', description: '' };
+			continue;
+		}
+		if (!current) continue;
+		const field = line.match(/^[-*]\s+\*\*(Data|Local|Descrição|Descricao):\*\*\s*(.*)$/i);
+		if (!field) continue;
+		const value = plainText(field[2]);
+		if (!value || isPlaceholder(field[2].trim())) continue;
+		const key = field[1].toLowerCase();
+		if (key === 'data') current.date = formatTimelineDate(value);
+		else if (key === 'local') current.place = value;
+		else current.description = value;
+	}
+	push();
+	return events;
+}
+
+export function parseSources(markdown: string): string[] {
+	const section = sectionBody(markdown, 'Fontes');
+	const sources: string[] = [];
+	for (const raw of section.split('\n')) {
+		const line = raw.trim();
+		const item = line.match(/^[-*]\s+(.*)$/);
+		if (!item) continue;
+		if (isPlaceholder(item[1])) continue;
+		const text = plainText(item[1]);
+		if (text) sources.push(text);
+	}
+	return sources;
+}
+
+export function parseTasks(markdown: string): ProfileTask[] {
+	const section = sectionBody(markdown, 'Pendências');
+	const tasks: ProfileTask[] = [];
+	for (const raw of section.split('\n')) {
+		const item = raw.trim().match(/^[-*]\s+\[([ xX])\]\s+(.*)$/);
+		if (!item) continue;
+		const text = plainText(item[2]);
+		if (!text) continue;
+		tasks.push({ text, done: item[1].toLowerCase() === 'x' });
+	}
+	return tasks;
+}
+
+export function parseInstagram(markdown: string): { handle: string; url: string } | null {
+	const body = stripFrontmatter(markdown);
+	const linked = body.match(/\[([^\]]+)\]\((https?:\/\/(?:www\.)?instagram\.com\/[^)\s]+)\)/i);
+	if (linked) {
+		const url = linked[2].replace(/\/?$/, '/');
+		const handle = linked[1].replace(/^@/, '').trim() || url.split('/').filter(Boolean).pop() || '';
+		if (handle) return { handle, url };
+	}
+	const bare = body.match(/https?:\/\/(?:www\.)?instagram\.com\/([A-Za-z0-9._]+)/i);
+	if (bare) {
+		return { handle: bare[1], url: 'https://www.instagram.com/' + bare[1] + '/' };
+	}
+	return null;
+}
+
+export function sideLabel(value: unknown): string {
+	const sides = listValue(value).map((s: string) => s.toLowerCase());
+	const paternal = sides.some((s: string) => s.includes('patern'));
+	const maternal = sides.some((s: string) => s.includes('matern'));
+	if (paternal && maternal) return 'Lado paterno e materno';
+	if (paternal) return 'Lado paterno';
+	if (maternal) return 'Lado materno';
+	return '';
+}
+
+function parentIds(person: PersonNode): string[] {
+	const ids: string[] = [];
+	for (const id of [person.fatherCrId, person.motherCrId, ...(person.parentCrIds ?? [])]) {
+		if (id && !ids.includes(id)) ids.push(id);
+	}
+	return ids;
+}
+
+function uniquePeople(graph: ProfileGraph, ids: string[]): PersonNode[] {
+	const seen = new Set<string>();
+	const people: PersonNode[] = [];
+	for (const id of ids) {
+		if (!id || seen.has(id)) continue;
+		const person = graph.getPersonByCrId(id);
+		if (!person) continue;
+		seen.add(id);
+		people.push(person);
+	}
+	return people;
+}
+
+
+function parentsOf(graph: ProfileGraph, person: PersonNode | undefined): { father: PersonNode | null; mother: PersonNode | null; others: PersonNode[] } {
+	if (!person) return { father: null, mother: null, others: [] };
+	const father = person.fatherCrId ? graph.getPersonByCrId(person.fatherCrId) ?? null : null;
+	const mother = person.motherCrId ? graph.getPersonByCrId(person.motherCrId) ?? null : null;
+	const others = uniquePeople(graph, person.parentCrIds ?? []).filter(item =>
+		item.crId !== father?.crId && item.crId !== mother?.crId
+	);
+	return { father, mother, others };
+}
+
+function siblingsOf(graph: ProfileGraph, person: PersonNode): PersonNode[] {
+	const ids: string[] = [];
+	for (const parentId of parentIds(person)) {
+		const parent = graph.getPersonByCrId(parentId);
+		if (!parent) continue;
+		for (const childId of parent.childrenCrIds ?? []) {
+			if (childId !== person.crId && !ids.includes(childId)) ids.push(childId);
+		}
+	}
+	for (const other of graph.getAllPeople()) {
+		if (other.crId === person.crId) continue;
+		const shared = parentIds(other).some(id => parentIds(person).includes(id));
+		if (shared && !ids.includes(other.crId)) ids.push(other.crId);
+	}
+	return uniquePeople(graph, ids);
+}
+
+function grandchildrenCount(graph: ProfileGraph, person: PersonNode): number {
+	const ids = new Set<string>();
+	for (const child of uniquePeople(graph, person.childrenCrIds ?? [])) {
+		for (const grandchild of child.childrenCrIds ?? []) {
+			if (grandchild !== person.crId) ids.add(grandchild);
+		}
+	}
+	return ids.size;
+}
+
+function generationsAbove(graph: ProfileGraph, person: PersonNode): number {
+	let max = 0;
+	const walk = (current: PersonNode, depth: number, seen: Set<string>) => {
+		for (const parentId of parentIds(current)) {
+			if (seen.has(parentId)) continue;
+			const parent = graph.getPersonByCrId(parentId);
+			if (!parent) continue;
+			max = Math.max(max, depth);
+			const next = new Set(seen);
+			next.add(parentId);
+			walk(parent, depth + 1, next);
+		}
+	};
+	walk(person, 1, new Set([person.crId]));
+	return max;
+}
+
+function isLiving(person: PersonNode, status: string): boolean {
+	if (person.deathDate) return false;
+	const normalized = status.toLowerCase();
+	if (normalized === 'falecido' || normalized === 'falecida') return false;
+	if (person.cr_living === false) return false;
+	return true;
+}
+
+function yearOf(value: string | undefined): string | null {
+	if (!value) return null;
+	const match = String(value).match(/(\d{3,4})/);
+	return match ? match[1] : null;
+}
+
+export function lifeLabelForPerson(person: PersonNode, status: string, today?: Date): string {
+	const card = {
+		birthYear: yearOf(person.birthDate),
+		deathYear: yearOf(person.deathDate),
+		birthDate: person.birthDate ?? null,
+		deathDate: person.deathDate ?? null,
+		isLiving: isLiving(person, status),
+	} as HeritagePersonCard;
+	return formatLifeLabel(card, today);
+}
+
+export function buildPersonProfile(options: {
+	graph: ProfileGraph;
+	crId: string;
+	frontmatter?: Record<string, unknown> | null;
+	markdown?: string;
+	avatarUrl?: (person: PersonNode) => string | null;
+	today?: Date;
+}): PersonProfileData | null {
+	const { graph, crId } = options;
+	graph.ensureCacheLoaded();
+	const person = graph.getPersonByCrId(crId);
+	if (!person) return null;
+	const fm = options.frontmatter ?? {};
+	const markdown = options.markdown ?? '';
+	const name = textValue(fm.name) || person.name;
+	const nicknames = listValue(fm.apelido ?? person.nickname)
+		.filter(nick => nick.toLowerCase() !== name.toLowerCase());
+
+	const relative = (item: PersonNode): ProfileRelative => ({
+		crId: item.crId,
+		name: item.name,
+		initials: avatarInitials(item.name),
+		avatarUrl: options.avatarUrl?.(item) ?? null,
+	});
+
+	const parents = uniquePeople(graph, parentIds(person)).map(relative);
+	const spouses = uniquePeople(graph, person.spouseCrIds ?? []).map(relative);
+	const siblings = siblingsOf(graph, person).map(relative);
+	const children = uniquePeople(graph, person.childrenCrIds ?? []).map(relative);
+	const grandchildren = grandchildrenCount(graph, person);
+	const above = generationsAbove(graph, person);
+
+	const counters: ProfileCounter[] = [
+		{ value: children.length, label: children.length === 1 ? 'Filho' : 'Filhos' },
+		{ value: siblings.length, label: siblings.length === 1 ? 'Irmão' : 'Irmãos' },
+	];
+	if (grandchildren > 0) {
+		counters.push({ value: grandchildren, label: grandchildren === 1 ? 'Neto' : 'Netos' });
+	} else {
+		counters.push({
+			value: above,
+			label: above === 1 ? 'Geração acima' : 'Gerações acima',
+		});
+	}
+
+	const status = textValue(fm.status);
+	const fatherNode = person.fatherCrId ? graph.getPersonByCrId(person.fatherCrId) : undefined;
+	const motherNode = person.motherCrId ? graph.getPersonByCrId(person.motherCrId) : undefined;
+	const paternal = parentsOf(graph, fatherNode);
+	const maternal = parentsOf(graph, motherNode);
+	const own = parentsOf(graph, person);
+	const miniTree: ProfileMiniTree = {
+		paternalGrandparents: [paternal.father, paternal.mother].filter((item): item is PersonNode => !!item).map(relative),
+		maternalGrandparents: [maternal.father, maternal.mother].filter((item): item is PersonNode => !!item).map(relative),
+		father: own.father ? relative(own.father) : null,
+		mother: own.mother ? relative(own.mother) : null,
+		otherParents: own.others.map(relative),
+		person: relative(person),
+		children,
+	};
+	return {
+		crId: person.crId,
+		name,
+		nicknames,
+		initials: avatarInitials(name),
+		avatarUrl: options.avatarUrl?.(person) ?? null,
+		counters,
+		lifeLabel: lifeLabelForPerson(person, status, options.today),
+		birthPlace: textValue(fm.local_nascimento) || textValue(person.birthPlace),
+		deathPlace: textValue(fm.local_falecimento) || textValue(person.deathPlace),
+		occupation: textValue(fm.profissao) || textValue(person.occupation),
+		sideLabel: sideLabel(fm.lado),
+		instagram: parseInstagram(markdown),
+		parents,
+		spouses,
+		siblings,
+		children,
+		miniTree,
+		timeline: parseTimeline(markdown),
+		sources: parseSources(markdown),
+		tasks: parseTasks(markdown),
+		filePath: person.file?.path ?? '',
+	};
+}
