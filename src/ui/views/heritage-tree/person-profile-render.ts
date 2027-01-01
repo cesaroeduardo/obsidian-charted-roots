@@ -2,7 +2,7 @@
  * Render an Instagram-style person profile.
  */
 
-import type { PersonProfileData, ProfileRelative } from './person-profile-data';
+import type { PersonProfileData, ProfileRelative, ProfileTask } from './person-profile-data';
 import { getIcon, setIcon, setTooltip } from 'obsidian';
 import { SOCIAL_ICONS } from './person-profile-social-icons';
 import { fillSilhouette, markAvatarSex } from './heritage-sex';
@@ -11,6 +11,8 @@ export type HeritageProfileView = 'family' | 'pedigree' | 'fan' | 'descendants';
 
 export interface PersonProfileActions {
 	onOpenNote?: () => void;
+	onOpenDocument?: (path: string) => void;
+	onToggleTask?: (task: ProfileTask, done: boolean) => void;
 	onCenter?: () => void;
 	onOpenRelative?: (crId: string) => void;
 	onViewTree?: (view: HeritageProfileView) => void;
@@ -169,17 +171,17 @@ export function renderPersonProfile(
 		for (const union of data.unions) {
 			const row = section.createDiv({ cls: 'cr-pp-union' });
 			const button = row.createEl('button', {
-				cls: 'cr-pp-person',
+				cls: 'cr-pp-person cr-pp-union-partner',
 				attr: { type: 'button', 'aria-label': union.partner.name },
 			});
 			avatar(button, union.partner, 'cr-pp-mini');
-			button.createDiv({ cls: 'cr-pp-person-name', text: union.partner.name });
+			const info = row.createDiv({ cls: 'cr-pp-union-info' });
+			info.createDiv({ cls: 'cr-pp-person-name', text: union.partner.name });
 			button.addEventListener('click', () => actions.onOpenRelative?.(union.partner.crId));
 			setTooltip(button, union.partner.name);
 			row.addEventListener('click', () => actions.onOpenRelative?.(union.partner.crId));
 			button.addEventListener('click', (event) => event.stopPropagation());
-			if (union.typeLabel || union.dates || union.children.length > 0) {
-				const info = row.createDiv({ cls: 'cr-pp-union-info' });
+			{
 				if (union.typeLabel) info.createDiv({ cls: 'cr-pp-union-type', text: union.typeLabel });
 				if (union.dates) info.createDiv({ cls: 'cr-pp-union-dates', text: union.dates });
 				if (union.children.length > 0) {
@@ -187,7 +189,6 @@ export function renderPersonProfile(
 						cls: 'cr-pp-union-children',
 						attr: { role: 'group', 'aria-label': 'Filhos com ' + union.partner.name },
 					});
-					children.createSpan({ cls: 'cr-pp-union-children-label', text: 'Filhos:' });
 					for (const child of union.children) {
 						const childButton = children.createDiv({
 							cls: 'cr-pp-union-child',
@@ -244,17 +245,59 @@ export function renderPersonProfile(
 		}
 	}
 
+	if (data.documents && data.documents.length > 0) {
+		const section = container.createDiv({ cls: 'cr-pp-section cr-pp-documents' });
+		section.createDiv({ cls: 'cr-pp-section-title', text: 'Documentos · ' + String(data.documents.length) });
+		const list = section.createDiv({ cls: 'cr-pp-document-list' });
+		for (const doc of data.documents) {
+			const item = list.createEl('button', {
+				cls: 'cr-pp-document',
+				attr: { type: 'button', 'aria-label': 'Abrir ' + doc.title },
+			});
+			item.dataset.kind = doc.kind;
+			const preview = item.createSpan({ cls: 'cr-pp-document-preview', attr: { 'aria-hidden': 'true' } });
+			const fallback = (): void => {
+				const name = doc.kind === 'image' ? 'image' : doc.kind === 'file' ? 'file' : 'file-text';
+				setIcon(preview, getIcon(name) ? name : 'file');
+				preview.createSpan({
+					cls: 'cr-pp-document-kind',
+					text: doc.kind === 'pdf' ? 'PDF' : doc.kind === 'note' ? 'Nota' : doc.kind === 'image' ? 'Imagem' : 'Arquivo',
+				});
+			};
+			if (doc.thumbnailUrl) {
+				const img = preview.createEl('img', { attr: { src: doc.thumbnailUrl, alt: '', loading: 'lazy' } });
+				img.addEventListener('error', () => {
+					img.remove();
+					fallback();
+				});
+			} else fallback();
+			item.createSpan({ cls: 'cr-pp-document-title', text: doc.title });
+			setTooltip(item, doc.title);
+			item.addEventListener('click', () => actions.onOpenDocument?.(doc.path));
+		}
+	}
+
 	if (data.tasks.length > 0) {
-		const open = data.tasks.filter(task => !task.done).length;
+		const doneCount = data.tasks.filter(task => task.done).length;
 		const section = container.createDiv({ cls: 'cr-pp-section cr-pp-tasks' });
-		section.createDiv({
-			cls: 'cr-pp-section-title',
-			text: 'Pendências · ' + String(open) + (open === 1 ? ' aberta' : ' abertas'),
-		});
-		const list = section.createEl('ul', { cls: 'cr-pp-list' });
-		for (const task of data.tasks) {
-			const item = list.createEl('li', { cls: task.done ? 'is-done' : 'is-open', text: task.text });
-			item.setAttribute('data-done', task.done ? 'true' : 'false');
+		const title = section.createDiv({ cls: 'cr-pp-section-title cr-pp-task-title', text: 'Pendências' });
+		title.createSpan({ cls: 'cr-pp-task-count', text: String(doneCount) + ' de ' + String(data.tasks.length) });
+		const list = section.createEl('ul', { cls: 'cr-pp-list cr-pp-task-list' });
+		const tasks = [...data.tasks.filter(task => !task.done), ...data.tasks.filter(task => task.done)];
+		for (const task of tasks) {
+			const item = list.createEl('li', {
+				cls: 'task-list-item ' + (task.done ? 'is-done' : 'is-open'),
+				attr: { 'data-task': task.done ? 'x' : ' ', 'data-done': String(task.done) },
+			});
+			const label = item.createEl('label', { cls: 'cr-pp-task' });
+			const checkbox = label.createEl('input', { cls: 'task-list-item-checkbox', attr: { type: 'checkbox' } });
+			checkbox.checked = task.done;
+			checkbox.disabled = !actions.onToggleTask || task.lineIndex === undefined;
+			label.createSpan({ cls: 'cr-pp-task-text', text: task.text });
+			checkbox.addEventListener('change', () => {
+				checkbox.disabled = true;
+				actions.onToggleTask?.(task, checkbox.checked);
+			});
 		}
 	}
 }
