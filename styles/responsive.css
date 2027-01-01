@@ -15,3 +15,618 @@
  *
  * Reference: docs/developer/coding-standards.md — Mobile layout section.
  */
+
+/* Mobile heritage views. Keep desktop layout unchanged. */
+.cr-heritage-switcher-label {
+  display: none;
+}
+
+:is(body.is-mobile, body.is-phone, .cr-mobile, .cr-phone) .cr-heritage-tree {
+  box-sizing: border-box;
+  max-width: 100%;
+  min-width: 0;
+  min-height: 0;
+  padding-left: env(safe-area-inset-left, 0px);
+  padding-right: env(safe-area-inset-right, 0px);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+:is(body.is-mobile, body.is-phone, .cr-mobile, .cr-phone) .cr-heritage-tree.is-embedded {
+  height: 560px;
+  min-height: 420px;
+}
+
+:is(body.is-mobile, body.is-phone, .cr-mobile, .cr-phone) .cr-heritage-tree .cr-heritage-chrome {
+  --cr-heritage-control-height: 46px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: stretch;
+  gap: 8px;
+  box-sizing: border-box;
+  width: 100%;
+  padding: 8px 10px;
+  flex: none;
+}
+
+:is(body.is-mobile, body.is-phone, .cr-mobile, .cr-phone) .cr-heritage-tree .cr-heritage-search {
+  width: 100%;
+  min-width: 0;
+  max-width: none;
+}
+
+:is(body.is-mobile, body.is-phone, .cr-mobile, .cr-phone)
+  .cr-heritage-tree
+  .cr-heritage-chrome
+  .cr-heritage-search
+  .cr-heritage-search-field
+  input.cr-heritage-search-input {
+  height: 44px;
+  min-height: 44px;
+  font-size: 16px;
+}
+
+:is(body.is-mobile, body.is-phone, .cr-mobile, .cr-phone)
+  .cr-heritage-tree
+  .cr-heritage-search
+  .cr-heritage-search-kbd {
+  display: none;
+}
+
+:is(body.is-mobile, body.is-phone, .cr-mobile, .cr-phone)
+  .cr-heritage-tree
+  .cr-heritage-search-results {
+  left: 0;
+  right: 0;
+  box-sizing: border-box;
+  max-height: min(420px, 65vh);
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  touch-action: pan-y;
+}
+
+:is(body.is-mobile, body.is-phone, .cr-mobile, .cr-phone)
+  .cr-heritage-tree
+  .cr-heritage-chrome-right {
+  display: flex;
+  flex-wrap: nowrap;
+  width: 100%;
+  min-width: 0;
+  margin: 0;
+  gap: 6px;
+}
+
+:is(body.is-mobile, body.is-phone, .cr-mobile, .cr-phone) .cr-heritage-tree .cr-heritage-nav {
+  display: flex;
+  flex: 0 1 104px;
+  min-width: 44px;
+}
+
+:is(body.is-mobile, body.is-phone, .cr-mobile, .cr-phone)
+  .cr-heritage-tree
+  .cr-heritage-chrome
+  button.cr-heritage-nav-btn {
+  width: 100%;
+  min-width: 44px;
+  height: 52px;
+  min-height: 52px;
+  max-height: none;
+  padding: 0 6px;
+}
+
+:is(body.is-mobile, body.is-phone, .cr-mobile, .cr-phone) .cr-heritage-tree .cr-heritage-home-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+:is(body.is-mobile, body.is-phone, .cr-mobile, .cr-phone) .cr-heritage-tree .cr-heritage-switcher {
+  display: flex;
+  flex: 1 1 0;
+  min-width: 0;
+  box-sizing: border-box;
+  height: auto;
+  min-height: 52px;
+  max-height: none;
+  padding: 3px;
+  gap: 2px;
+  border-radius: 10px;
+}
+
+:is(body.is-mobile, body.is-phone, .cr-mobile, .cr-phone)
+  .cr-heritage-tree
+  .cr-heritage-chrome
+  button.cr-heritage-switcher-btn {
+  display: inline-flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  box-sizing: border-box;
+  width: auto;
+  min-width: 44px;
+  height: 48px;
+  min-height: 48px;
+  max-height: none;
+  margin: 0;
+  padding: 2px 1px;
+  font-size: 10px;
+  line-height: 1.1;
+}
+
+:is(body.is-mobile, body.is-phone, .cr-mobile, .cr-phone)
+  .cr-heritage-tree
+  .cr-heritage-switcher-label {
+  display: block;
+  max-width: 100%;
+  white-space: nowrap;
+  font-size: 10px;
+  font-weight: 400;
+}
+
+:is(body.is-mobile, body.is-phone, .cr-mobile, .cr-phone)
+  .cr-heritage-tree
+  .cr-heritage-chrome
+  button,
+:is(body.is-mobile, body.is-phone, .cr-mobile, .cr-phone)
+  .cr-heritage-tree
+  .cr-heritage-search-result {
+  min-width: 44px;
+  min-height: 44px;
+  touch-action: manipulation;
+}
+
+:is(body.is-mobile, body.is-phone, .cr-mobile, .cr-phone)
+  .cr-heritage-tree
+  .cr-heritage-search-result {
+  height: auto;
+  box-sizing: border-box;
+  gap: 8px;
+  white-space: normal;
+}
+
+:is(body.is-mobile, body.is-phone, .cr-mobile, .cr-phone) .cr-heritage-tree .cr-heritage-viewport {
+  flex: 1 1 0;
+  min-height: 0;
+  touch-action: none;
+  overscroll-behavior: contain;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
+:is(body.is-mobile, body.is-phone, .cr-mobile, .cr-phone) .cr-heritage-tree .cr-heritage-stage {
+  touch-action: none;
+}
+
+:is(body.is-mobile, body.is-phone, .cr-mobile, .cr-phone)
+  .cr-heritage-tree
+  .cr-ht-pedigree
+  .cr-ht-pedigree-next::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: calc(44px * var(--cr-ht-inverse-scale, 1));
+  height: calc(44px * var(--cr-ht-inverse-scale, 1));
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+}
+
+:is(body.is-mobile, body.is-phone, .cr-mobile, .cr-phone)
+  .cr-heritage-tree
+  .cr-ht-pedigree
+  .cr-ht-pedigree-next {
+  opacity: 1;
+  visibility: visible;
+  z-index: 3;
+}
+
+:is(body.is-mobile, body.is-phone, .cr-mobile, .cr-phone) .cr-heritage-tree .cr-heritage-counter {
+  left: calc(10px + env(safe-area-inset-left, 0px));
+  bottom: calc(10px + env(safe-area-inset-bottom, 0px));
+}
+
+:is(body.is-mobile, body.is-phone, .cr-mobile, .cr-phone) .cr-person-profile-view,
+:is(body.is-mobile, body.is-phone, .cr-mobile, .cr-phone) .cr-birthday-view {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  padding: 0 0 env(safe-area-inset-bottom, 0px);
+}
+
+:is(body.is-mobile, body.is-phone, .cr-mobile, .cr-phone) .cr-person-profile {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  padding-top: calc(14px + env(safe-area-inset-top, 0px));
+  padding-bottom: calc(28px + env(safe-area-inset-bottom, 0px));
+  overflow-wrap: anywhere;
+}
+
+:is(body.is-mobile, body.is-phone, .cr-mobile, .cr-phone) .cr-person-profile button,
+:is(body.is-mobile, body.is-phone, .cr-mobile, .cr-phone) .cr-birthday-view button,
+:is(body.is-mobile, body.is-phone, .cr-mobile, .cr-phone) .cr-actions-row button {
+  box-sizing: border-box;
+  min-width: 44px;
+  min-height: 44px;
+  touch-action: manipulation;
+  font-weight: 400;
+}
+
+:is(body.is-mobile, body.is-phone, .cr-mobile, .cr-phone)
+  .cr-person-profile
+  button.cr-pp-primary-action {
+  flex: 1 1 120px;
+  height: 44px;
+  min-height: 44px;
+  max-height: none;
+  white-space: normal;
+}
+
+:is(body.is-mobile, body.is-phone, .cr-mobile, .cr-phone) .cr-person-profile button.cr-pp-person {
+  min-width: 44px;
+  min-height: 44px;
+}
+
+:is(body.is-mobile, body.is-phone, .cr-mobile, .cr-phone) .cr-person-profile .cr-pp-social-links {
+  gap: 4px;
+}
+
+:is(body.is-mobile, body.is-phone, .cr-mobile, .cr-phone) .cr-person-profile a.cr-pp-social-link,
+:is(body.is-mobile, body.is-phone, .cr-mobile, .cr-phone)
+  .cr-person-profile
+  a.cr-pp-social-link:visited {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 44px;
+  width: 44px;
+  height: 44px;
+  min-width: 44px;
+  min-height: 44px;
+  border-radius: 8px;
+}
+
+:is(body.is-mobile, body.is-phone, .cr-mobile, .cr-phone) .cr-person-profile .cr-pp-union-children {
+  gap: 2px;
+}
+
+:is(body.is-mobile, body.is-phone, .cr-mobile, .cr-phone) .cr-person-profile .cr-pp-union-child {
+  flex: 0 0 44px;
+  width: 44px;
+  height: 44px;
+  min-width: 44px;
+  min-height: 44px;
+  touch-action: manipulation;
+}
+
+:is(body.is-mobile, body.is-phone, .cr-mobile, .cr-phone)
+  .cr-person-profile
+  .cr-pp-union-child
+  .cr-pp-mini {
+  width: 36px;
+  height: 36px;
+  min-width: 36px;
+  min-height: 36px;
+  max-width: 36px;
+  max-height: 36px;
+}
+
+:is(body.is-mobile, body.is-phone, .cr-mobile, .cr-phone) .cr-person-profile .cr-pp-union-info {
+  display: flex;
+  flex-direction: column;
+}
+
+:is(body.is-mobile, body.is-phone, .cr-mobile, .cr-phone)
+  .cr-person-profile
+  .cr-pp-union
+  .cr-pp-union-info
+  > button.cr-pp-person {
+  height: auto;
+  min-height: 24px;
+}
+
+:is(body.is-mobile, body.is-phone, .cr-mobile, .cr-phone) .cr-person-profile .cr-pp-person-name {
+  display: block;
+  overflow: visible;
+  -webkit-line-clamp: unset;
+  line-clamp: unset;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+:is(body.is-mobile, body.is-phone, .cr-mobile, .cr-phone) .cr-person-profile a {
+  min-height: 44px;
+}
+
+:is(body.is-mobile, body.is-phone, .cr-mobile, .cr-phone) .cr-person-profile .cr-pp-task {
+  align-items: center;
+  min-height: 44px;
+  padding: 8px 0;
+  touch-action: manipulation;
+}
+
+:is(body.is-mobile, body.is-phone, .cr-mobile, .cr-phone)
+  .cr-person-profile
+  .cr-pp-task
+  input[type="checkbox"] {
+  flex: 0 0 22px;
+  width: 22px;
+  height: 22px;
+  margin: 0;
+}
+
+:is(body.is-mobile, body.is-phone, .cr-mobile, .cr-phone) .cr-birthday-view .cr-bday-header {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  box-sizing: border-box;
+  padding: calc(10px + env(safe-area-inset-top, 0px)) 10px 8px;
+}
+
+:is(body.is-mobile, body.is-phone, .cr-mobile, .cr-phone) .cr-birthday-view .cr-bday-title {
+  flex: 1 1 0;
+  min-width: 0;
+  font-size: 18px;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+:is(body.is-mobile, body.is-phone, .cr-mobile, .cr-phone) .cr-birthday-view .cr-bday-nav,
+:is(body.is-mobile, body.is-phone, .cr-mobile, .cr-phone) .cr-birthday-view .cr-bday-today-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  width: auto;
+  min-width: 44px;
+  height: 44px;
+  margin: 0;
+  padding: 0 10px;
+}
+
+:is(body.is-mobile, body.is-phone, .cr-mobile, .cr-phone) .cr-birthday-view .cr-bday-filters {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0;
+  padding: 0 12px 8px;
+}
+
+:is(body.is-mobile, body.is-phone, .cr-mobile, .cr-phone) .cr-birthday-view .cr-bday-checks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 16px;
+}
+
+:is(body.is-mobile, body.is-phone, .cr-mobile, .cr-phone) .cr-birthday-view .cr-bday-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 44px;
+  min-height: 44px;
+  margin: 0;
+  touch-action: manipulation;
+}
+
+:is(body.is-mobile, body.is-phone, .cr-mobile, .cr-phone)
+  .cr-birthday-view
+  .cr-bday-check
+  input[type="checkbox"] {
+  width: 20px;
+  height: 20px;
+}
+
+:is(body.is-mobile, body.is-phone, .cr-mobile, .cr-phone) .cr-birthday-view .cr-bday-switch {
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  justify-content: space-between;
+}
+
+:is(body.is-mobile, body.is-phone, .cr-mobile, .cr-phone) .cr-birthday-view .cr-bday-body {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+  box-sizing: border-box;
+  padding: 0 10px 20px;
+}
+
+:is(body.is-mobile, body.is-phone, .cr-mobile, .cr-phone) .cr-birthday-view .cr-bday-main,
+:is(body.is-mobile, body.is-phone, .cr-mobile, .cr-phone) .cr-birthday-view .cr-bday-side {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  max-width: none;
+}
+
+:is(body.is-mobile, body.is-phone, .cr-mobile, .cr-phone) .cr-birthday-view .cr-bday-side {
+  border-left: 0;
+  border-top: 1px solid var(--background-modifier-border);
+  padding: 14px 0 0;
+}
+
+:is(body.is-mobile, body.is-phone, .cr-mobile, .cr-phone) .cr-birthday-view .cr-bday-grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 3px;
+  width: 100%;
+  max-width: none;
+}
+
+:is(body.is-mobile, body.is-phone, .cr-mobile, .cr-phone) .cr-birthday-view .cr-bday-cell {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  height: auto;
+  min-height: 52px;
+  max-height: none;
+  aspect-ratio: auto;
+  margin: 0;
+  padding: 3px 2px;
+  align-items: center;
+  overflow: hidden;
+}
+
+:is(body.is-mobile, body.is-phone, .cr-mobile, .cr-phone) .cr-birthday-view button.cr-bday-cell {
+  min-width: 0;
+}
+
+:is(body.is-mobile, body.is-phone, .cr-mobile, .cr-phone) .cr-birthday-view .cr-bday-faces {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 1px;
+  margin-top: 3px;
+  max-width: 100%;
+}
+
+:is(body.is-mobile, body.is-phone, .cr-mobile, .cr-phone) .cr-birthday-view .cr-bday-person {
+  min-width: 0;
+  min-height: 44px;
+  grid-template-columns: 40px minmax(0, 1fr) auto;
+  gap: 8px;
+  padding: 8px;
+}
+
+:is(body.is-mobile, body.is-phone, .cr-mobile, .cr-phone) .cr-birthday-view .cr-bday-name {
+  white-space: normal;
+  overflow: visible;
+  text-overflow: clip;
+  overflow-wrap: anywhere;
+}
+
+:is(body.is-mobile, body.is-phone, .cr-mobile, .cr-phone) .cr-birthday-view .cr-bday-meta {
+  flex-wrap: wrap;
+  overflow: visible;
+  gap: 2px 4px;
+}
+
+:is(body.is-mobile, body.is-phone, .cr-mobile, .cr-phone) .cr-birthday-view .cr-bday-meta > * {
+  white-space: normal;
+  overflow: visible;
+  text-overflow: clip;
+  overflow-wrap: anywhere;
+}
+
+:is(body.is-mobile, body.is-phone, .cr-mobile, .cr-phone) .cr-actions-block {
+  box-sizing: border-box;
+  max-width: 100%;
+  padding-left: env(safe-area-inset-left, 0px);
+  padding-right: env(safe-area-inset-right, 0px);
+}
+
+:is(body.is-mobile, body.is-phone, .cr-mobile, .cr-phone) .cr-actions-row {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: 100%;
+}
+
+:is(body.is-mobile, body.is-phone, .cr-mobile, .cr-phone) .cr-actions-row button.cr-actions-btn {
+  flex: 0 0 auto;
+  width: 100%;
+  height: auto;
+  min-height: 52px;
+  margin: 0;
+  padding: 12px 16px;
+  font-size: 16px;
+  white-space: normal;
+}
+
+/* Other plugin views: keep content within a phone screen and make controls tappable. */
+body.is-phone .cr-mobile {
+  box-sizing: border-box;
+  max-width: 100%;
+  min-width: 0;
+}
+
+body.is-phone .cr-mobile button,
+body.is-mobile.is-phone .cr-mobile button {
+  min-height: 44px;
+  min-width: 44px;
+  touch-action: manipulation;
+}
+
+body.is-phone .cr-mobile table {
+  max-width: 100%;
+}
+
+body.is-phone .cr-mobile img {
+  max-width: 100%;
+}
+
+/* The profile view and its rendered content share the same element. */
+body.is-mobile .cr-person-profile.cr-person-profile,
+body.is-phone .cr-person-profile.cr-person-profile {
+  --cr-pp-padding-inline: calc(
+    12px + max(env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px))
+  );
+  padding: calc(14px + env(safe-area-inset-top, 0px)) var(--cr-pp-padding-inline)
+    calc(28px + env(safe-area-inset-bottom, 0px));
+}
+
+body.is-mobile .cr-person-profile > * {
+  box-sizing: border-box;
+  min-width: 0;
+  max-width: 100%;
+}
+
+body.is-mobile .cr-person-profile > .cr-pp-section,
+body.is-mobile .cr-person-profile > .cr-pp-highlights,
+body.is-mobile .cr-person-profile > .cr-pp-divider {
+  width: calc(100% + 2 * var(--cr-pp-padding-inline));
+  max-width: none;
+}
+
+body.is-mobile .cr-person-profile .cr-pp-actions > button.cr-pp-btn.cr-pp-primary-action {
+  height: auto;
+  min-height: 44px;
+  max-height: none;
+  min-width: 44px;
+  white-space: normal;
+}
+
+body.is-mobile .cr-person-profile .cr-pp-people {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  width: 100%;
+}
+
+body.is-mobile .cr-person-profile .cr-pp-union > button.cr-pp-union-partner {
+  display: flex;
+  flex: 0 0 58px;
+  width: 58px;
+  min-width: 58px;
+  height: 58px;
+  min-height: 58px;
+  padding: 0;
+}
+
+body.is-mobile .cr-person-profile .cr-pp-union > button.cr-pp-person.cr-pp-union-partner {
+  flex: 0 0 58px;
+}
+
+body.is-mobile .cr-person-profile .cr-pp-union > button.cr-pp-union-partner {
+  border-radius: 50%;
+}
+
+/* Keep the fan chart at its intrinsic size before applying viewport zoom. */
+.cr-heritage-tree .cr-ht-fan {
+  width: max-content;
+  min-width: max-content;
+}
+
+.cr-heritage-tree .cr-ht-fan > .cr-ht-fan-svg {
+  flex: none;
+  width: auto;
+  max-width: none;
+}

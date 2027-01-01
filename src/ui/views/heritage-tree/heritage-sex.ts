@@ -58,5 +58,6 @@ export function silhouetteDataUri(sex: string | null | undefined, dark = false):
 		.replace(/var\(--cr-silhouette-cloth-male, #[0-9a-fA-F]+\)/g, cloth)
 		.replace(/var\(--cr-silhouette-cloth-female, #[0-9a-fA-F]+\)/g, cloth)
 		.replace(/var\(--cr-silhouette-cloth, #[0-9a-fA-F]+\)/g, cloth);
+	svg = svg.replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" ');
 	return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
 }
