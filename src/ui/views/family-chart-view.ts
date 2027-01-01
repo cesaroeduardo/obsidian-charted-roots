@@ -1263,7 +1263,7 @@ export class FamilyChartView extends ItemView {
 			onHome: () => {
 				if (this.rootPersonId) this.setRootPerson(this.rootPersonId);
 			},
-		});
+		}, { spacing: this.plugin.settings.heritageTreeSpacing });
 		this.heritageRenderer.render(model);
 	}
 

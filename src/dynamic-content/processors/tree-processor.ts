@@ -115,7 +115,7 @@ export class TreeProcessor {
 						generations,
 					});
 				},
-			});
+			}, { spacing: this.plugin.settings.heritageTreeSpacing });
 			renderer.render(model);
 
 			component.register(() => renderer.destroy());

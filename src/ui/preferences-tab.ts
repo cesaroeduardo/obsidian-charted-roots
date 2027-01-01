@@ -1745,5 +1745,18 @@ function renderHeritageTreePreferencesCard(
 				});
 		});
 
+	new Setting(content)
+		.setName('Espaçamento')
+		.setDesc('Distância entre cards e gerações nas visões Família, Pedigree e Leque. Vale ao reabrir a árvore.')
+		.addDropdown(dropdown => dropdown
+			.addOption('compact', 'Compacto')
+			.addOption('comfortable', 'Confortável')
+			.addOption('spacious', 'Amplo')
+			.setValue(plugin.settings.heritageTreeSpacing || 'comfortable')
+			.onChange(async (value) => {
+				plugin.settings.heritageTreeSpacing = value as 'compact' | 'comfortable' | 'spacious';
+				await plugin.saveSettings();
+			}));
+
 	container.appendChild(card);
 }
