@@ -16,7 +16,7 @@ function person(id: string, extra: Partial<PersonNode> = {}): PersonNode {
 	} as unknown as PersonNode;
 }
 
-function modelOf(people: PersonNode[], root = 'modesto') {
+function modelOf(people: PersonNode[], root = 'marcelo') {
 	const map = new Map(people.map(p => [p.crId, p]));
 	const graph = {
 		getPersonByCrId: (id: string) => map.get(id),
@@ -34,36 +34,36 @@ function modelOf(people: PersonNode[], root = 'modesto') {
 
 describe('descendants view', () => {
 	const people = [
-		person('modesto', { spouseCrIds: ['elisa'], childrenCrIds: ['luiz', 'geraldo'] }),
-		person('elisa', { sex: 'F', spouseCrIds: ['modesto'] }),
-		person('luiz', { fatherCrId: 'modesto', motherCrId: 'elisa', spouseCrIds: ['clarinda'], childrenCrIds: ['carla'], birthDate: '1950' }),
-		person('clarinda', { sex: 'F', spouseCrIds: ['luiz'] }),
-		person('geraldo', { fatherCrId: 'modesto', motherCrId: 'elisa', childrenCrIds: ['primo'], birthDate: '1948' }),
-		person('carla', { sex: 'F', fatherCrId: 'luiz', motherCrId: 'clarinda', childrenCrIds: ['eduardo'] }),
-		person('eduardo', { fatherCrId: 'carla' }),
-		person('primo', { fatherCrId: 'geraldo' }),
+		person('marcelo', { spouseCrIds: ['ester'], childrenCrIds: ['leonardo', 'gregorio'] }),
+		person('ester', { sex: 'F', spouseCrIds: ['marcelo'] }),
+		person('leonardo', { fatherCrId: 'marcelo', motherCrId: 'ester', spouseCrIds: ['corina'], childrenCrIds: ['celina'], birthDate: '1950' }),
+		person('corina', { sex: 'F', spouseCrIds: ['leonardo'] }),
+		person('gregorio', { fatherCrId: 'marcelo', motherCrId: 'ester', childrenCrIds: ['primo'], birthDate: '1948' }),
+		person('celina', { sex: 'F', fatherCrId: 'leonardo', motherCrId: 'corina', childrenCrIds: ['ernesto'] }),
+		person('ernesto', { fatherCrId: 'celina' }),
+		person('primo', { fatherCrId: 'gregorio' }),
 		person('irmao', { fatherCrId: 'ninguem' }),
 	];
 
 	it('collects every descendant and the spouses beside them', () => {
 		const model = modelOf(people);
 		const ids = model.people.map(p => p.crId).sort();
-		expect(ids).toEqual(['carla', 'clarinda', 'eduardo', 'elisa', 'geraldo', 'luiz', 'modesto', 'primo']);
-		expect(model.people.find(p => p.crId === 'eduardo')?.generation).toBe(3);
+		expect(ids).toEqual(['celina', 'corina', 'ernesto', 'ester', 'gregorio', 'leonardo', 'marcelo', 'primo']);
+		expect(model.people.find(p => p.crId === 'ernesto')?.generation).toBe(3);
 		expect(model.people.some(p => p.crId === 'irmao')).toBe(false);
 	});
 
 	it('places descendants below the root and spouses to the side', () => {
 		const layout = layoutDescendants(modelOf(people));
 		const card = (id: string) => layout.cards.find(c => c.person.crId === id)!;
-		expect(card('luiz').y).toBeGreaterThan(card('modesto').y);
-		expect(card('carla').y).toBeGreaterThan(card('luiz').y);
-		expect(card('eduardo').y).toBeGreaterThan(card('carla').y);
-		expect(card('elisa').spouse).toBe(true);
-		expect(card('elisa').y).toBe(card('modesto').y);
-		expect(card('elisa').x).toBeGreaterThan(card('modesto').x + card('modesto').width);
-		expect(card('clarinda').x).toBeGreaterThan(card('luiz').x);
-		expect(layout.cards.filter(c => c.person.crId === 'luiz')).toHaveLength(1);
+		expect(card('leonardo').y).toBeGreaterThan(card('marcelo').y);
+		expect(card('celina').y).toBeGreaterThan(card('leonardo').y);
+		expect(card('ernesto').y).toBeGreaterThan(card('celina').y);
+		expect(card('ester').spouse).toBe(true);
+		expect(card('ester').y).toBe(card('marcelo').y);
+		expect(card('ester').x).toBeGreaterThan(card('marcelo').x + card('marcelo').width);
+		expect(card('corina').x).toBeGreaterThan(card('leonardo').x);
+		expect(layout.cards.filter(c => c.person.crId === 'leonardo')).toHaveLength(1);
 	});
 
 	it('draws orthogonal connectors and keeps cards from overlapping', () => {
@@ -86,7 +86,7 @@ describe('descendants view', () => {
 	it('compacts cards as generations descend', () => {
 		const layout = layoutDescendants(modelOf(people));
 		const card = (id: string) => layout.cards.find(c => c.person.crId === id)!;
-		expect(card('modesto').width).toBeGreaterThan(card('luiz').width);
-		expect(card('luiz').height).toBeGreaterThan(card('eduardo').height);
+		expect(card('marcelo').width).toBeGreaterThan(card('leonardo').width);
+		expect(card('leonardo').height).toBeGreaterThan(card('ernesto').height);
 	});
 });

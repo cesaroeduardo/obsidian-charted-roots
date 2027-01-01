@@ -19,7 +19,7 @@ function extractYear(value: string | undefined | null): string | null {
 }
 
 function firstNameOf(name: string): string {
-	// Prefer text before a parenthetical alias: "Giovanni (João) Rodegher" → "Giovanni"
+	// Prefer text before a parenthetical alias: "Gustavo (João) Rinaldo" → "Gustavo"
 	const beforeParen = name.split('(')[0]?.trim() ?? name;
 	const parts = beforeParen.trim().split(/\s+/);
 	return parts[0] || name;

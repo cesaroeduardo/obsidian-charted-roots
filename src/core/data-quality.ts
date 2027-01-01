@@ -733,7 +733,7 @@ export class DataQualityService {
 
 	/**
 	 * Check if a cr_id has a valid format.
-	 * Accepts generated ids (`abc-123-def-456`) and custom slugs (`eduardo-de-cesaro`).
+	 * Accepts generated ids (`abc-123-def-456`) and custom slugs (`ernesto-de-cordova`).
 	 */
 	private isValidCrIdFormat(crId: string): boolean {
 		if (!crId) return false;

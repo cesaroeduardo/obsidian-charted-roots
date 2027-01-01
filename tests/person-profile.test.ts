@@ -24,20 +24,20 @@ function person(partial: Partial<PersonNode> & { crId: string; name: string }): 
 	} as PersonNode;
 }
 
-const eduardoMd = `---
-name: Eduardo de Cesaro
+const ernestoMd = `---
+name: Ernesto de Cordova
 apelido:
-  - Duda
+  - Nene
 ---
 
 ## Biografia
 
-Instagram: [cesaroeduardo](https://www.instagram.com/cesaroeduardo/)
+Instagram: [ernestocordova](https://www.instagram.com/ernestocordova/)
 
 ## Linha do tempo
 
 ### Nascimento
-- **Data:** 22/11/1995
+- **Data:** 21/11/1994
 - **Local:** 
 - **Descrição:** 
 
@@ -52,7 +52,7 @@ Instagram: [cesaroeduardo](https://www.instagram.com/cesaroeduardo/)
 - **Descrição:** 
 
 ## Fontes
-- Informado por Eduardo de Cesaro (01/01/2027)
+- Informado por Ernesto de Cordova (01/01/2027)
 - *Arraste certidões*
 
 ## Pendências
@@ -61,22 +61,22 @@ Instagram: [cesaroeduardo](https://www.instagram.com/cesaroeduardo/)
 `;
 
 describe('person profile data', () => {
-	it('builds Eduardo with relatives, nickname, instagram and dated timeline only', () => {
-		const rudimar = person({ crId: 'rudimar', name: 'Rudimar Ebone Amarante', childrenCrIds: ['eduardo', 'gabriel', 'isabela', 'rafael'] });
-		const carla = person({ crId: 'carla', name: 'Carla de Cesaro', childrenCrIds: ['eduardo', 'gabriel', 'isabela', 'rafael'], fatherCrId: 'luiz', motherCrId: 'clarinda' });
-		const luiz = person({ crId: 'luiz', name: 'Luiz Carlos de Cesaro', childrenCrIds: ['carla'] });
-		const clarinda = person({ crId: 'clarinda', name: 'Clarinda de Bovi', childrenCrIds: ['carla'] });
-		const eduardo = person({
-			crId: 'eduardo',
-			name: 'Eduardo de Cesaro',
-			birthDate: '1995-11-22',
-			fatherCrId: 'rudimar',
-			motherCrId: 'carla',
+	it('builds Ernesto with relatives, nickname, instagram and dated timeline only', () => {
+		const ricardo = person({ crId: 'ricardo', name: 'Ricardo Elias Almeida', childrenCrIds: ['ernesto', 'gilberto', 'irene', 'rodrigo'] });
+		const celina = person({ crId: 'celina', name: 'Celina de Cordova', childrenCrIds: ['ernesto', 'gilberto', 'irene', 'rodrigo'], fatherCrId: 'leonardo', motherCrId: 'corina' });
+		const leonardo = person({ crId: 'leonardo', name: 'Leonardo Cristiano de Cordova', childrenCrIds: ['celina'] });
+		const corina = person({ crId: 'corina', name: 'Corina de Barreto', childrenCrIds: ['celina'] });
+		const ernesto = person({
+			crId: 'ernesto',
+			name: 'Ernesto de Cordova',
+			birthDate: '1994-11-21',
+			fatherCrId: 'ricardo',
+			motherCrId: 'celina',
 		});
-		const gabriel = person({ crId: 'gabriel', name: 'Gabriel de Cesaro', fatherCrId: 'rudimar', motherCrId: 'carla' });
-		const isabela = person({ crId: 'isabela', name: 'Isabela de Cesaro', fatherCrId: 'rudimar', motherCrId: 'carla' });
-		const rafael = person({ crId: 'rafael', name: 'Rafael de Cesaro', fatherCrId: 'rudimar', motherCrId: 'carla' });
-		const people = [rudimar, carla, luiz, clarinda, eduardo, gabriel, isabela, rafael];
+		const gilberto = person({ crId: 'gilberto', name: 'Gilberto de Cordova', fatherCrId: 'ricardo', motherCrId: 'celina' });
+		const irene = person({ crId: 'irene', name: 'Irene de Cordova', fatherCrId: 'ricardo', motherCrId: 'celina' });
+		const rodrigo = person({ crId: 'rodrigo', name: 'Rodrigo de Cordova', fatherCrId: 'ricardo', motherCrId: 'celina' });
+		const people = [ricardo, celina, leonardo, corina, ernesto, gilberto, irene, rodrigo];
 		const graph = {
 			ensureCacheLoaded() {},
 			getPersonByCrId: (id: string) => people.find(p => p.crId === id),
@@ -84,56 +84,56 @@ describe('person profile data', () => {
 		};
 		const profile = buildPersonProfile({
 			graph,
-			crId: 'eduardo',
+			crId: 'ernesto',
 			frontmatter: {
-				name: 'Eduardo de Cesaro',
-				apelido: ['Duda', 'Eduardo de Cesaro Amarante'],
+				name: 'Ernesto de Cordova',
+				apelido: ['Nene', 'Ernesto de Cordova Almeida'],
 				local_nascimento: '',
 				profissao: '',
 				lado: ['paterno', 'materno'],
 				status: 'vivo',
 			},
-			markdown: eduardoMd,
+			markdown: ernestoMd,
 			today: new Date(2027, 0, 1, 12),
 		});
 		expect(profile).not.toBeNull();
-		expect(profile!.nicknames).toEqual(['Duda', 'Eduardo de Cesaro Amarante']);
-		expect(profile!.lifeLabel).toBe('22/11/1995 · 31 anos');
+		expect(profile!.nicknames).toEqual(['Nene', 'Ernesto de Cordova Almeida']);
+		expect(profile!.lifeLabel).toBe('21/11/1994 · 32 anos');
 		expect(profile!.birthPlace).toBe('');
 		expect(profile!.occupation).toBe('');
 		expect(profile!.sideLabel).toBe('Lado paterno e materno');
-		expect(profile!.instagram).toEqual({ handle: 'cesaroeduardo', url: 'https://www.instagram.com/cesaroeduardo/' });
-		expect(profile!.parents.map(p => p.name)).toEqual(['Rudimar Ebone Amarante', 'Carla de Cesaro']);
-		expect(profile!.siblings.map(p => p.name)).toEqual(['Gabriel de Cesaro', 'Isabela de Cesaro', 'Rafael de Cesaro']);
+		expect(profile!.instagram).toEqual({ handle: 'ernestocordova', url: 'https://www.instagram.com/ernestocordova/' });
+		expect(profile!.parents.map(p => p.name)).toEqual(['Ricardo Elias Almeida', 'Celina de Cordova']);
+		expect(profile!.siblings.map(p => p.name)).toEqual(['Gilberto de Cordova', 'Irene de Cordova', 'Rodrigo de Cordova']);
 		expect(profile!.children).toEqual([]);
 		expect(profile!.counters.map(c => c.label)).toEqual(['Filhos', 'Irmãos']);
 		expect(profile!.counters.map(c => c.value)).toEqual([0, 3]);
 		expect(profile!.timeline.map(e => e.title)).toEqual(['Nascimento']);
-		expect(profile!.timeline[0].date).toBe('22/11/1995');
-		expect(profile!.sources).toEqual(['Informado por Eduardo de Cesaro (01/01/2027)']);
+		expect(profile!.timeline[0].date).toBe('21/11/1994');
+		expect(profile!.sources).toEqual(['Informado por Ernesto de Cordova (01/01/2027)']);
 		expect(profile!.tasks.map(t => t.done)).toEqual([true, false]);
 	});
 
-	it('counts grandchildren and keeps Carla profession and spouse', () => {
-		const luiz = person({ crId: 'luiz', name: 'Luiz Carlos de Cesaro', childrenCrIds: ['carla', 'roberta', 'fernando'] });
-		const clarinda = person({ crId: 'clarinda', name: 'Clarinda de Bovi', childrenCrIds: ['carla', 'roberta', 'fernando'] });
-		const carla = person({
-			crId: 'carla',
-			name: 'Carla de Cesaro',
+	it('counts grandchildren and keeps Celina profession and spouse', () => {
+		const leonardo = person({ crId: 'leonardo', name: 'Leonardo Cristiano de Cordova', childrenCrIds: ['celina', 'renata', 'fabio'] });
+		const corina = person({ crId: 'corina', name: 'Corina de Barreto', childrenCrIds: ['celina', 'renata', 'fabio'] });
+		const celina = person({
+			crId: 'celina',
+			name: 'Celina de Cordova',
 			birthDate: '1979',
-			occupation: 'Massoterapeuta',
-			fatherCrId: 'luiz',
-			motherCrId: 'clarinda',
-			spouseCrIds: ['rudimar'],
-			childrenCrIds: ['eduardo', 'gabriel'],
+			occupation: 'Bibliotecária',
+			fatherCrId: 'leonardo',
+			motherCrId: 'corina',
+			spouseCrIds: ['ricardo'],
+			childrenCrIds: ['ernesto', 'gilberto'],
 		});
-		const rudimar = person({ crId: 'rudimar', name: 'Rudimar Ebone Amarante', spouseCrIds: ['carla'] });
-		const eduardo = person({ crId: 'eduardo', name: 'Eduardo de Cesaro', fatherCrId: 'rudimar', motherCrId: 'carla' });
-		const gabriel = person({ crId: 'gabriel', name: 'Gabriel de Cesaro', fatherCrId: 'rudimar', motherCrId: 'carla', childrenCrIds: ['neto'] });
+		const ricardo = person({ crId: 'ricardo', name: 'Ricardo Elias Almeida', spouseCrIds: ['celina'] });
+		const ernesto = person({ crId: 'ernesto', name: 'Ernesto de Cordova', fatherCrId: 'ricardo', motherCrId: 'celina' });
+		const gilberto = person({ crId: 'gilberto', name: 'Gilberto de Cordova', fatherCrId: 'ricardo', motherCrId: 'celina', childrenCrIds: ['neto'] });
 		const neto = person({ crId: 'neto', name: 'Neto' });
-		const roberta = person({ crId: 'roberta', name: 'Roberta de Cesaro', fatherCrId: 'luiz', motherCrId: 'clarinda' });
-		const fernando = person({ crId: 'fernando', name: 'Fernando de Cesaro', fatherCrId: 'luiz', motherCrId: 'clarinda' });
-		const people = [luiz, clarinda, carla, rudimar, eduardo, gabriel, neto, roberta, fernando];
+		const renata = person({ crId: 'renata', name: 'Renata de Cordova', fatherCrId: 'leonardo', motherCrId: 'corina' });
+		const fabio = person({ crId: 'fabio', name: 'Fabio de Cordova', fatherCrId: 'leonardo', motherCrId: 'corina' });
+		const people = [leonardo, corina, celina, ricardo, ernesto, gilberto, neto, renata, fabio];
 		const graph = {
 			ensureCacheLoaded() {},
 			getPersonByCrId: (id: string) => people.find(p => p.crId === id),
@@ -141,63 +141,63 @@ describe('person profile data', () => {
 		};
 		const profile = buildPersonProfile({
 			graph,
-			crId: 'carla',
-			frontmatter: { profissao: 'Massoterapeuta', lado: 'materno', local_nascimento: '' },
-			markdown: 'Instagram: [carladcesaro_massoterapia](https://www.instagram.com/carladcesaro_massoterapia/)',
+			crId: 'celina',
+			frontmatter: { profissao: 'Bibliotecária', lado: 'materno', local_nascimento: '' },
+			markdown: 'Instagram: [celinacordova_demo](https://www.instagram.com/celinacordova_demo/)',
 			today: new Date(2027, 0, 1, 12),
 		});
-		expect(profile!.occupation).toBe('Massoterapeuta');
+		expect(profile!.occupation).toBe('Bibliotecária');
 		expect(profile!.sideLabel).toBe('Lado materno');
 		expect(profile!.lifeLabel).toBe('1979 · ~48 anos');
-		expect(profile!.spouses.map(p => p.name)).toEqual(['Rudimar Ebone Amarante']);
-		expect(profile!.siblings.map(p => p.name)).toEqual(['Roberta de Cesaro', 'Fernando de Cesaro']);
-		expect(profile!.children.map(p => p.name)).toEqual(['Eduardo de Cesaro', 'Gabriel de Cesaro']);
+		expect(profile!.spouses.map(p => p.name)).toEqual(['Ricardo Elias Almeida']);
+		expect(profile!.siblings.map(p => p.name)).toEqual(['Renata de Cordova', 'Fabio de Cordova']);
+		expect(profile!.children.map(p => p.name)).toEqual(['Ernesto de Cordova', 'Gilberto de Cordova']);
 		expect(profile!.counters).toEqual([
 			{ value: 2, label: 'Filhos' },
 			{ value: 2, label: 'Irmãos' },
 			{ value: 1, label: 'Neto' },
 		]);
-		expect(profile!.instagram?.handle).toBe('carladcesaro_massoterapia');
+		expect(profile!.instagram?.handle).toBe('celinacordova_demo');
 	});
 
 	it('parses note sections without placeholders or empty events', () => {
-		expect(parseTimeline(eduardoMd)).toEqual([
-			{ title: 'Nascimento', date: '22/11/1995', place: '', description: '' },
+		expect(parseTimeline(ernestoMd)).toEqual([
+			{ title: 'Nascimento', date: '21/11/1994', place: '', description: '' },
 		]);
-		expect(parseSources(eduardoMd)).toEqual(['Informado por Eduardo de Cesaro (01/01/2027)']);
-		expect(parseTasks(eduardoMd).filter(t => !t.done)).toHaveLength(1);
+		expect(parseSources(ernestoMd)).toEqual(['Informado por Ernesto de Cordova (01/01/2027)']);
+		expect(parseTasks(ernestoMd).filter(t => !t.done)).toHaveLength(1);
 		expect(parseInstagram('sem link')).toBeNull();
 		expect(sideLabel('')).toBe('');
 	});
 
 	it('builds a mini pedigree with grandparents, parents and children', () => {
-		const mg = person({ crId: 'mg', name: 'Modesto de Cesaro' });
-		const eg = person({ crId: 'eg', name: 'Elisa Silvestrin' });
-		const ag = person({ crId: 'ag', name: 'Antonio de Bovi Filho' });
-		const vg = person({ crId: 'vg', name: 'Virginia Rodegheri' });
-		const luiz = person({ crId: 'luiz', name: 'Luiz Carlos de Cesaro', fatherCrId: 'mg', motherCrId: 'eg', childrenCrIds: ['carla'] });
-		const clarinda = person({ crId: 'clarinda', name: 'Clarinda de Bovi', fatherCrId: 'ag', motherCrId: 'vg', childrenCrIds: ['carla'] });
-		const carla = person({
-			crId: 'carla',
-			name: 'Carla de Cesaro',
-			fatherCrId: 'luiz',
-			motherCrId: 'clarinda',
-			childrenCrIds: ['eduardo', 'gabriel'],
+		const mg = person({ crId: 'mg', name: 'Marcelo de Cordova' });
+		const eg = person({ crId: 'eg', name: 'Ester Salgado' });
+		const ag = person({ crId: 'ag', name: 'Alberto de Barreto Filho' });
+		const vg = person({ crId: 'vg', name: 'Valeria Rinaldi' });
+		const leonardo = person({ crId: 'leonardo', name: 'Leonardo Cristiano de Cordova', fatherCrId: 'mg', motherCrId: 'eg', childrenCrIds: ['celina'] });
+		const corina = person({ crId: 'corina', name: 'Corina de Barreto', fatherCrId: 'ag', motherCrId: 'vg', childrenCrIds: ['celina'] });
+		const celina = person({
+			crId: 'celina',
+			name: 'Celina de Cordova',
+			fatherCrId: 'leonardo',
+			motherCrId: 'corina',
+			childrenCrIds: ['ernesto', 'gilberto'],
 		});
-		const eduardo = person({ crId: 'eduardo', name: 'Eduardo de Cesaro', fatherCrId: 'rudimar', motherCrId: 'carla' });
-		const gabriel = person({ crId: 'gabriel', name: 'Gabriel de Cesaro', motherCrId: 'carla' });
-		const people = [mg, eg, ag, vg, luiz, clarinda, carla, eduardo, gabriel];
+		const ernesto = person({ crId: 'ernesto', name: 'Ernesto de Cordova', fatherCrId: 'ricardo', motherCrId: 'celina' });
+		const gilberto = person({ crId: 'gilberto', name: 'Gilberto de Cordova', motherCrId: 'celina' });
+		const people = [mg, eg, ag, vg, leonardo, corina, celina, ernesto, gilberto];
 		const graph = {
 			ensureCacheLoaded() {},
 			getPersonByCrId: (id: string) => people.find(item => item.crId === id),
 			getAllPeople: () => people,
 		};
-		const profile = buildPersonProfile({ graph, crId: 'carla' });
-		expect(profile!.miniTree.paternalGrandparents.map(item => item.name)).toEqual(['Modesto de Cesaro', 'Elisa Silvestrin']);
-		expect(profile!.miniTree.maternalGrandparents.map(item => item.name)).toEqual(['Antonio de Bovi Filho', 'Virginia Rodegheri']);
-		expect(profile!.miniTree.father?.name).toBe('Luiz Carlos de Cesaro');
-		expect(profile!.miniTree.mother?.name).toBe('Clarinda de Bovi');
-		expect(profile!.miniTree.person.name).toBe('Carla de Cesaro');
-		expect(profile!.miniTree.children.map(item => item.name)).toEqual(['Eduardo de Cesaro', 'Gabriel de Cesaro']);
+		const profile = buildPersonProfile({ graph, crId: 'celina' });
+		expect(profile!.miniTree.paternalGrandparents.map(item => item.name)).toEqual(['Marcelo de Cordova', 'Ester Salgado']);
+		expect(profile!.miniTree.maternalGrandparents.map(item => item.name)).toEqual(['Alberto de Barreto Filho', 'Valeria Rinaldi']);
+		expect(profile!.miniTree.father?.name).toBe('Leonardo Cristiano de Cordova');
+		expect(profile!.miniTree.mother?.name).toBe('Corina de Barreto');
+		expect(profile!.miniTree.person.name).toBe('Celina de Cordova');
+		expect(profile!.miniTree.children.map(item => item.name)).toEqual(['Ernesto de Cordova', 'Gilberto de Cordova']);
 	});
 });

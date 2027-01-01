@@ -10,12 +10,12 @@ const people = [
 	{ crId: '1', name: 'Antônio João da Silva', birthDate: '1901-02-03', deathDate: '1970' },
 	{ crId: '2', name: 'João César', birthDate: '1920' },
 	{ crId: '3', name: 'Joao', deathDate: '1980' },
-	{ crId: '4', name: 'Maria Césaro' },
+	{ crId: '4', name: 'Maria Córdova' },
 ];
 
 describe('heritage search', () => {
 	it('ignores accents and case and ranks the best matches first', () => {
-		expect(searchHeritagePeople(people, 'CESARO').map(p => p.crId)).toEqual(['4']);
+		expect(searchHeritagePeople(people, 'CORDOVA').map(p => p.crId)).toEqual(['4']);
 		expect(searchHeritagePeople(people, 'joao').map(p => p.crId)).toEqual(['3', '2', '1']);
 		expect(searchHeritagePeople(people, 'antônio silva').map(p => p.crId)).toEqual(['1']);
 		expect(searchHeritagePeople(people, '  ')).toEqual([]);
@@ -32,7 +32,7 @@ describe('heritage search', () => {
 			getPeople: () => people,
 			getCurrent: () => current,
 			setCurrent: (id, center) => { current = id; calls.push([id, center]); },
-			getDefault: () => defaultHeritageRoot('', id => id === 'eduardo-de-cesaro'),
+			getDefault: () => defaultHeritageRoot('ernesto-de-cordova', id => id === 'ernesto-de-cordova'),
 		});
 		nav.select('2');
 		nav.select('3');
@@ -40,7 +40,7 @@ describe('heritage search', () => {
 		nav.back();
 		expect(current).toBe('2');
 		nav.goToDefault();
-		expect(current).toBe('eduardo-de-cesaro');
+		expect(current).toBe('ernesto-de-cordova');
 		nav.back();
 		nav.back();
 		expect(current).toBe('1');
