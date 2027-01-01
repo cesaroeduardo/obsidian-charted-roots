@@ -10,7 +10,7 @@ import { fillSilhouette, markAvatarSex, normalizeHeritageSex, sexClass, silhouet
 import { getIcon, Platform, setIcon, setTooltip } from 'obsidian';
 import type { HeritagePersonCard, HeritagePlaceholder, HeritageTreeModel, HeritageTreeViewMode } from './types';
 import { formatLifeLabel } from './heritage-tree-model';
-import { formatFanLifeLabel, pedigreeDateSlots } from './heritage-dates';
+import { formatCardLifeLabel, formatFanLifeLabel, pedigreeDateSlots } from './heritage-dates';
 import { layoutPedigree } from './heritage-pedigree';
 import { layoutDescendants } from './heritage-descendants';
 import { avatarInitials } from './heritage-avatar';
@@ -42,6 +42,7 @@ import {
 } from './heritage-zoom';
 
 export interface HeritageTreeRendererCallbacks {
+	onOpenBirthdayCalendar?: () => void;
 	onSelectPerson?: (crId: string, options?: { newTab?: boolean }) => void;
 	onFocusPerson?: (crId: string) => void;
 	onChangeView?: (view: HeritageTreeViewMode) => void;
@@ -68,7 +69,7 @@ function renderPedigreeName(text: HTMLElement, name: string, generation: number)
 function renderPedigreeDates(text: HTMLElement, person: HeritagePersonCard, generation: number): void {
 	for (const line of pedigreeDateSlots(person, generation)) {
 		const date = text.createDiv({ cls: 'cr-ht-pedigree-date', text: line });
-		if (line) date.setAttribute('title', line);
+		if (line) date.setAttribute('title', formatLifeLabel(person));
 		else date.setAttribute('aria-hidden', 'true');
 	}
 }
@@ -514,6 +515,18 @@ export class HeritageTreeRenderer {
 			btn.addEventListener('click', () => this.callbacks.onChangeView?.(mode.id));
 		}
 
+		if (this.callbacks.onOpenBirthdayCalendar) {
+			chrome.classList.add('has-calendar');
+			const calendar = chrome.createEl('button', {
+				cls: 'cr-heritage-nav-btn cr-heritage-calendar-btn',
+				attr: { type: 'button', 'aria-label': 'Abrir calendário de aniversários' },
+			});
+			setIcon(calendar, 'calendar');
+			calendar.querySelector('svg')?.setAttribute('aria-hidden', 'true');
+			setTooltip(calendar, 'Abrir calendário de aniversários', { placement: 'bottom' });
+			calendar.addEventListener('click', () => this.callbacks.onOpenBirthdayCalendar?.());
+		}
+
 		this.host.createDiv({
 			cls: 'cr-heritage-counter',
 			text: String(model.visibleCount) + ' de ' + String(model.totalPeople) + ' pessoas',
@@ -807,7 +820,7 @@ export class HeritageTreeRenderer {
 			fillSilhouette(avatar, card.sex);
 		}
 		if (card.isLiving) {
-			avatar.createDiv({ cls: 'cr-ht-living-dot' });
+			el.createDiv({ cls: 'cr-ht-living-dot' });
 		}
 
 		const text = el.createDiv({ cls: 'cr-ht-card-text' });
@@ -821,7 +834,7 @@ export class HeritageTreeRenderer {
 		el.setAttribute('title', life ? `${card.name} (${life})` : card.name);
 		if (showDates) {
 			// Use the full card width so complete dates and ages remain readable.
-			const datesEl = el.createDiv({ cls: 'cr-ht-card-dates', text: life });
+			const datesEl = el.createDiv({ cls: 'cr-ht-card-dates', text: formatCardLifeLabel(card) });
 			if (life) datesEl.setAttribute('title', life);
 			else datesEl.setAttribute('aria-hidden', 'true');
 		}
@@ -1269,9 +1282,9 @@ export class HeritageTreeRenderer {
 
 			const avatar = card.querySelector<HTMLElement>('.cr-ht-avatar');
 			if (size === 'pill') {
-				avatar?.remove();
+				avatar?.remove(); card.querySelector('.cr-ht-living-dot')?.remove();
 			} else {
-				avatar?.querySelector('.cr-ht-living-dot')?.remove();
+				card.querySelector('.cr-ht-living-dot')?.remove();
 				const img = avatar?.querySelector('img');
 				if (avatar && img) {
 					img.addEventListener('error', () => {
@@ -1373,9 +1386,9 @@ export class HeritageTreeRenderer {
 
 			const avatar = card.querySelector<HTMLElement>('.cr-ht-avatar');
 			if (size === 'pill') {
-				avatar?.remove();
+				avatar?.remove(); card.querySelector('.cr-ht-living-dot')?.remove();
 			} else {
-				avatar?.querySelector('.cr-ht-living-dot')?.remove();
+				card.querySelector('.cr-ht-living-dot')?.remove();
 				const img = avatar?.querySelector('img');
 				if (avatar && img) {
 					img.addEventListener('error', () => {
@@ -1516,7 +1529,7 @@ export class HeritageTreeRenderer {
 			rootGroup.appendChild(rootTitle);
 			rootGroup.appendChild(name);
 
-			const life = formatLifeLabel(root);
+			const life = formatCardLifeLabel(root);
 			if (life) {
 				const dates = document.createElementNS('http://www.w3.org/2000/svg', 'text');
 				dates.setAttribute('x', String(cx));
@@ -1663,7 +1676,7 @@ export class HeritageTreeRenderer {
 
 				const { given, surnames } = splitPersonName(person.name);
 				let nameLines = surnames ? [given || person.name, surnames] : [given || person.name];
-				const description = available >= 58 ? formatFanLifeLabel(person) : '';
+				const description = available >= 58 ? formatCardLifeLabel(person) : '';
 				if (available < 42) nameLines = [given || person.name];
 
 				const fontSize = available < 58 ? 9 : available < 85 ? 11 : 12;

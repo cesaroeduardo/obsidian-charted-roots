@@ -8,7 +8,7 @@
  * GitHub: https://github.com/banisterious/obsidian-charted-roots
  *
  * BUILD INFORMATION:
- * - Generated: 2027-01-01 20:29:07 UTC
+ * - Generated: 2027-01-01 20:34:55 UTC
  * - Components: 53 files
  * - Build System: Node.js CSS Build Script v1.0.0
  *
@@ -18729,7 +18729,7 @@ settings:
    COMPONENT: HERITAGE-TREE.CSS
    ========================================================================== */
 
-/* Component Size: 1647 lines, 37.51 KB */
+/* Component Size: 1651 lines, 37.6 KB */
 
 /* Heritage tree — inherits Obsidian theme tokens (e.g. "mono black / Monochrome Charcoal").
    Sex/branch colors are thin accents only; cards stay neutral for WCAG AA contrast. */
@@ -19023,9 +19023,13 @@ settings:
 }
 
 .cr-ht-living-dot {
-  position: absolute;
-  right: -1px;
-  bottom: -1px;
+  position: relative;
+  grid-column: 1;
+  grid-row: 1;
+  align-self: end;
+  justify-self: end;
+  box-sizing: border-box;
+  margin: 0 -1px 1px 0;
   width: 10px;
   height: 10px;
   border-radius: 50%;
@@ -44512,7 +44516,7 @@ body.cr-media-linker-active .suggestion-container {
    COMPONENT: RESPONSIVE.CSS
    ========================================================================== */
 
-/* Component Size: 633 lines, 15.84 KB */
+/* Component Size: 748 lines, 18.65 KB */
 
 /*
  * Responsive overrides — viewport-driven rules only.
@@ -45147,6 +45151,121 @@ body.is-mobile .cr-person-profile .cr-pp-union > button.cr-pp-union-partner {
   max-width: none;
 }
 
+/* Clip fallback silhouettes and photos to circular avatars at every size. */
+.cr-heritage-tree .cr-ht-avatar,
+.cr-heritage-tree .cr-heritage-search-avatar,
+.cr-heritage-tree .cr-heritage-home-avatar,
+.cr-birthday-view .cr-bday-avatar,
+.cr-birthday-view .cr-bday-face,
+.cr-person-profile .cr-pp-avatar,
+.cr-person-profile .cr-pp-mini,
+.cr-person-profile .cr-pp-tree-avatar,
+:is(.cr-heritage-tree, .cr-birthday-view, .cr-person-profile) :has(> .cr-sex-silhouette) {
+  box-sizing: border-box;
+  border-radius: 50%;
+  overflow: hidden;
+  isolation: isolate;
+}
+
+:is(.cr-heritage-tree, .cr-birthday-view, .cr-person-profile) .cr-sex-silhouette,
+.cr-sex-silhouette.cr-sex-silhouette {
+  display: block;
+  flex: 0 0 auto;
+  box-sizing: border-box;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+  max-width: 100%;
+  max-height: 100%;
+  overflow: hidden;
+  border-radius: 50%;
+  clip-path: circle(50% at 50% 50%);
+}
+
+:is(.cr-heritage-tree, .cr-birthday-view, .cr-person-profile) .cr-sex-silhouette > svg,
+.cr-sex-silhouette.cr-sex-silhouette > svg {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  height: 100%;
+  max-width: 100%;
+  max-height: 100%;
+  overflow: hidden;
+  border-radius: 50%;
+}
+
+/* Navigation between the family chart and the birthday calendar. */
+.cr-heritage-tree .cr-heritage-chrome button.cr-heritage-nav-btn.cr-heritage-calendar-btn {
+  justify-content: center;
+  flex: 0 0 32px;
+  box-sizing: border-box;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+}
+
+.cr-heritage-tree .cr-heritage-calendar-btn svg,
+.cr-birthday-view .cr-bday-tree-btn svg {
+  width: 16px;
+  height: 16px;
+}
+
+.cr-birthday-view .cr-bday-header button.cr-bday-nav.cr-bday-tree-btn {
+  box-sizing: border-box;
+  width: 36px;
+  min-width: 36px;
+  padding: 0;
+}
+
+:is(body.is-mobile, body.is-phone, .cr-mobile, .cr-phone)
+  .cr-heritage-tree
+  .cr-heritage-chrome.has-calendar {
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+
+:is(body.is-mobile, body.is-phone, .cr-mobile, .cr-phone)
+  .cr-heritage-tree
+  .cr-heritage-chrome.has-calendar
+  > .cr-heritage-chrome-right {
+  grid-column: 1 / -1;
+  grid-row: 2;
+}
+
+:is(body.is-mobile, body.is-phone, .cr-mobile, .cr-phone)
+  .cr-heritage-tree
+  .cr-heritage-chrome.has-calendar
+  > button.cr-heritage-nav-btn.cr-heritage-calendar-btn {
+  grid-column: 2;
+  grid-row: 1;
+  align-self: center;
+  flex: none;
+  width: 46px;
+  min-width: 46px;
+  height: 46px;
+  min-height: 46px;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+}
+
+:is(body.is-mobile, body.is-phone, .cr-mobile, .cr-phone)
+  .cr-birthday-view
+  .cr-bday-header
+  button.cr-bday-nav.cr-bday-tree-btn {
+  box-sizing: border-box;
+  width: 44px;
+  min-width: 44px;
+  height: 44px;
+  padding: 0;
+}
+
+:is(body.is-mobile, body.is-phone, .cr-mobile, .cr-phone) .cr-fcv-toolbar button.cr-fcv-btn {
+  min-width: 44px;
+  min-height: 44px;
+  touch-action: manipulation;
+}
+
 
 /* End of responsive.css */
 
@@ -45155,10 +45274,10 @@ body.is-mobile .cr-person-profile .cr-pp-union > button.cr-pp-union-partner {
    ========================================================================== */
 
 /*
- * Build completed: 2027-01-01 20:29:07 UTC
+ * Build completed: 2027-01-01 20:34:55 UTC
  * Components processed: 53
- * Total lines: 44659
- * Total size: 922.55 KB
+ * Total lines: 44778
+ * Total size: 925.45 KB
  * Build duration: 0.01 seconds
  *
  * Component breakdown:
@@ -45182,7 +45301,7 @@ body.is-mobile .cr-person-profile .cr-pp-union > button.cr-pp-union-partner {
  * - folder-scan.css: 155 lines, 2.6 KB
  * - relationship-calculator.css: 302 lines, 5.27 KB
  * - family-chart-view.css: 1551 lines, 40.94 KB
- * - heritage-tree.css: 1647 lines, 37.51 KB
+ * - heritage-tree.css: 1651 lines, 37.6 KB
  * - person-profile.css: 1025 lines, 19.72 KB
  * - birthday-calendar.css: 497 lines, 10.11 KB
  * - family-chart-export.css: 699 lines, 14.78 KB
@@ -45214,7 +45333,7 @@ body.is-mobile .cr-person-profile .cr-pp-union > button.cr-pp-union-partner {
  * - profile-view.css: 1143 lines, 25.74 KB
  * - calendar-view.css: 302 lines, 6.83 KB
  * - migration-notice.css: 135 lines, 2.66 KB
- * - responsive.css: 633 lines, 15.84 KB
+ * - responsive.css: 748 lines, 18.65 KB
  */
 
 /* End of generated stylesheet */

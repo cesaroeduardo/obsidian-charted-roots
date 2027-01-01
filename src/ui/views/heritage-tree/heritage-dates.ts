@@ -177,6 +177,23 @@ export function formatLifeLabel(card: HeritagePersonCard, today: Date = new Date
 	return '†';
 }
 
+export function formatCardYear(value: string | number | null | undefined): string {
+	const parsed = parseLifeDate(value);
+	if (parsed) return String(parsed.year);
+	return value === undefined || value === null ? '' : String(value).trim();
+}
+
+/** Year-only life dates displayed on tree cards and in the fan chart. */
+export function formatCardLifeLabel(card: HeritagePersonCard): string {
+	const birth = parseLifeDate(card.birthDate || card.birthYear);
+	const death = parseLifeDate(card.deathDate || card.deathYear);
+	if (card.isLiving) return birth ? String(birth.year) : '';
+	if (birth && death) return String(birth.year) + ' – ' + String(death.year);
+	if (birth) return String(birth.year) + ' – ?';
+	if (death) return '† ' + String(death.year);
+	return '†';
+}
+
 /** Compact description below a person's name in the fan chart. */
 export function formatFanLifeLabel(card: HeritagePersonCard, today: Date = new Date()): string {
 	const birth = parseLifeDate(card.birthDate || card.birthYear);
@@ -192,39 +209,18 @@ export function formatFanLifeLabel(card: HeritagePersonCard, today: Date = new D
 	return '† ' + String(death!.year);
 }
 
-/** Progressive date details for each generation of the horizontal pedigree. */
 export function formatPedigreeDates(card: HeritagePersonCard, generation: number): string[] {
 	if (generation >= 4) return [];
-	const birth = parseLifeDate(card.birthDate || card.birthYear);
-	const death = parseLifeDate(card.deathDate || card.deathYear);
-
-	if (generation === 0) {
-		return birth ? ['Nasceu: ' + birth.text] : [];
-	}
-	if (generation <= 2) {
-		const lines: string[] = [];
-		if (birth) lines.push(birth.text);
-		if (death) lines.push('† ' + death.text);
-		else if (!card.isLiving) lines.push('?');
-		return lines;
-	}
-	if (birth && death) return [String(birth.year) + ' - ' + String(death.year)];
-	if (birth) return [card.isLiving ? String(birth.year) : String(birth.year) + ' – ?'];
-	if (death) return ['† ' + String(death.year)];
-	return card.isLiving ? [] : ['†'];
+	const label = formatCardLifeLabel(card);
+	return label ? [label] : [];
 }
 
 /** Fixed date slots keep every card in the same generation aligned. */
 export function pedigreeDateSlots(card: HeritagePersonCard, generation: number): string[] {
-	const lines = formatPedigreeDates(card, generation);
 	if (generation >= 4) return [];
+	const lines = formatPedigreeDates(card, generation);
 	if (generation === 0 || generation === 3) return [lines[0] ?? ''];
-	const birth = parseLifeDate(card.birthDate || card.birthYear);
-	const death = parseLifeDate(card.deathDate || card.deathYear);
-	return [
-		birth ? birth.text : '',
-		death ? '† ' + death.text : !card.isLiving ? '?' : '',
-	];
+	return [lines[0] ?? '', ''];
 }
 
 /** Countdown to the next birthday, using calendar days rather than elapsed hours. */

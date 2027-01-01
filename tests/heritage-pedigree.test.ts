@@ -104,10 +104,10 @@ describe('pedigree layout', () => {
 		expect(card(2).lineage).toBe('paternal');
 		expect(card(7).lineage).toBe('maternal');
 		const p = card(1).person;
-		expect(formatPedigreeDates(p, 0)).toEqual(['Nasceu: 03/02/1920']);
-		expect(formatPedigreeDates(p, 1)).toEqual(['03/02/1920', '† 05/04/1980']);
-		expect(formatPedigreeDates(p, 2)).toEqual(['03/02/1920', '† 05/04/1980']);
-		expect(formatPedigreeDates(p, 3)).toEqual(['1920 - 1980']);
+		expect(formatPedigreeDates(p, 0)).toEqual(['1920 – 1980']);
+		expect(formatPedigreeDates(p, 1)).toEqual(['1920 – 1980']);
+		expect(formatPedigreeDates(p, 2)).toEqual(['1920 – 1980']);
+		expect(formatPedigreeDates(p, 3)).toEqual(['1920 – 1980']);
 		expect(formatPedigreeDates(p, 4)).toEqual([]);
 	});
 });
