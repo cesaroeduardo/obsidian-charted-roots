@@ -9,6 +9,8 @@ export interface HeritagePersonCard {
 	sex: 'M' | 'F' | 'X' | 'U' | '';
 	birthYear: string | null;
 	deathYear: string | null;
+	birthDate?: string | null;
+	deathDate?: string | null;
 	isLiving: boolean;
 	avatarUrl: string | null;
 	generation: number;

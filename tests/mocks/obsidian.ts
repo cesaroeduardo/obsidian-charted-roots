@@ -570,3 +570,5 @@ function serializeFrontMatter(
 	const lines = Object.entries(frontmatter).map(([k, v]) => `${k}: ${JSON.stringify(v)}`);
 	return `---\n${lines.join('\n')}\n---\n${body}`;
 }
+
+export class View {}

@@ -281,6 +281,8 @@ export interface CanvasRootsSettings {
 	defaultHeritageGenerations: number;
 	/** Spacing of the heritage tree views: compact | comfortable | spacious */
 	heritageTreeSpacing: 'compact' | 'comfortable' | 'spacious';
+	/** Where a single click on a heritage tree card opens the person note */
+	heritageTreeClickOpen: 'sidebar' | 'tab';
 	// Folder filtering
 	folderFilterMode: FolderFilterMode;
 	excludedFolders: string[];
@@ -819,6 +821,7 @@ export const DEFAULT_SETTINGS: CanvasRootsSettings = {
 	defaultHeritageTreeView: 'family',  // MyHeritage-style family view first
 	defaultHeritageGenerations: 5,      // Generations shown in heritage tree views
 	heritageTreeSpacing: 'comfortable', // Card spacing in heritage tree views
+	heritageTreeClickOpen: 'sidebar',   // Open clicked person note in the right sidebar
 	// Privacy settings defaults
 	enablePrivacyProtection: false,     // Default: OFF - user must opt-in to privacy protection
 	livingPersonAgeThreshold: 100,      // Assume alive if born within last 100 years with no death date

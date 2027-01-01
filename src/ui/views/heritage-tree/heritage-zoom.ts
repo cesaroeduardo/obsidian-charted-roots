@@ -4,10 +4,11 @@
  * button zoom scales around the viewport center.
  */
 
-export const HERITAGE_ZOOM_MIN = 0.35;
+export const HERITAGE_ZOOM_MIN = 0.05;
 export const HERITAGE_ZOOM_MAX = 2.5;
 export const HERITAGE_ZOOM_BUTTON_FACTOR = 1.15;
 export const HERITAGE_ZOOM_WHEEL_FACTOR = 1.08;
+export const HERITAGE_ZOOM_WHEEL_OUT_FACTOR = 1.25;
 
 export interface HeritagePanZoomState {
 	scale: number;
@@ -29,7 +30,12 @@ export function zoomAtPoint(
 	cursorY: number,
 	factor: number
 ): HeritagePanZoomState {
-	const nextScale = clampHeritageScale(state.scale * factor);
+	// Fit-to-view may go below the normal minimum for very large trees.
+	// Allow zooming smoothly back in from there without jumping to the minimum.
+	const rawScale = state.scale * factor;
+	const nextScale = state.scale < HERITAGE_ZOOM_MIN
+		? Math.max(state.scale, Math.min(HERITAGE_ZOOM_MAX, rawScale))
+		: clampHeritageScale(rawScale);
 	if (nextScale === state.scale) {
 		return state;
 	}
@@ -57,5 +63,5 @@ export function zoomAtCenter(
 
 /** Convert a wheel delta into a multiplicative zoom factor (>1 zoom in). */
 export function wheelZoomFactor(deltaY: number): number {
-	return deltaY > 0 ? 1 / HERITAGE_ZOOM_WHEEL_FACTOR : HERITAGE_ZOOM_WHEEL_FACTOR;
+	return deltaY > 0 ? 1 / HERITAGE_ZOOM_WHEEL_OUT_FACTOR : HERITAGE_ZOOM_WHEEL_FACTOR;
 }

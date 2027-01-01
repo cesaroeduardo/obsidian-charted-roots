@@ -11,10 +11,13 @@
  * ```
  */
 
-import { MarkdownPostProcessorContext, MarkdownRenderChild } from 'obsidian';
+import { MarkdownPostProcessorContext, MarkdownRenderChild, WorkspaceLeaf } from 'obsidian';
 import type CanvasRootsPlugin from '../../../main';
 import { DynamicContentService, renderBlockError } from '../services/dynamic-content-service';
 import { resolveChartRootCrId } from '../../core/chart-root-resolver';
+import { openHeritagePersonNote } from '../../ui/views/heritage-tree/heritage-open-note';
+import type { PersonNode } from '../../core/family-graph';
+import { defaultHeritageRoot, HeritageNavigator } from '../../ui/views/heritage-tree/heritage-search';
 import {
 	buildHeritageTreeModel,
 	HeritageTreeRenderer,
@@ -93,29 +96,76 @@ export class TreeProcessor {
 			el.addClass('cr-heritage-embed');
 			const host = el.createDiv({ cls: 'cr-heritage-tree is-embedded' });
 
+			let currentRoot = rootCrId;
+			const avatarResolver = (person: PersonNode): string | null => {
+				if (!mediaService || !person.media?.length) return null;
+				const file = mediaService.getFirstThumbnailFile(person.media);
+				return file ? this.plugin.app.vault.getResourcePath(file) : null;
+			};
+			const navigator = new HeritageNavigator({
+				getPeople: () => {
+					familyGraph.ensureCacheLoaded();
+					return familyGraph.getAllPeople();
+				},
+				getCurrent: () => currentRoot,
+				setCurrent: (crId, center) => {
+					const next = buildHeritageTreeModel({
+						familyGraph,
+						rootCrId: crId,
+						view,
+						generations,
+						resolveAvatarUrl: avatarResolver,
+					});
+					if (!next) return;
+					currentRoot = crId;
+					renderer.render(next);
+					host.focus({ preventScroll: true });
+					if (center && next.view === 'family') renderer.centerOnPerson(crId);
+				},
+				getDefault: () => defaultHeritageRoot(
+					this.plugin.settings.defaultRootPersonCrId,
+					id => !!familyGraph.getPersonByCrId(id)
+				),
+			});
+
 			const renderer = new HeritageTreeRenderer(host, {
-				onSelectPerson: (crId) => {
+				onSelectPerson: (crId, options) => {
+					const app = this.plugin.app;
+					let sourceLeaf: WorkspaceLeaf | undefined;
+					app.workspace.iterateAllLeaves(leaf => {
+						if (leaf.view.containerEl?.contains(host)) sourceLeaf = leaf;
+					});
+					void openHeritagePersonNote({
+						app,
+						graph: familyGraph,
+						crId,
+						preference: this.plugin.settings.heritageTreeClickOpen,
+						newTab: options?.newTab,
+						sourceLeaf,
+					});
+				},
+				onFocusPerson: (crId) => {
 					void this.plugin.activateFamilyChartView(crId, true, false, { heritageView: view, generations });
 				},
 				onChangeView: (nextView) => {
-					void this.plugin.activateFamilyChartView(rootCrId, true, false, {
+					void this.plugin.activateFamilyChartView(currentRoot, true, false, {
 						heritageView: nextView,
 						generations,
 					});
 				},
 				onChangeGenerations: (nextGenerations) => {
-					void this.plugin.activateFamilyChartView(rootCrId, true, false, {
+					void this.plugin.activateFamilyChartView(currentRoot, true, false, {
 						heritageView: view,
 						generations: nextGenerations,
 					});
 				},
 				onSearch: () => {
-					void this.plugin.activateFamilyChartView(rootCrId, true, false, {
+					void this.plugin.activateFamilyChartView(currentRoot, true, false, {
 						heritageView: view,
 						generations,
 					});
 				},
-			}, { spacing: this.plugin.settings.heritageTreeSpacing });
+			}, { spacing: this.plugin.settings.heritageTreeSpacing, search: navigator });
 			renderer.render(model);
 
 			component.register(() => renderer.destroy());

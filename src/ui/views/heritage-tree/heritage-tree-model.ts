@@ -70,6 +70,8 @@ function toCard(
 		sex: normalizeSex(person.sex),
 		birthYear,
 		deathYear,
+		birthDate: person.birthDate ? String(person.birthDate) : null,
+		deathDate: person.deathDate ? String(person.deathDate) : null,
 		isLiving,
 		avatarUrl: resolveAvatarUrl?.(person) ?? null,
 		generation,
@@ -340,22 +342,4 @@ export function buildHeritageTreeModel(options: {
 	};
 }
 
-/** Format life dates for cards (pt-BR style). */
-export function formatLifeLabel(card: HeritagePersonCard): string {
-	if (card.birthYear && card.deathYear) {
-		return `${card.birthYear} - ${card.deathYear}`;
-	}
-	if (card.birthYear && card.isLiving) {
-		return `Nasceu: ${card.birthYear}`;
-	}
-	if (card.birthYear) {
-		return `Nasceu: ${card.birthYear}`;
-	}
-	if (card.deathYear || !card.isLiving) {
-		return card.sex === 'F' ? 'Falecida' : 'Falecido';
-	}
-	if (card.isLiving) {
-		return card.sex === 'F' ? 'Viva' : 'Vivo';
-	}
-	return '';
-}
+export { formatLifeLabel } from './heritage-dates';
