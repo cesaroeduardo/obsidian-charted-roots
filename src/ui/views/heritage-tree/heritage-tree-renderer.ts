@@ -6,6 +6,7 @@
 import { setIcon } from 'obsidian';
 import type { HeritagePersonCard, HeritagePlaceholder, HeritageTreeModel, HeritageTreeViewMode } from './types';
 import { formatLifeLabel } from './heritage-tree-model';
+import { avatarInitials } from './heritage-avatar';
 import {
 	HERITAGE_ZOOM_BUTTON_FACTOR,
 	type HeritagePanZoomState,
@@ -267,7 +268,12 @@ export class HeritageTreeRenderer {
 		if (card.avatarUrl) {
 			avatar.createEl('img', { attr: { src: card.avatarUrl, alt: '' } });
 		} else {
-			avatar.createDiv({ cls: 'cr-ht-avatar-placeholder', attr: { 'aria-hidden': 'true' } });
+			const initials = avatarInitials(card.name);
+			if (initials && initials !== '?') {
+				avatar.createDiv({ cls: 'cr-ht-avatar-initials', text: initials });
+			} else {
+				avatar.createDiv({ cls: 'cr-ht-avatar-placeholder', attr: { 'aria-hidden': 'true' } });
+			}
 		}
 		if (card.isLiving) {
 			avatar.createDiv({ cls: 'cr-ht-living-dot', attr: { title: 'Vivo(a)' } });
@@ -549,8 +555,17 @@ export class HeritageTreeRenderer {
 			img.setAttribute('y', String(cy - 36));
 			img.setAttribute('width', '52');
 			img.setAttribute('height', '52');
+			img.setAttribute('preserveAspectRatio', 'xMidYMin slice');
 			img.setAttribute('clip-path', `url(#${clipId})`);
 			rootGroup.appendChild(img);
+		} else if (root) {
+			const initials = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+			initials.setAttribute('x', String(cx));
+			initials.setAttribute('y', String(cy - 4));
+			initials.setAttribute('text-anchor', 'middle');
+			initials.setAttribute('class', 'cr-ht-fan-root-initials');
+			initials.textContent = avatarInitials(root.name);
+			rootGroup.appendChild(initials);
 		}
 
 		if (root) {

@@ -221,13 +221,24 @@
 }
 
 .cr-ht-avatar img,
-.cr-ht-avatar-placeholder {
+.cr-ht-avatar-placeholder,
+.cr-ht-avatar-initials {
   width: 40px;
   height: 40px;
   border-radius: 50%;
   object-fit: cover;
+  object-position: center top;
   background: var(--cr-ht-surface);
   border: 1px solid var(--cr-ht-border);
+}
+
+.cr-ht-avatar-initials {
+  display: grid;
+  place-items: center;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--cr-ht-ink);
+  letter-spacing: 0.02em;
 }
 
 .cr-ht-avatar-placeholder {
@@ -439,6 +450,12 @@
   fill: var(--cr-ht-card-bg);
   stroke: var(--cr-ht-border);
   stroke-width: 2;
+}
+
+.cr-ht-fan-root-initials {
+  font-size: 14px;
+  font-weight: 700;
+  fill: var(--cr-ht-ink);
 }
 
 .cr-ht-fan-root-name {
