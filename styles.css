@@ -8,7 +8,7 @@
  * GitHub: https://github.com/banisterious/obsidian-charted-roots
  *
  * BUILD INFORMATION:
- * - Generated: 2027-01-01 18:38:10 UTC
+ * - Generated: 2027-01-01 20:29:07 UTC
  * - Components: 53 files
  * - Build System: Node.js CSS Build Script v1.0.0
  *
@@ -18729,7 +18729,7 @@ settings:
    COMPONENT: HERITAGE-TREE.CSS
    ========================================================================== */
 
-/* Component Size: 1683 lines, 38.41 KB */
+/* Component Size: 1647 lines, 37.51 KB */
 
 /* Heritage tree — inherits Obsidian theme tokens (e.g. "mono black / Monochrome Charcoal").
    Sex/branch colors are thin accents only; cards stay neutral for WCAG AA contrast. */
@@ -20075,37 +20075,6 @@ settings:
   white-space: nowrap;
 }
 
-.cr-heritage-tree .cr-ht-pedigree .cr-ht-pedigree-sex {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  flex: 0 0 12px;
-  width: 12px;
-  height: 12px;
-  color: var(--text-muted);
-}
-
-.cr-heritage-tree .cr-ht-pedigree .cr-ht-pedigree-sex svg {
-  display: block;
-  width: 12px;
-  height: 12px;
-}
-
-.cr-heritage-tree .cr-ht-pedigree:not(.cr-ht-descendants) .cr-ht-card-text.has-inline-sex {
-  display: grid;
-  grid-template-columns: 12px minmax(0, 1fr);
-  align-items: center;
-  column-gap: 4px;
-}
-
-.cr-heritage-tree .cr-ht-pedigree:not(.cr-ht-descendants) .has-inline-sex > .cr-ht-pedigree-name {
-  min-width: 0;
-}
-
-.cr-heritage-tree .cr-ht-pedigree:not(.cr-ht-descendants) .has-inline-sex > .cr-ht-pedigree-date {
-  grid-column: 1 / -1;
-}
-
 /* Header segmented control and matching control heights */
 .cr-heritage-tree .cr-heritage-chrome {
   --cr-heritage-control-height: 36px;
@@ -20402,11 +20371,6 @@ settings:
   white-space: nowrap;
   text-overflow: ellipsis;
   line-height: 16px;
-}
-
-.cr-heritage-tree .cr-ht-pedigree:not(.cr-ht-descendants) .cr-ht-card-text.has-inline-sex {
-  display: grid;
-  grid-template-columns: 12px minmax(0, 1fr);
 }
 
 .cr-heritage-tree .cr-ht-family .cr-ht-card-name[title],
@@ -45191,10 +45155,10 @@ body.is-mobile .cr-person-profile .cr-pp-union > button.cr-pp-union-partner {
    ========================================================================== */
 
 /*
- * Build completed: 2027-01-01 18:38:10 UTC
+ * Build completed: 2027-01-01 20:29:07 UTC
  * Components processed: 53
- * Total lines: 44695
- * Total size: 923.45 KB
+ * Total lines: 44659
+ * Total size: 922.55 KB
  * Build duration: 0.01 seconds
  *
  * Component breakdown:
@@ -45218,7 +45182,7 @@ body.is-mobile .cr-person-profile .cr-pp-union > button.cr-pp-union-partner {
  * - folder-scan.css: 155 lines, 2.6 KB
  * - relationship-calculator.css: 302 lines, 5.27 KB
  * - family-chart-view.css: 1551 lines, 40.94 KB
- * - heritage-tree.css: 1683 lines, 38.41 KB
+ * - heritage-tree.css: 1647 lines, 37.51 KB
  * - person-profile.css: 1025 lines, 19.72 KB
  * - birthday-calendar.css: 497 lines, 10.11 KB
  * - family-chart-export.css: 699 lines, 14.78 KB

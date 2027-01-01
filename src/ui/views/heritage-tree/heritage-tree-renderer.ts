@@ -1290,35 +1290,12 @@ export class HeritageTreeRenderer {
 			const text = card.querySelector<HTMLElement>('.cr-ht-card-text');
 			if (text) {
 				text.empty();
-				const actualSex = normalizeHeritageSex(person.sex);
-				const sexIcon = (): HTMLElement | null => {
-					if (actualSex !== 'M' && actualSex !== 'F') return null;
-					const iconName = actualSex === 'M' ? 'mars' : 'venus';
-					const icon = doc.createElement('span');
-					icon.className = 'cr-ht-pedigree-sex';
-					icon.setAttribute('role', 'img');
-					icon.setAttribute('aria-label', actualSex === 'M' ? 'Masculino' : 'Feminino');
-					if (getIcon(iconName)) {
-						setIcon(icon, iconName);
-					} else {
-						icon.innerHTML = actualSex === 'M'
-							? '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 3h5v5"/><path d="m21 3-6.75 6.75"/><circle cx="10" cy="14" r="6"/></svg>'
-							: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15v7"/><path d="M9 19h6"/><circle cx="12" cy="9" r="6"/></svg>';
-					}
-					icon.querySelector('svg')?.setAttribute('aria-hidden', 'true');
-					return icon;
-				};
-				const nameEl = renderPedigreeName(text, person.name, gen);
-				const icon = sexIcon();
+				renderPedigreeName(text, person.name, gen);
 				if (gen > 0 && size !== 'pill') {
 					const kinshipEl = text.createDiv({ cls: 'cr-ht-pedigree-kinship' });
 					kinshipEl.createSpan({ cls: 'cr-ht-pedigree-kinship-label', text: kinship || '' });
 					if (kinship) kinshipEl.setAttribute('title', kinship);
 					else kinshipEl.setAttribute('aria-hidden', 'true');
-					if (icon) kinshipEl.appendChild(icon);
-				} else if (icon && gen > 0) {
-					text.insertBefore(icon, nameEl);
-					text.classList.add('has-inline-sex');
 				}
 				renderPedigreeDates(text, person, gen);
 			}
