@@ -276,7 +276,7 @@ export interface CanvasRootsSettings {
 	/** Default root person cr_id for Family Chart / heritage tree when none is implied */
 	defaultRootPersonCrId: string;
 	/** Default heritage tree layout: family | pedigree | fan */
-	defaultHeritageTreeView: 'family' | 'pedigree' | 'fan';
+	defaultHeritageTreeView: 'family' | 'pedigree' | 'fan' | 'descendants';
 	/** Default generation depth for heritage tree views (0 = unlimited / 5+) */
 	defaultHeritageGenerations: number;
 	/** Spacing of the heritage tree views: compact | comfortable | spacious */

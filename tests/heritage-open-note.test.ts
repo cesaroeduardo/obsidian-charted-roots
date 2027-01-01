@@ -13,9 +13,12 @@ function setup() {
 		root: object;
 		file: string | null;
 		active?: boolean;
+		viewType: string;
+		profileId: string | null;
 		getRoot(): object;
 		getViewState(): { type: string };
 		openFile(file: TFile, state?: { active?: boolean }): Promise<void>;
+		setViewState(state: { type: string; active?: boolean; state?: { crId?: string } }): Promise<void>;
 		detach(): void;
 	};
 	const leaves: FakeLeaf[] = [];
@@ -26,8 +29,15 @@ function setup() {
 			id: `leaf-${++seq}`,
 			root: parent,
 			file: null,
+			viewType: 'empty',
+			profileId: null,
 			getRoot() { return this.root; },
-			getViewState() { return { type: this.file ? 'markdown' : 'empty' }; },
+			getViewState() { return { type: this.viewType !== 'empty' ? this.viewType : (this.file ? 'markdown' : 'empty') }; },
+			async setViewState(state) {
+				this.viewType = state.type;
+				this.profileId = state.state?.crId ?? null;
+				this.active = state.active;
+			},
 			async openFile(file, state) {
 				await Promise.resolve();
 				this.file = file.path;
@@ -79,7 +89,8 @@ describe('openHeritagePersonNote', () => {
 		await t.open('a');
 		const side = t.leaves.filter(l => l.root === t.right);
 		expect(side).toHaveLength(1);
-		expect(side[0].file).toBe('A.md');
+		expect(side[0].viewType).toBe('cr-person-profile');
+		expect(side[0].profileId).toBe('a');
 		expect(side[0].active).toBe(false);
 		expect(t.right.collapsed).toBe(false);
 		expect(t.workspace.activeLeaf).toBe(t.tree);
@@ -93,7 +104,8 @@ describe('openHeritagePersonNote', () => {
 		const side = t.leaves.filter(l => l.root === t.right);
 		expect(side).toHaveLength(2);
 		expect(unrelated.file).toBe('Other.md');
-		expect(side[1].file).toBe('A.md');
+		expect(side[1].viewType).toBe('cr-person-profile');
+		expect(side[1].profileId).toBe('a');
 	});
 
 	it('creates a new sidebar leaf after the previous one is closed', async () => {
@@ -103,7 +115,8 @@ describe('openHeritagePersonNote', () => {
 		await t.open('b');
 		const side = t.leaves.filter(l => l.root === t.right);
 		expect(side).toHaveLength(1);
-		expect(side[0].file).toBe('B.md');
+		expect(side[0].viewType).toBe('cr-person-profile');
+		expect(side[0].profileId).toBe('b');
 	});
 
 	it('opens a new tab with the modifier or the new-tab preference', async () => {

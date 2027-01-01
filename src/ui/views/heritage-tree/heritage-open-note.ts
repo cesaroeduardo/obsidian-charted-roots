@@ -3,6 +3,7 @@
  * The full view and embedded code blocks share one right-sidebar leaf.
  */
 import { Notice, View, type App, type TFile, type WorkspaceLeaf } from 'obsidian';
+const VIEW_TYPE_PERSON_PROFILE = 'cr-person-profile';
 
 export type HeritageClickOpen = 'sidebar' | 'tab';
 
@@ -30,7 +31,7 @@ function findPreview(app: App, sourceLeaf?: WorkspaceLeaf): WorkspaceLeaf | null
 		if (leaf === sourceLeaf) return;
 		if (leaf.getRoot() !== ws.rightSplit) return;
 		const type = leaf.getViewState().type;
-		if (type !== 'markdown' && type !== 'empty') return;
+		if (type !== 'markdown' && type !== 'empty' && type !== VIEW_TYPE_PERSON_PROFILE) return;
 		if (leaf === known) knownAlive = true;
 		if (!marked && (leaf as PreviewLeaf)[MARKER] === true) marked = leaf;
 	});
@@ -50,7 +51,7 @@ export function resolveHeritagePersonFile(app: App, graph: FamilyLookup, crId: s
 	return null;
 }
 
-async function openInSidebar(app: App, file: TFile, sourceLeaf?: WorkspaceLeaf): Promise<void> {
+async function openInSidebar(app: App, file: TFile, crId: string, sourceLeaf?: WorkspaceLeaf): Promise<void> {
 	const ws = app.workspace;
 	const previousLeaf = sourceLeaf ?? ws.getActiveViewOfType(View)?.leaf ?? null;
 	const activeDoc = ws.containerEl?.ownerDocument;
@@ -74,7 +75,19 @@ async function openInSidebar(app: App, file: TFile, sourceLeaf?: WorkspaceLeaf):
 	(leaf as PreviewLeaf)[MARKER] = true;
 
 	try {
-		await leaf.openFile(file, { active: false });
+		if (!crId) {
+			await leaf.openFile(file, { active: false });
+		} else {
+			await leaf.setViewState({
+				type: VIEW_TYPE_PERSON_PROFILE,
+				active: false,
+				state: { crId },
+			});
+			const profile = leaf.view as (WorkspaceLeaf['view'] & { showPerson?: (id: string) => Promise<void> }) | undefined;
+			if (profile && typeof profile.showPerson === 'function') {
+				await profile.showPerson(crId);
+			}
+		}
 		const right = ws.rightSplit as unknown as { collapsed?: boolean; expand?: () => void };
 		if (right.collapsed && typeof right.expand === 'function') {
 			right.expand();
@@ -124,7 +137,7 @@ export async function openHeritagePersonNote(options: {
 
 	// Serialize sidebar updates so quick clicks cannot create multiple leaves.
 	const previous = queues.get(app) ?? Promise.resolve();
-	const next = previous.catch(() => undefined).then(() => openInSidebar(app, file, options.sourceLeaf));
+	const next = previous.catch(() => undefined).then(() => openInSidebar(app, file, crId, options.sourceLeaf));
 	queues.set(app, next);
 	try {
 		await next;

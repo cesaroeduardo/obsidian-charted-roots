@@ -2,6 +2,7 @@
  * Build a MyHeritage-style heritage tree model from FamilyGraphService data.
  */
 
+import { presumedDeceasedByAge } from './heritage-dates';
 import type { FamilyGraphService, PersonNode } from '../../../core/family-graph';
 import type {
 	HeritagePersonCard,
@@ -61,7 +62,7 @@ function toCard(
 ): HeritagePersonCard {
 	const birthYear = extractYear(person.birthDate);
 	const deathYear = extractYear(person.deathDate);
-	const isLiving = person.cr_living === true || (person.cr_living !== false && !deathYear);
+	const isLiving = (person.cr_living === true || (person.cr_living !== false && !deathYear)) && !presumedDeceasedByAge(person.birthDate ? String(person.birthDate) : null, person.deathDate ? String(person.deathDate) : null);
 
 	return {
 		crId: person.crId,
@@ -79,6 +80,7 @@ function toCard(
 		fatherCrId: person.fatherCrId ?? null,
 		motherCrId: person.motherCrId ?? null,
 		spouseCrIds: [...(person.spouseCrIds ?? [])],
+		unions: (person.spouses ?? []).map(spouse => ({ spouseCrId: spouse.personId, status: spouse.marriageStatus, start: spouse.marriageDate, end: spouse.divorceDate, type: spouse.marriageType })),
 		childrenCrIds: [...(person.childrenCrIds ?? [])],
 		branch: branchForSosa(sosa),
 	};
@@ -308,6 +310,65 @@ function enrichWithSpouses(
 	return [...people, ...extras];
 }
 
+
+function collectDescendants(
+	familyGraph: FamilyGraphService,
+	root: PersonNode,
+	resolveAvatarUrl?: (person: PersonNode) => string | null
+): { people: HeritagePersonCard[]; placeholders: HeritagePlaceholder[] } {
+	const all = familyGraph.getAllPeople();
+	const byId = new Map(all.map(person => [person.crId, person]));
+	const childrenOf = new Map<string, string[]>();
+	const add = (parentId: string | undefined, childId: string) => {
+		if (!parentId || parentId === childId || !byId.has(parentId) || !byId.has(childId)) return;
+		const list = childrenOf.get(parentId) ?? [];
+		if (!list.includes(childId)) list.push(childId);
+		childrenOf.set(parentId, list);
+	};
+	for (const person of all) {
+		add(person.fatherCrId, person.crId);
+		add(person.motherCrId, person.crId);
+		for (const parentId of person.parentCrIds ?? []) add(parentId, person.crId);
+		for (const childId of person.childrenCrIds ?? []) add(person.crId, childId);
+	}
+
+	const people: HeritagePersonCard[] = [];
+	const seen = new Set<string>();
+	const queue: Array<{ person: PersonNode; generation: number }> = [{ person: root, generation: 0 }];
+	for (let index = 0; index < queue.length; index++) {
+		const current = queue[index];
+		if (seen.has(current.person.crId) || current.generation > 12) continue;
+		seen.add(current.person.crId);
+		people.push(toCard(current.person, current.generation, current.generation + 1, resolveAvatarUrl));
+		if (current.generation >= 12) continue;
+		for (const childId of childrenOf.get(current.person.crId) ?? []) {
+			const child = byId.get(childId);
+			if (child && !seen.has(child.crId)) queue.push({ person: child, generation: current.generation + 1 });
+		}
+	}
+
+	const included = new Set(people.map(person => person.crId));
+	const extras: HeritagePersonCard[] = [];
+	for (const card of people) {
+		const source = byId.get(card.crId);
+		if (!source) continue;
+		const spouseIds = new Set(source.spouseCrIds ?? []);
+		for (const other of all) {
+			if (other.spouseCrIds?.includes(source.crId)) spouseIds.add(other.crId);
+		}
+		for (const spouseId of spouseIds) {
+			if (included.has(spouseId)) continue;
+			const spouse = byId.get(spouseId);
+			if (!spouse) continue;
+			included.add(spouseId);
+			const spouseCard = toCard(spouse, card.generation, card.sosa, resolveAvatarUrl);
+			spouseCard.branch = card.branch;
+			extras.push(spouseCard);
+		}
+	}
+	return { people: [...people, ...extras], placeholders: [] };
+}
+
 export function buildHeritageTreeModel(options: {
 	familyGraph: FamilyGraphService;
 	rootCrId: string;
@@ -325,6 +386,8 @@ export function buildHeritageTreeModel(options: {
 
 	if (view === 'family') {
 		({ people, placeholders } = collectFamilyNetwork(familyGraph, root, maxGen, resolveAvatarUrl));
+	} else if (view === 'descendants') {
+		({ people, placeholders } = collectDescendants(familyGraph, root, resolveAvatarUrl));
 	} else {
 		({ people, placeholders } = collectAncestors(familyGraph, root, maxGen, resolveAvatarUrl));
 		people = enrichWithSpouses(familyGraph, people, resolveAvatarUrl);

@@ -1,6 +1,6 @@
 import type { PersonNode } from '../../../core/family-graph';
 
-export type HeritageTreeViewMode = 'family' | 'pedigree' | 'fan';
+export type HeritageTreeViewMode = 'family' | 'pedigree' | 'fan' | 'descendants';
 
 export interface HeritagePersonCard {
 	crId: string;
@@ -20,6 +20,7 @@ export interface HeritagePersonCard {
 	motherCrId: string | null;
 	spouseCrIds: string[];
 	childrenCrIds: string[];
+	unions?: Array<{ spouseCrId: string; status?: string; start?: string; end?: string; type?: string }>;
 	/** Branch color key for pedigree/fan (paternal-gf, paternal-gm, maternal-gf, maternal-gm) */
 	branch: 'root' | 'paternal' | 'maternal' | 'paternal-gf' | 'paternal-gm' | 'maternal-gf' | 'maternal-gm';
 }
