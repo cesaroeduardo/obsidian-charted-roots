@@ -145,3 +145,34 @@ export async function openHeritagePersonNote(options: {
 		if (queues.get(app) === next) queues.delete(app);
 	}
 }
+
+/** Update only existing profile panels; searching must not open a closed sidebar. */
+export async function syncOpenHeritageProfiles(app: App, crId: string): Promise<void> {
+	const update = async (): Promise<void> => {
+		const leaves: WorkspaceLeaf[] = [];
+		app.workspace.iterateAllLeaves(leaf => {
+			if (leaf.getViewState().type === VIEW_TYPE_PERSON_PROFILE) leaves.push(leaf);
+		});
+		for (const leaf of leaves) {
+			let alive = false;
+			app.workspace.iterateAllLeaves(candidate => {
+				if (candidate === leaf && candidate.getViewState().type === VIEW_TYPE_PERSON_PROFILE) alive = true;
+			});
+			if (!alive) continue;
+			if (leaf.isDeferred) await leaf.loadIfDeferred();
+			const profile = leaf.view as (WorkspaceLeaf['view'] & { showPerson?: (id: string) => Promise<void> });
+			if (leaf.getViewState().type === VIEW_TYPE_PERSON_PROFILE && typeof profile.showPerson === 'function') {
+				await profile.showPerson(crId);
+			}
+		}
+		if (leaves.length > 0) app.workspace.requestSaveLayout?.();
+	};
+	const previous = queues.get(app) ?? Promise.resolve();
+	const next = previous.catch(() => undefined).then(update);
+	queues.set(app, next);
+	try {
+		await next;
+	} finally {
+		if (queues.get(app) === next) queues.delete(app);
+	}
+}

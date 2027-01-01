@@ -127,3 +127,31 @@ describe('openHeritagePersonNote', () => {
 		expect(t.leaves.filter(l => l.root === t.root).map(l => l.file)).toEqual([null, 'A.md', 'B.md']);
 	});
 });
+
+describe('syncOpenHeritageProfiles', () => {
+	it('does nothing when the profile sidebar is closed', async () => {
+		const { syncOpenHeritageProfiles } = await import('../src/ui/views/heritage-tree/heritage-open-note');
+		const t = setup();
+		await syncOpenHeritageProfiles(t.app, 'a');
+		expect(t.leaves).toHaveLength(1);
+		expect(t.right.collapsed).toBe(true);
+	});
+
+	it('updates an existing profile, including a deferred one', async () => {
+		const { syncOpenHeritageProfiles } = await import('../src/ui/views/heritage-tree/heritage-open-note');
+		const t = setup();
+		const leaf = t.makeLeaf(t.right);
+		leaf.viewType = 'cr-person-profile';
+		let loaded = false;
+		Object.assign(leaf, {
+			isDeferred: true,
+			async loadIfDeferred() { loaded = true; },
+			view: { async showPerson(id: string) { leaf.profileId = id; } },
+		});
+		await syncOpenHeritageProfiles(t.app, 'a');
+		expect(loaded).toBe(true);
+		expect(leaf.profileId).toBe('a');
+		expect(t.leaves).toHaveLength(2);
+		expect(t.workspace.activeLeaf).toBe(t.tree);
+	});
+});

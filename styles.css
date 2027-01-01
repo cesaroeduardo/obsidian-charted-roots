@@ -8,7 +8,7 @@
  * GitHub: https://github.com/banisterious/obsidian-charted-roots
  *
  * BUILD INFORMATION:
- * - Generated: 2027-01-01 18:25:04 UTC
+ * - Generated: 2027-01-01 18:28:31 UTC
  * - Components: 53 files
  * - Build System: Node.js CSS Build Script v1.0.0
  *
@@ -20421,7 +20421,7 @@ settings:
    COMPONENT: PERSON-PROFILE.CSS
    ========================================================================== */
 
-/* Component Size: 758 lines, 14.55 KB */
+/* Component Size: 825 lines, 15.92 KB */
 
 /* Instagram-style person profile in the right sidebar */
 
@@ -21179,6 +21179,73 @@ settings:
   color: var(--text-muted);
   font-size: 12px;
   font-weight: 400;
+}
+
+/* Clickable unions and their children */
+.cr-person-profile .cr-pp-union {
+  box-sizing: border-box;
+  align-self: stretch;
+  width: 100%;
+  padding: 8px;
+  border: 1px solid var(--background-modifier-border);
+  border-radius: 12px;
+  cursor: pointer;
+  transition: background-color 120ms ease;
+}
+
+.cr-person-profile .cr-pp-union:hover {
+  background: var(--background-modifier-hover);
+}
+
+.cr-person-profile .cr-pp-union-info {
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+}
+
+.cr-person-profile .cr-pp-union-children {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.cr-person-profile .cr-pp-union-child {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  flex: 0 0 30px;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border-radius: 50%;
+  cursor: pointer;
+  font-weight: 400;
+}
+
+.cr-person-profile .cr-pp-union-child .cr-pp-mini {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  min-width: 30px;
+  min-height: 30px;
+  max-width: 30px;
+  max-height: 30px;
+  border-radius: 50%;
+  overflow: hidden;
+}
+
+.cr-person-profile .cr-pp-union-child:hover {
+  background: var(--background-modifier-border);
+  outline: 1px solid var(--text-muted);
+  outline-offset: 1px;
+}
+
+.cr-person-profile .cr-pp-union-child:focus-visible {
+  outline: 2px solid var(--interactive-accent);
+  outline-offset: 2px;
 }
 
 
@@ -44309,11 +44376,11 @@ body.cr-media-linker-active .suggestion-container {
    ========================================================================== */
 
 /*
- * Build completed: 2027-01-01 18:25:04 UTC
+ * Build completed: 2027-01-01 18:28:31 UTC
  * Components processed: 53
- * Total lines: 43813
- * Total size: 903.27 KB
- * Build duration: 0.01 seconds
+ * Total lines: 43880
+ * Total size: 904.64 KB
+ * Build duration: 0.03 seconds
  *
  * Component breakdown:
  * - variables.css: 83 lines, 2.53 KB
@@ -44337,7 +44404,7 @@ body.cr-media-linker-active .suggestion-container {
  * - relationship-calculator.css: 302 lines, 5.27 KB
  * - family-chart-view.css: 1551 lines, 40.94 KB
  * - heritage-tree.css: 1683 lines, 38.41 KB
- * - person-profile.css: 758 lines, 14.55 KB
+ * - person-profile.css: 825 lines, 15.92 KB
  * - birthday-calendar.css: 497 lines, 10.11 KB
  * - family-chart-export.css: 699 lines, 14.78 KB
  * - report-wizard.css: 908 lines, 19.89 KB

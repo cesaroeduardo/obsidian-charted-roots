@@ -20,6 +20,7 @@ interface PersonProfileState {
 
 export class PersonProfileView extends ItemView {
 	private crId: string | null = null;
+	private renderSequence = 0;
 
 	constructor(leaf: WorkspaceLeaf, private readonly plugin: CanvasRootsPlugin) {
 		super(leaf);
@@ -81,6 +82,7 @@ export class PersonProfileView extends ItemView {
 	}
 
 	private async renderProfile(): Promise<void> {
+		const sequence = ++this.renderSequence;
 		const container = this.contentEl;
 		container.empty();
 		container.addClass('cr-person-profile-view');
@@ -105,6 +107,8 @@ export class PersonProfileView extends ItemView {
 			avatarUrl: (item) => this.avatarUrl(item),
 			rootCrId: defaultHeritageRoot(this.plugin.settings.defaultRootPersonCrId, id => !!graph.getPersonByCrId(id)),
 		});
+		// A newer selection may have started while this note was being read.
+		if (sequence !== this.renderSequence) return;
 		if (!data) {
 			container.createDiv({ cls: 'cr-pp-empty', text: 'Pessoa não encontrada.' });
 			return;

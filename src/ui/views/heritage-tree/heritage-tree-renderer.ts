@@ -443,7 +443,8 @@ export class HeritageTreeRenderer {
 			input.value = '';
 			close();
 			this.host.focus({ preventScroll: true });
-			search.select(person.crId);
+			if (search.selectSearchResult) search.selectSearchResult(person.crId);
+			else search.select(person.crId);
 		};
 		const draw = () => {
 			list.empty();

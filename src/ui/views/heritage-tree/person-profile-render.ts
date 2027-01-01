@@ -175,12 +175,37 @@ export function renderPersonProfile(
 			avatar(button, union.partner, 'cr-pp-mini');
 			button.createDiv({ cls: 'cr-pp-person-name', text: union.partner.name });
 			button.addEventListener('click', () => actions.onOpenRelative?.(union.partner.crId));
+			setTooltip(button, union.partner.name);
+			row.addEventListener('click', () => actions.onOpenRelative?.(union.partner.crId));
+			button.addEventListener('click', (event) => event.stopPropagation());
 			if (union.typeLabel || union.dates || union.children.length > 0) {
 				const info = row.createDiv({ cls: 'cr-pp-union-info' });
 				if (union.typeLabel) info.createDiv({ cls: 'cr-pp-union-type', text: union.typeLabel });
 				if (union.dates) info.createDiv({ cls: 'cr-pp-union-dates', text: union.dates });
 				if (union.children.length > 0) {
-					info.createDiv({ cls: 'cr-pp-union-children', text: 'Filhos: ' + union.children.map(child => child.name).join(', ') });
+					const children = info.createDiv({
+						cls: 'cr-pp-union-children',
+						attr: { role: 'group', 'aria-label': 'Filhos com ' + union.partner.name },
+					});
+					children.createSpan({ cls: 'cr-pp-union-children-label', text: 'Filhos:' });
+					for (const child of union.children) {
+						const childButton = children.createDiv({
+							cls: 'cr-pp-union-child',
+							attr: { role: 'button', tabindex: '0', 'aria-label': child.name },
+						});
+						const childAvatar = avatar(childButton, child, 'cr-pp-mini');
+						childAvatar.setAttribute('aria-hidden', 'true');
+						setTooltip(childButton, child.name);
+						const openChild = (event: Event): void => {
+							event.preventDefault();
+							event.stopPropagation();
+							actions.onOpenRelative?.(child.crId);
+						};
+						childButton.addEventListener('click', openChild);
+						childButton.addEventListener('keydown', (event) => {
+							if (event.key === 'Enter' || event.key === ' ') openChild(event);
+						});
+					}
 				}
 			}
 		}

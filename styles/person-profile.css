@@ -755,3 +755,70 @@
   font-size: 12px;
   font-weight: 400;
 }
+
+/* Clickable unions and their children */
+.cr-person-profile .cr-pp-union {
+  box-sizing: border-box;
+  align-self: stretch;
+  width: 100%;
+  padding: 8px;
+  border: 1px solid var(--background-modifier-border);
+  border-radius: 12px;
+  cursor: pointer;
+  transition: background-color 120ms ease;
+}
+
+.cr-person-profile .cr-pp-union:hover {
+  background: var(--background-modifier-hover);
+}
+
+.cr-person-profile .cr-pp-union-info {
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+}
+
+.cr-person-profile .cr-pp-union-children {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.cr-person-profile .cr-pp-union-child {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  flex: 0 0 30px;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border-radius: 50%;
+  cursor: pointer;
+  font-weight: 400;
+}
+
+.cr-person-profile .cr-pp-union-child .cr-pp-mini {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  min-width: 30px;
+  min-height: 30px;
+  max-width: 30px;
+  max-height: 30px;
+  border-radius: 50%;
+  overflow: hidden;
+}
+
+.cr-person-profile .cr-pp-union-child:hover {
+  background: var(--background-modifier-border);
+  outline: 1px solid var(--text-muted);
+  outline-offset: 1px;
+}
+
+.cr-person-profile .cr-pp-union-child:focus-visible {
+  outline: 2px solid var(--interactive-accent);
+  outline-offset: 2px;
+}
