@@ -1708,9 +1708,9 @@ function renderHeritageTreePreferencesCard(
 
 	new Setting(content)
 		.setName('Pessoa raiz padrão (cr_id)')
-		.setDesc('Exemplo: eduardo-de-cesaro')
+		.setDesc('Exemplo: ernesto-de-cordova')
 		.addText(text => text
-			.setPlaceholder('eduardo-de-cesaro')
+			.setPlaceholder('ernesto-de-cordova')
 			.setValue(plugin.settings.defaultRootPersonCrId || '')
 			.onChange(async (value) => {
 				plugin.settings.defaultRootPersonCrId = value.trim();

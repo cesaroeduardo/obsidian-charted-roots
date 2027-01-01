@@ -41,15 +41,15 @@ describe('heritage life dates', () => {
 	const today = new Date(2027, 0, 1, 12);
 
 	it.each(['family', 'pedigree', 'fan'] as const)('shows full birth dates and current age in %s', view => {
-		expect(label('1995-11-22', undefined, undefined, view, today)).toBe('22/11/1995 · 31 anos');
+		expect(label('1994-11-21', undefined, undefined, view, today)).toBe('21/11/1994 · 32 anos');
 	});
 
 	it('uses the current date by default and changes age on the birthday', () => {
 		vi.useFakeTimers();
-		vi.setSystemTime(new Date(2026, 10, 21, 23, 30));
-		expect(label('1995-11-22')).toBe('22/11/1995 · 30 anos');
-		vi.setSystemTime(new Date(2026, 10, 22, 0, 10));
-		expect(label('1995-11-22')).toBe('22/11/1995 · 31 anos');
+		vi.setSystemTime(new Date(2026, 10, 20, 23, 30));
+		expect(label('1994-11-21')).toBe('21/11/1994 · 31 anos');
+		vi.setSystemTime(new Date(2026, 10, 21, 0, 10));
+		expect(label('1994-11-21')).toBe('21/11/1994 · 32 anos');
 	});
 
 	it('shows approximate ages for year-only and circa dates', () => {
@@ -66,12 +66,12 @@ describe('heritage life dates', () => {
 
 	it('shows birth, death and age at death', () => {
 		expect(label('1956', '1997', undefined, 'family', today)).toBe('1956 – 1997 · ~41 anos');
-		expect(label('1956-11-22', '1997-11-21', undefined, 'family', today))
-			.toBe('22/11/1956 – 21/11/1997 · 40 anos');
-		expect(label('1956-11-22', '1997-11-22', undefined, 'family', today))
-			.toBe('22/11/1956 – 22/11/1997 · 41 anos');
-		expect(label('1982-11-18', '1992', undefined, 'family', today))
-			.toBe('18/11/1982 – 1992 · ~10 anos');
+		expect(label('1956-11-21', '1997-11-20', undefined, 'family', today))
+			.toBe('21/11/1956 – 20/11/1997 · 40 anos');
+		expect(label('1956-11-21', '1997-11-21', undefined, 'family', today))
+			.toBe('21/11/1956 – 21/11/1997 · 41 anos');
+		expect(label('1982-11-16', '1992', undefined, 'family', today))
+			.toBe('16/11/1982 – 1992 · ~10 anos');
 	});
 
 	it('marks deceased people when dates are missing', () => {
@@ -82,10 +82,10 @@ describe('heritage life dates', () => {
 	});
 
 	it('supports Brazilian and other written date formats', () => {
-		expect(label('22/11/1995', undefined, undefined, 'family', today)).toBe('22/11/1995 · 31 anos');
-		expect(label('22 NOV 1995', undefined, undefined, 'family', today)).toBe('22/11/1995 · 31 anos');
-		expect(label('22 de novembro de 1995', undefined, undefined, 'family', today)).toBe('22/11/1995 · 31 anos');
-		expect(label('1995-11-22T10:30:00', undefined, undefined, 'family', today)).toBe('22/11/1995 · 31 anos');
+		expect(label('21/11/1994', undefined, undefined, 'family', today)).toBe('21/11/1994 · 32 anos');
+		expect(label('21 NOV 1994', undefined, undefined, 'family', today)).toBe('21/11/1994 · 32 anos');
+		expect(label('21 de novembro de 1994', undefined, undefined, 'family', today)).toBe('21/11/1994 · 32 anos');
+		expect(label('1994-11-21T10:30:00', undefined, undefined, 'family', today)).toBe('21/11/1994 · 32 anos');
 	});
 
 	it('handles leap days, singular ages and inconsistent dates', () => {

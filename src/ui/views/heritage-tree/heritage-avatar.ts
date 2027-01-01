@@ -4,7 +4,7 @@
  * `foto` (raw or aliased onto media) wins, then the first image in `media`.
  * Wikilinks are resolved with metadataCache.getFirstLinkpathDest from the
  * person note path. Paths written relative to the notes' parent folder
- * (sibling of `Pessoas/`, e.g. `Fotos/MyHeritage/...`) are tried next.
+ * (sibling of `Pessoas/`, e.g. `Fotos/Album/...`) are tried next.
  */
 
 import { parseMediaRefs } from '../../../core/media-service';

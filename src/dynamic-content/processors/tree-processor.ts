@@ -5,7 +5,7 @@
  * MyHeritage-style family / pedigree / fan views.
  *
  * ```charted-roots-tree
- * root: eduardo-de-cesaro
+ * root: ernesto-de-cordova
  * view: family
  * generations: 5
  * ```

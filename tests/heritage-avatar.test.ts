@@ -9,9 +9,9 @@ import {
 	type AvatarLookup,
 } from '../src/ui/views/heritage-tree/heritage-avatar';
 
-const NOTE = '02 - Areas/Família/Árvore genealógica/Pessoas/Elisa Silvestrin.md';
-const PHOTO = '02 - Areas/Família/Árvore genealógica/Fotos/MyHeritage/Elisa Silvestrin - Elisa Silvestrin.jpg';
-const LINK = 'Fotos/MyHeritage/Elisa Silvestrin - Elisa Silvestrin.jpg';
+const NOTE = 'Demo/Família/Árvore genealógica/Pessoas/Ester Salgado.md';
+const PHOTO = 'Demo/Família/Árvore genealógica/Fotos/Album/Ester Salgado - Ester Salgado.jpg';
+const LINK = 'Fotos/Album/Ester Salgado - Ester Salgado.jpg';
 
 function file(path: string): AvatarFile {
 	return { path };
@@ -61,14 +61,14 @@ describe('heritage avatar resolution', () => {
 	});
 
 	it('resolves foto first, then media, including a plain accented filename', () => {
-		const accented = '02 - Areas/Família/Árvore genealógica/Fotos/José.png';
+		const accented = 'Demo/Família/Árvore genealógica/Fotos/José.png';
 		const lookup: AvatarLookup = {
 			getByPath: (path) => (path.endsWith('José.png') || path === accented ? file(accented) : null),
 			getFirstLinkpathDest: () => null,
 		};
 		const resolved = resolvePersonAvatarFile({
 			frontmatter: {
-				media: ['[[Fotos/MyHeritage/Elisa Silvestrin - Elisa Silvestrin.jpg]]'],
+				media: ['[[Fotos/Album/Ester Salgado - Ester Salgado.jpg]]'],
 				foto: 'José.png',
 			},
 			sourcePath: NOTE,
@@ -78,8 +78,8 @@ describe('heritage avatar resolution', () => {
 	});
 
 	it('builds initials and skips particles', () => {
-		expect(avatarInitials('Elisa Silvestrin')).toBe('ES');
-		expect(avatarInitials('Eduardo de Cesaro')).toBe('EC');
-		expect(avatarInitials('Giovanni (João) Rodegher')).toBe('GR');
+		expect(avatarInitials('Ester Salgado')).toBe('ES');
+		expect(avatarInitials('Ernesto de Cordova')).toBe('EC');
+		expect(avatarInitials('Gustavo (João) Rinaldo')).toBe('GR');
 	});
 });

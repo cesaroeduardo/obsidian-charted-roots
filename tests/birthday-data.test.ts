@@ -13,21 +13,21 @@ function person(id: string, extra: Partial<PersonNode> = {}): PersonNode {
 
 describe('birthday calendar data', () => {
 	it('parses ISO and Brazilian dates', () => {
-		expect(parseBirthdayDate('1995-11-22')).toMatchObject({ year: 1995, month: 11, day: 22, text: '22/11/1995' });
-		expect(parseBirthdayDate('22/11/1995')).toMatchObject({ year: 1995, month: 11, day: 22 });
+		expect(parseBirthdayDate('1994-11-21')).toMatchObject({ year: 1994, month: 11, day: 21, text: '21/11/1994' });
+		expect(parseBirthdayDate('21/11/1994')).toMatchObject({ year: 1994, month: 11, day: 21 });
 		expect(parseBirthdayDate('1956')).toMatchObject({ year: 1956, month: null, day: null });
 	});
 
 	it('shows births by default data and death anniversaries only when requested', () => {
 		const people = [
-			person('eduardo', { name: 'Eduardo', birthDate: '1995-11-22', cr_living: true }),
-			person('modesto', { name: 'Modesto', birthDate: '1913-10-23', deathDate: '1967-04-19', cr_living: false }),
+			person('ernesto', { name: 'Ernesto', birthDate: '1994-11-21', cr_living: true }),
+			person('marcelo', { name: 'Marcelo', birthDate: '1913-10-25', deathDate: '1967-04-21', cr_living: false }),
 		];
 		const births = collectBirthdayEntries(people, { births: true, deaths: false, deceased: true, year: 2027 });
-		expect(births.map(e => e.crId)).toEqual(['modesto', 'eduardo']);
+		expect(births.map(e => e.crId)).toEqual(['marcelo', 'ernesto']);
 		expect(births.every(e => e.kind === 'birth')).toBe(true);
-		expect(birthdayAgeLabel(births.find(e => e.crId === 'eduardo')!)).toBe('faz 32 anos');
-		expect(birthdayAgeLabel(births.find(e => e.crId === 'modesto')!)).toBe('nasceu há 114 anos');
+		expect(birthdayAgeLabel(births.find(e => e.crId === 'ernesto')!)).toBe('faz 33 anos');
+		expect(birthdayAgeLabel(births.find(e => e.crId === 'marcelo')!)).toBe('nasceu há 114 anos');
 
 		const deaths = collectBirthdayEntries(people, { births: false, deaths: true, deceased: true, year: 2027 });
 		expect(deaths).toHaveLength(1);

@@ -1,6 +1,6 @@
 /**
  * Fold text for accent-insensitive search matching.
- * "João" / "Joao", "Cesaro" / "Césaro" compare equal after folding.
+ * "João" / "Joao", "Cordova" / "Córdova" compare equal after folding.
  */
 export function foldSearchText(value: string): string {
 	return value

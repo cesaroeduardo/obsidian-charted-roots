@@ -67,7 +67,6 @@ export function defaultHeritageRoot(
 ): string | null {
 	const preferred = configured?.trim();
 	if (preferred && exists(preferred)) return preferred;
-	if (exists('eduardo-de-cesaro')) return 'eduardo-de-cesaro';
 	return preferred || null;
 }
 
