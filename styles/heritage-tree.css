@@ -1,20 +1,26 @@
-/* MyHeritage-inspired heritage tree (Família / Pedigree / Leque) */
+/* Heritage tree — inherits Obsidian theme tokens (e.g. "mono black / Monochrome Charcoal").
+   Sex/branch colors are thin accents only; cards stay neutral for WCAG AA contrast. */
 
 .cr-heritage-tree {
-  --cr-ht-bg: linear-gradient(180deg, #f4f6f8 0%, #e9eef3 100%);
-  --cr-ht-card-bg: #ffffff;
-  --cr-ht-male: #7eb6d9;
-  --cr-ht-female: #e8a0b0;
-  --cr-ht-living: #3ecf8e;
-  --cr-ht-ink: #243041;
-  --cr-ht-muted: #6b7a8c;
-  --cr-ht-line: #c5ced8;
-  --cr-ht-branch-paternal: #b7d7ea;
-  --cr-ht-branch-paternal-gf: #9ec9e6;
-  --cr-ht-branch-paternal-gm: #c5e3c8;
-  --cr-ht-branch-maternal: #f2c4c4;
-  --cr-ht-branch-maternal-gf: #f0b4a8;
-  --cr-ht-branch-maternal-gm: #f3dfb4;
+  --cr-ht-bg: var(--background-primary);
+  --cr-ht-surface: var(--background-secondary);
+  --cr-ht-card-bg: var(--background-primary);
+  --cr-ht-ink: var(--text-normal);
+  --cr-ht-muted: var(--text-muted);
+  --cr-ht-faint: var(--text-faint);
+  --cr-ht-border: var(--background-modifier-border);
+  --cr-ht-accent: var(--interactive-accent);
+  --cr-ht-on-accent: var(--text-on-accent);
+  --cr-ht-male: color-mix(in srgb, var(--text-muted) 70%, var(--text-normal));
+  --cr-ht-female: color-mix(in srgb, var(--text-muted) 55%, var(--text-normal));
+  --cr-ht-living: var(--color-green, #3ecf8e);
+  --cr-ht-line: var(--background-modifier-border);
+  --cr-ht-branch-paternal: color-mix(in srgb, var(--text-muted) 18%, transparent);
+  --cr-ht-branch-paternal-gf: color-mix(in srgb, var(--text-muted) 22%, transparent);
+  --cr-ht-branch-paternal-gm: color-mix(in srgb, var(--text-muted) 14%, transparent);
+  --cr-ht-branch-maternal: color-mix(in srgb, var(--text-faint) 22%, transparent);
+  --cr-ht-branch-maternal-gf: color-mix(in srgb, var(--text-faint) 26%, transparent);
+  --cr-ht-branch-maternal-gm: color-mix(in srgb, var(--text-faint) 18%, transparent);
   position: relative;
   display: flex;
   flex-direction: column;
@@ -23,7 +29,7 @@
   min-height: 420px;
   background: var(--cr-ht-bg);
   overflow: hidden;
-  font-family: "Source Sans 3", "Segoe UI", "Helvetica Neue", sans-serif;
+  font-family: var(--font-interface);
   color: var(--cr-ht-ink);
 }
 
@@ -33,9 +39,8 @@
   justify-content: space-between;
   gap: 12px;
   padding: 10px 14px;
-  background: rgba(255, 255, 255, 0.82);
-  backdrop-filter: blur(8px);
-  border-bottom: 1px solid rgba(36, 48, 65, 0.08);
+  background: var(--cr-ht-surface);
+  border-bottom: 1px solid var(--cr-ht-border);
   z-index: 2;
   flex-wrap: wrap;
 }
@@ -52,11 +57,13 @@
   font-size: 13px;
   color: var(--cr-ht-muted);
   font-variant-numeric: tabular-nums;
+  font-weight: 500;
 }
 
 .cr-heritage-switcher {
   display: inline-flex;
-  background: #eef2f6;
+  background: color-mix(in srgb, var(--cr-ht-border) 55%, var(--cr-ht-surface));
+  border: 1px solid var(--cr-ht-border);
   border-radius: 10px;
   padding: 3px;
   gap: 2px;
@@ -73,10 +80,14 @@
   cursor: pointer;
 }
 
-.cr-heritage-switcher-btn.is-active {
-  background: #fff;
+.cr-heritage-switcher-btn:hover {
   color: var(--cr-ht-ink);
-  box-shadow: 0 1px 2px rgba(36, 48, 65, 0.08);
+}
+
+.cr-heritage-switcher-btn.is-active {
+  background: var(--cr-ht-card-bg);
+  color: var(--cr-ht-ink);
+  box-shadow: 0 0 0 1px var(--cr-ht-border);
 }
 
 .cr-heritage-generations {
@@ -85,14 +96,16 @@
   gap: 6px;
   font-size: 13px;
   color: var(--cr-ht-muted);
+  font-weight: 500;
 }
 
 .cr-heritage-generations-select {
-  border: 1px solid var(--cr-ht-line);
+  border: 1px solid var(--cr-ht-border);
   border-radius: 8px;
   padding: 4px 8px;
-  background: #fff;
+  background: var(--cr-ht-card-bg);
   color: var(--cr-ht-ink);
+  font-weight: 600;
 }
 
 .cr-heritage-tool-btn {
@@ -101,15 +114,16 @@
   justify-content: center;
   width: 34px;
   height: 34px;
-  border: 1px solid rgba(36, 48, 65, 0.08);
+  border: 1px solid var(--cr-ht-border);
   border-radius: 999px;
-  background: #fff;
+  background: var(--cr-ht-card-bg);
   color: var(--cr-ht-ink);
   cursor: pointer;
 }
 
 .cr-heritage-tool-btn:hover {
-  background: #f7fafc;
+  background: var(--background-modifier-hover);
+  color: var(--cr-ht-ink);
 }
 
 .cr-heritage-fab {
@@ -128,6 +142,12 @@
   overflow: hidden;
   cursor: grab;
   touch-action: none;
+  background: radial-gradient(
+      circle at 1px 1px,
+      color-mix(in srgb, var(--cr-ht-border) 70%, transparent) 1px,
+      transparent 0
+    )
+    0 0 / 18px 18px;
 }
 
 .cr-heritage-viewport:active {
@@ -140,75 +160,81 @@
   padding: 24px;
 }
 
-/* Person cards */
+/* Person cards — neutral surface, sex as thin left accent only */
 .cr-ht-card {
   display: flex;
   align-items: center;
   gap: 10px;
-  min-width: 148px;
-  max-width: 220px;
+  min-width: 156px;
+  max-width: 240px;
   padding: 8px 12px 8px 8px;
   background: var(--cr-ht-card-bg);
-  border: 1.5px solid var(--cr-ht-line);
-  border-radius: 12px;
-  box-shadow: 0 1px 2px rgba(36, 48, 65, 0.04);
+  border: 1px solid var(--cr-ht-border);
+  border-radius: 10px;
+  box-shadow: none;
   cursor: pointer;
   transition:
-    transform 160ms ease,
-    box-shadow 160ms ease;
+    border-color 140ms ease,
+    background-color 140ms ease;
 }
 
-.cr-ht-card:hover {
-  transform: translateY(-1px);
-  box-shadow: 0 6px 16px rgba(36, 48, 65, 0.1);
+.cr-ht-card:hover,
+.cr-ht-card:focus-visible {
+  border-color: var(--cr-ht-accent);
+  outline: none;
+  background: color-mix(in srgb, var(--cr-ht-card-bg) 88%, var(--cr-ht-accent));
 }
 
 .cr-ht-card.is-male {
-  border-color: var(--cr-ht-male);
+  border-left: 3px solid var(--cr-ht-male);
 }
 
 .cr-ht-card.is-female {
-  border-color: var(--cr-ht-female);
+  border-left: 3px solid var(--cr-ht-female);
 }
 
 .cr-ht-card.branch-paternal,
-.cr-ht-card.branch-paternal-gf {
-  background: color-mix(in srgb, var(--cr-ht-branch-paternal) 35%, white);
-}
-
-.cr-ht-card.branch-paternal-gm {
-  background: color-mix(in srgb, var(--cr-ht-branch-paternal-gm) 35%, white);
-}
-
+.cr-ht-card.branch-paternal-gf,
+.cr-ht-card.branch-paternal-gm,
 .cr-ht-card.branch-maternal,
-.cr-ht-card.branch-maternal-gf {
-  background: color-mix(in srgb, var(--cr-ht-branch-maternal) 35%, white);
+.cr-ht-card.branch-maternal-gf,
+.cr-ht-card.branch-maternal-gm {
+  background: var(--cr-ht-card-bg);
 }
 
-.cr-ht-card.branch-maternal-gm {
-  background: color-mix(in srgb, var(--cr-ht-branch-maternal-gm) 35%, white);
+.cr-ht-card.branch-paternal::after,
+.cr-ht-card.branch-paternal-gf::after,
+.cr-ht-card.branch-paternal-gm::after,
+.cr-ht-card.branch-maternal::after,
+.cr-ht-card.branch-maternal-gf::after,
+.cr-ht-card.branch-maternal-gm::after {
+  content: "";
+  position: absolute;
+  /* keep layout simple — branch accent lives in sex border + living dot */
 }
 
 .cr-ht-avatar {
   position: relative;
-  width: 36px;
-  height: 36px;
-  flex: 0 0 36px;
+  width: 40px;
+  height: 40px;
+  flex: 0 0 40px;
 }
 
 .cr-ht-avatar img,
 .cr-ht-avatar-placeholder {
-  width: 36px;
-  height: 36px;
+  width: 40px;
+  height: 40px;
   border-radius: 50%;
   object-fit: cover;
-  background: #d7dee7;
+  background: var(--cr-ht-surface);
+  border: 1px solid var(--cr-ht-border);
 }
 
 .cr-ht-avatar-placeholder {
   background:
-    radial-gradient(circle at 50% 38%, #c5ced8 0 28%, transparent 29%),
-    radial-gradient(circle at 50% 88%, #c5ced8 0 34%, transparent 35%), #e4e9ef;
+    radial-gradient(circle at 50% 38%, var(--cr-ht-faint) 0 28%, transparent 29%),
+    radial-gradient(circle at 50% 88%, var(--cr-ht-faint) 0 34%, transparent 35%),
+    var(--cr-ht-surface);
 }
 
 .cr-ht-living-dot {
@@ -219,19 +245,29 @@
   height: 10px;
   border-radius: 50%;
   background: var(--cr-ht-living);
-  border: 2px solid #fff;
+  border: 2px solid var(--cr-ht-card-bg);
+}
+
+.cr-ht-card-text {
+  min-width: 0;
+  flex: 1;
 }
 
 .cr-ht-card-name {
   font-size: 13px;
-  font-weight: 650;
-  line-height: 1.2;
+  font-weight: 700;
+  line-height: 1.25;
+  color: var(--cr-ht-ink);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .cr-ht-card-dates {
   font-size: 11px;
   color: var(--cr-ht-muted);
   margin-top: 2px;
+  font-weight: 500;
 }
 
 .cr-ht-placeholder {
@@ -239,23 +275,53 @@
   align-items: center;
   justify-content: center;
   min-width: 120px;
-  min-height: 44px;
+  min-height: 48px;
   padding: 8px 12px;
-  border: 1.5px dashed var(--cr-ht-line);
-  border-radius: 12px;
+  border: 1.5px dashed var(--cr-ht-border);
+  border-radius: 10px;
   color: var(--cr-ht-muted);
   font-size: 12px;
-  background: rgba(255, 255, 255, 0.45);
+  font-weight: 600;
+  background: color-mix(in srgb, var(--cr-ht-surface) 70%, transparent);
 }
 
 /* Family layout */
 .cr-ht-family {
+  position: relative;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 36px;
   min-width: max-content;
-  padding: 20px 40px 40px;
+  padding: 20px 40px 48px;
+}
+
+.cr-ht-connectors {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.cr-ht-connector-svg {
+  position: absolute;
+  left: 0;
+  top: 0;
+  overflow: visible;
+}
+
+.cr-ht-connector-path {
+  fill: none;
+  stroke: var(--cr-ht-line);
+  stroke-width: 1.5;
+}
+
+.cr-ht-family-rows {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 56px;
 }
 
 .cr-ht-family-row {
@@ -274,23 +340,24 @@
 }
 
 .cr-ht-couple-link {
-  width: 18px;
+  width: 20px;
   height: 2px;
   background: var(--cr-ht-line);
   position: relative;
+  flex: 0 0 20px;
 }
 
 .cr-ht-couple-link::after {
   content: "";
   position: absolute;
   left: 50%;
-  top: -3px;
-  width: 8px;
-  height: 8px;
-  margin-left: -4px;
+  top: -4px;
+  width: 10px;
+  height: 10px;
+  margin-left: -5px;
   border: 1.5px solid var(--cr-ht-line);
   border-radius: 50%;
-  background: #fff;
+  background: var(--cr-ht-card-bg);
 }
 
 .cr-ht-inline-placeholders {
@@ -303,7 +370,7 @@
 .cr-ht-pedigree-columns {
   display: flex;
   align-items: stretch;
-  gap: 28px;
+  gap: 36px;
   min-width: max-content;
   padding: 20px 40px;
 }
@@ -312,8 +379,8 @@
   display: flex;
   flex-direction: column;
   justify-content: space-around;
-  gap: 16px;
-  min-width: 180px;
+  gap: 18px;
+  min-width: 188px;
 }
 
 .cr-ht-pedigree-slot {
@@ -327,7 +394,7 @@
   height: 48px;
 }
 
-/* Fan chart */
+/* Fan chart — neutral segments, readable labels */
 .cr-ht-fan {
   display: flex;
   justify-content: center;
@@ -339,38 +406,38 @@
 }
 
 .cr-ht-fan-segment {
-  fill: #ffffff;
-  stroke: #d5dde6;
+  fill: var(--cr-ht-card-bg);
+  stroke: var(--cr-ht-border);
   stroke-width: 1;
   cursor: pointer;
   transition: fill 160ms ease;
 }
 
 .cr-ht-fan-segment:hover {
-  filter: brightness(0.97);
+  fill: color-mix(in srgb, var(--cr-ht-card-bg) 80%, var(--cr-ht-accent));
 }
 
 .cr-ht-fan-segment.branch-paternal,
 .cr-ht-fan-segment.branch-paternal-gf {
-  fill: var(--cr-ht-branch-paternal);
+  fill: color-mix(in srgb, var(--cr-ht-card-bg) 92%, var(--text-muted));
 }
 
 .cr-ht-fan-segment.branch-paternal-gm {
-  fill: var(--cr-ht-branch-paternal-gm);
+  fill: color-mix(in srgb, var(--cr-ht-card-bg) 88%, var(--text-muted));
 }
 
 .cr-ht-fan-segment.branch-maternal,
 .cr-ht-fan-segment.branch-maternal-gf {
-  fill: var(--cr-ht-branch-maternal);
+  fill: color-mix(in srgb, var(--cr-ht-card-bg) 90%, var(--text-faint));
 }
 
 .cr-ht-fan-segment.branch-maternal-gm {
-  fill: var(--cr-ht-branch-maternal-gm);
+  fill: color-mix(in srgb, var(--cr-ht-card-bg) 86%, var(--text-faint));
 }
 
 .cr-ht-fan-root-circle {
-  fill: #fff;
-  stroke: var(--cr-ht-line);
+  fill: var(--cr-ht-card-bg);
+  stroke: var(--cr-ht-border);
   stroke-width: 2;
 }
 
@@ -383,27 +450,34 @@
 .cr-ht-fan-root-dates {
   font-size: 11px;
   fill: var(--cr-ht-muted);
+  font-weight: 500;
 }
 
 .cr-ht-fan-label {
-  font-size: 10px;
+  font-size: 11px;
+  font-weight: 600;
   fill: var(--cr-ht-ink);
   pointer-events: none;
+  paint-order: stroke;
+  stroke: var(--cr-ht-card-bg);
+  stroke-width: 3px;
+  stroke-linejoin: round;
 }
 
 .cr-ht-fan-label.is-placeholder {
   fill: var(--cr-ht-muted);
   font-size: 14px;
+  font-weight: 700;
+  stroke: none;
 }
 
 /* Embedded note block */
 .cr-heritage-tree.is-embedded {
   min-height: 520px;
-  border: 1px solid rgba(36, 48, 65, 0.08);
-  border-radius: 14px;
+  border: 1px solid var(--cr-ht-border);
+  border-radius: 12px;
 }
 
-/* When heritage mode owns the family-chart view container */
 .cr-family-chart-view.is-heritage-mode .cr-fcv-toolbar {
   display: none;
 }

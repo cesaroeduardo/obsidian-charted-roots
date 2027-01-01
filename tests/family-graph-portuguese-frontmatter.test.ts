@@ -313,4 +313,111 @@ describe('Portuguese frontmatter fixture (Eduardo vault)', () => {
 		expect(crId).toBeTruthy();
 		expect(['carla-de-cesaro', 'eduardo-de-cesaro', 'rudimar-ebone-amarante']).toContain(crId);
 	});
+
+	it('resolves accented/parenthetical names, MyHeritage foto paths, and full family network', () => {
+		const app = new App();
+		const folder = '02 - Areas/Família/Árvore genealógica/Pessoas';
+		const giovanni = makeTFile({
+			path: `${folder}/Giovanni (João) Rodegher.md`,
+			basename: 'Giovanni (João) Rodegher',
+			extension: 'md',
+		});
+		const angela = makeTFile({
+			path: `${folder}/Angela (mãe de Anna Paternoster).md`,
+			basename: 'Angela (mãe de Anna Paternoster)',
+			extension: 'md',
+		});
+		const armando = makeTFile({
+			path: `${folder}/Armando de Cesaro (irmão de Modesto).md`,
+			basename: 'Armando de Cesaro (irmão de Modesto)',
+			extension: 'md',
+		});
+		const elisa = makeTFile({
+			path: `${folder}/Elisa Silvestrin.md`,
+			basename: 'Elisa Silvestrin',
+			extension: 'md',
+		});
+		const child = makeTFile({
+			path: `${folder}/Anna Paternoster.md`,
+			basename: 'Anna Paternoster',
+			extension: 'md',
+		});
+
+		for (const f of [giovanni, angela, armando, elisa, child]) {
+			app.vault.files.set(f.path, f);
+		}
+
+		// YAML-quoted wikilinks arrive in frontmatter without the surrounding quotes
+		app.metadataCache._setFrontmatter(giovanni, {
+			cr_type: 'person',
+			cr_id: 'giovanni-joao-rodegher',
+			name: 'Giovanni (João) Rodegher',
+			conjuge: ['[[Angela (mãe de Anna Paternoster)]]'],
+			filhos: ['[[Anna Paternoster]]'],
+		});
+		app.metadataCache._setFrontmatter(angela, {
+			cr_type: 'person',
+			cr_id: 'angela-mae-de-anna-paternoster',
+			name: 'Angela (mãe de Anna Paternoster)',
+			conjuge: ['[[Giovanni (João) Rodegher]]'],
+			filhos: ['[[Anna Paternoster]]'],
+		});
+		app.metadataCache._setFrontmatter(armando, {
+			cr_type: 'person',
+			cr_id: 'armando-de-cesaro-irmao-de-modesto',
+			name: 'Armando de Cesaro (irmão de Modesto)',
+			pai: '',
+			mae: '',
+			conjuge: ['[[Elisa Silvestrin]]'],
+		});
+		app.metadataCache._setFrontmatter(elisa, {
+			cr_type: 'person',
+			cr_id: 'elisa-silvestrin',
+			name: 'Elisa Silvestrin',
+			foto: '[[Fotos/MyHeritage/Elisa Silvestrin - Elisa Silvestrin.jpg]]',
+			conjuge: ['[[Armando de Cesaro (irmão de Modesto)]]'],
+		});
+		app.metadataCache._setFrontmatter(child, {
+			cr_type: 'person',
+			cr_id: 'anna-paternoster',
+			name: 'Anna Paternoster',
+			pai: '[[Giovanni (João) Rodegher]]',
+			mae: '[[Angela (mãe de Anna Paternoster)]]',
+		});
+
+		const service = new FamilyGraphService(app);
+		service.setPropertyAliases(portugueseAliases());
+		service.setSettings({
+			...DEFAULT_SETTINGS,
+			propertyAliases: portugueseAliases(),
+			noteTypeDetection: {
+				enableTagDetection: true,
+				primaryTypeProperty: 'cr_type',
+			},
+		});
+		service.ensureCacheLoaded();
+
+		const giovanniNode = service.getPersonByCrId('giovanni-joao-rodegher');
+		expect(giovanniNode?.name).toContain('João');
+		expect(giovanniNode?.file.path).toContain('Árvore genealógica');
+
+		const elisaNode = privates(service).extractPersonNode(elisa) as { media?: string[] } | null;
+		expect(elisaNode?.media?.[0]).toContain('Elisa Silvestrin - Elisa Silvestrin.jpg');
+
+		const model = buildHeritageTreeModel({
+			familyGraph: service,
+			rootCrId: 'giovanni-joao-rodegher',
+			view: 'family',
+			generations: 5,
+		});
+		expect(model).not.toBeNull();
+		const ids = new Set(model!.people.map(p => p.crId));
+		expect(ids.has('giovanni-joao-rodegher')).toBe(true);
+		expect(ids.has('angela-mae-de-anna-paternoster')).toBe(true);
+		expect(ids.has('anna-paternoster')).toBe(true);
+		// Spouse of a collateral relative is reached through the connected network
+		// when linked; Armando is linked via Elisa only — include when related.
+		expect(model!.visibleCount).toBeGreaterThanOrEqual(3);
+		expect(model!.totalPeople).toBe(5);
+	});
 });

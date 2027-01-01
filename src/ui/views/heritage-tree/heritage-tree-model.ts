@@ -18,7 +18,9 @@ function extractYear(value: string | undefined | null): string | null {
 }
 
 function firstNameOf(name: string): string {
-	const parts = name.trim().split(/\s+/);
+	// Prefer text before a parenthetical alias: "Giovanni (João) Rodegher" → "Giovanni"
+	const beforeParen = name.split('(')[0]?.trim() ?? name;
+	const parts = beforeParen.trim().split(/\s+/);
 	return parts[0] || name;
 }
 
@@ -36,8 +38,6 @@ function branchForSosa(sosa: number): HeritagePersonCard['branch'] {
 	if (sosa === 1) return 'root';
 	if (sosa === 2) return 'paternal';
 	if (sosa === 3) return 'maternal';
-	// Great-grandparents and beyond: color by grandparent line
-	// Sosa: 4=PGF, 5=PGM, 6=MGF, 7=MGM; descendants of those keep the line
 	let cursor = sosa;
 	while (cursor > 7) {
 		cursor = Math.floor(cursor / 2);
@@ -164,10 +164,126 @@ function collectAncestors(
 }
 
 /**
- * For family view, also include spouses of people already in the ancestor set
- * and siblings of the root when present as children of the same parents.
+ * Family view: walk the full connected kinship graph (parents, children, spouses)
+ * so every linked person appears. Generation is signed distance from the root
+ * (ancestors negative, descendants positive). Depth is capped by maxGenerations
+ * when that value is small; at 5+ we include the entire connected component.
  */
-function enrichFamilyView(
+function collectFamilyNetwork(
+	familyGraph: FamilyGraphService,
+	root: PersonNode,
+	maxGenerations: number,
+	resolveAvatarUrl?: (person: PersonNode) => string | null
+): { people: HeritagePersonCard[]; placeholders: HeritagePlaceholder[] } {
+	const unlimited = maxGenerations >= 5;
+	const depthLimit = unlimited ? Number.POSITIVE_INFINITY : maxGenerations;
+
+	const generationById = new Map<string, number>();
+	const people: HeritagePersonCard[] = [];
+	const queue: Array<{ crId: string; generation: number }> = [
+		{ crId: root.crId, generation: 0 },
+	];
+
+	while (queue.length > 0) {
+		const current = queue.shift()!;
+		if (generationById.has(current.crId)) continue;
+		const person = familyGraph.getPersonByCrId(current.crId);
+		if (!person) continue;
+
+		generationById.set(current.crId, current.generation);
+
+		const enqueue = (crId: string | null | undefined, nextGen: number) => {
+			if (!crId || generationById.has(crId)) return;
+			if (Math.abs(nextGen) > depthLimit) return;
+			queue.push({ crId, generation: nextGen });
+		};
+
+		// Always pull in spouses at the same generation
+		for (const spouseId of person.spouseCrIds) {
+			enqueue(spouseId, current.generation);
+		}
+
+		// Stop expanding parents/children beyond the depth cap
+		if (Math.abs(current.generation) >= depthLimit) {
+			continue;
+		}
+
+		enqueue(person.fatherCrId, current.generation - 1);
+		enqueue(person.motherCrId, current.generation - 1);
+		for (const parentId of person.parentCrIds ?? []) {
+			enqueue(parentId, current.generation - 1);
+		}
+		for (const childId of person.childrenCrIds ?? []) {
+			enqueue(childId, current.generation + 1);
+		}
+	}
+
+	// Assign Sosa for ancestors of the root; others get synthetic ids for layout stability
+	const ancestorSosa = new Map<string, number>();
+	ancestorSosa.set(root.crId, 1);
+	const sosaQueue: Array<{ crId: string; sosa: number }> = [{ crId: root.crId, sosa: 1 }];
+	while (sosaQueue.length > 0) {
+		const cur = sosaQueue.shift()!;
+		const person = familyGraph.getPersonByCrId(cur.crId);
+		if (!person) continue;
+		if (person.fatherCrId && generationById.has(person.fatherCrId) && !ancestorSosa.has(person.fatherCrId)) {
+			const sosa = cur.sosa * 2;
+			ancestorSosa.set(person.fatherCrId, sosa);
+			sosaQueue.push({ crId: person.fatherCrId, sosa });
+		}
+		if (person.motherCrId && generationById.has(person.motherCrId) && !ancestorSosa.has(person.motherCrId)) {
+			const sosa = cur.sosa * 2 + 1;
+			ancestorSosa.set(person.motherCrId, sosa);
+			sosaQueue.push({ crId: person.motherCrId, sosa });
+		}
+	}
+
+	let synthetic = 10_000;
+	for (const [crId, generation] of generationById) {
+		const person = familyGraph.getPersonByCrId(crId);
+		if (!person) continue;
+		const sosa = ancestorSosa.get(crId) ?? synthetic++;
+		const card = toCard(person, generation, sosa, resolveAvatarUrl);
+		if (!ancestorSosa.has(crId)) {
+			card.branch = generation < 0 ? 'paternal' : generation > 0 ? 'maternal' : 'root';
+			if (person.sex === 'M' || person.sex?.toLowerCase() === 'male') {
+				card.branch = generation === 0 ? 'root' : 'paternal';
+			} else if (person.sex === 'F' || person.sex?.toLowerCase() === 'female') {
+				card.branch = generation === 0 ? 'root' : 'maternal';
+			}
+		}
+		people.push(card);
+	}
+
+	// Placeholders only for missing parents of people at the top ancestor fringe
+	const placeholders: HeritagePlaceholder[] = [];
+	const minGen = Math.min(...people.map(p => p.generation), 0);
+	for (const person of people) {
+		if (person.generation !== minGen) continue;
+		if (!person.fatherCrId || !generationById.has(person.fatherCrId)) {
+			placeholders.push({
+				kind: 'father',
+				childCrId: person.crId,
+				generation: person.generation - 1,
+				sosa: (ancestorSosa.get(person.crId) ?? 1) * 2,
+				branch: 'paternal',
+			});
+		}
+		if (!person.motherCrId || !generationById.has(person.motherCrId)) {
+			placeholders.push({
+				kind: 'mother',
+				childCrId: person.crId,
+				generation: person.generation - 1,
+				sosa: (ancestorSosa.get(person.crId) ?? 1) * 2 + 1,
+				branch: 'maternal',
+			});
+		}
+	}
+
+	return { people, placeholders };
+}
+
+function enrichWithSpouses(
 	familyGraph: FamilyGraphService,
 	people: HeritagePersonCard[],
 	resolveAvatarUrl?: (person: PersonNode) => string | null
@@ -181,7 +297,6 @@ function enrichFamilyView(
 			const spouse = familyGraph.getPersonByCrId(spouseId);
 			if (!spouse) continue;
 			const card = toCard(spouse, person.generation, person.sosa, resolveAvatarUrl);
-			// Spouses share generation but keep branch of their partner for coloring
 			card.branch = person.branch;
 			byId.set(spouseId, card);
 			extras.push(card);
@@ -203,10 +318,14 @@ export function buildHeritageTreeModel(options: {
 	if (!root) return null;
 
 	const maxGen = Math.max(1, Math.min(generations || 5, 12));
-	let { people, placeholders } = collectAncestors(familyGraph, root, maxGen, resolveAvatarUrl);
+	let people: HeritagePersonCard[];
+	let placeholders: HeritagePlaceholder[];
 
 	if (view === 'family') {
-		people = enrichFamilyView(familyGraph, people, resolveAvatarUrl);
+		({ people, placeholders } = collectFamilyNetwork(familyGraph, root, maxGen, resolveAvatarUrl));
+	} else {
+		({ people, placeholders } = collectAncestors(familyGraph, root, maxGen, resolveAvatarUrl));
+		people = enrichWithSpouses(familyGraph, people, resolveAvatarUrl);
 	}
 
 	return {
@@ -234,6 +353,9 @@ export function formatLifeLabel(card: HeritagePersonCard): string {
 	}
 	if (card.deathYear || !card.isLiving) {
 		return card.sex === 'F' ? 'Falecida' : 'Falecido';
+	}
+	if (card.isLiving) {
+		return card.sex === 'F' ? 'Viva' : 'Vivo';
 	}
 	return '';
 }
