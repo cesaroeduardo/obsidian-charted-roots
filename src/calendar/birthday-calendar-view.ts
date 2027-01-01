@@ -130,6 +130,27 @@ export class BirthdayCalendarView extends ItemView {
 			this.render();
 		});
 
+		const treeBtn = header.createEl('button', {
+			cls: 'cr-bday-nav cr-bday-tree-btn',
+			attr: { type: 'button', 'aria-label': 'Abrir árvore genealógica' },
+		});
+		setIcon(treeBtn, 'network');
+		treeBtn.querySelector('svg')?.setAttribute('aria-hidden', 'true');
+		setTooltip(treeBtn, 'Abrir árvore genealógica');
+		treeBtn.addEventListener('click', () => {
+			void (async () => {
+				const workspace = this.app.workspace;
+				const leaves = workspace.getLeavesOfType('canvas-roots-family-chart');
+				const existing = leaves.find(leaf => leaf.getRoot() === workspace.rootSplit) ?? leaves[0];
+				if (existing) {
+					await workspace.revealLeaf(existing);
+					workspace.setActiveLeaf(existing);
+					return;
+				}
+				await this.plugin.activateFamilyChartView();
+			})();
+		});
+
 		const filters = root.createDiv({ cls: 'cr-bday-filters' });
 		const typeGroup = filters.createDiv({ cls: 'cr-bday-filter-group' });
 		
