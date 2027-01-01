@@ -46,7 +46,7 @@ import { pluralize } from '../../utils/format-utils';
 import { unwrapWikilinkDisplay } from '../../utils/wikilink-resolver';
 import { ensureVisibleLineColor } from '../../utils/color-contrast';
 import { resolveChartRootCrId } from '../../core/chart-root-resolver';
-import { openHeritagePersonNote } from './heritage-tree/heritage-open-note';
+import { openHeritagePersonNote, syncOpenHeritageProfiles } from './heritage-tree/heritage-open-note';
 import { heritageSearchAvatar, heritageSearchPerson } from './heritage-tree/heritage-search-details';
 import { defaultHeritageRoot, HeritageNavigator } from './heritage-tree/heritage-search';
 import {
@@ -5947,6 +5947,9 @@ export class FamilyChartView extends ItemView {
 					this.plugin.settings.defaultRootPersonCrId,
 					id => !!this.familyGraphService.getPersonByCrId(id)
 				),
+				onSearchSelect: (crId) => {
+					void syncOpenHeritageProfiles(this.app, crId);
+				},
 			});
 		}
 		return this.heritageNavigator;

@@ -14,6 +14,7 @@ export interface HeritageSearchController {
 	getPeople(): HeritageSearchPerson[];
 	getAvatarUrl?(crId: string): string | null;
 	select(crId: string): void;
+	selectSearchResult?(crId: string): void;
 	back(): void;
 	canGoBack(): boolean;
 	goToDefault(): void;
@@ -80,6 +81,7 @@ export class HeritageNavigator implements HeritageSearchController {
 		getCurrent(): string | null;
 		setCurrent(crId: string, center: boolean): void;
 		getDefault(): string | null;
+		onSearchSelect?(crId: string): void;
 	}) {}
 
 	getPeople(): HeritageSearchPerson[] {
@@ -102,6 +104,11 @@ export class HeritageNavigator implements HeritageSearchController {
 
 	select(crId: string): void {
 		this.navigate(crId, true);
+	}
+
+	selectSearchResult(crId: string): void {
+		this.select(crId);
+		this.options.onSearchSelect?.(crId);
 	}
 
 	back(): void {

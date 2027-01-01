@@ -2,11 +2,12 @@
  * Right-sidebar person profile for the heritage tree.
  */
 
-import { ItemView, TFile, WorkspaceLeaf } from 'obsidian';
+import { ItemView, Notice, TFile, WorkspaceLeaf } from 'obsidian';
 import type CanvasRootsPlugin from '../../../../main';
 import type { PersonNode } from '../../../core/family-graph';
 import { resolvePersonAvatarFile } from './heritage-avatar';
-import { buildPersonProfile } from './person-profile-data';
+import { buildPersonProfile, setProfileTaskDone } from './person-profile-data';
+import { collectProfileDocuments } from './person-profile-documents';
 import { defaultHeritageRoot } from './heritage-search';
 import { renderPersonProfile, type HeritageProfileView } from './person-profile-render';
 import { resolveHeritagePersonFile } from './heritage-open-note';
@@ -20,6 +21,24 @@ interface PersonProfileState {
 
 export class PersonProfileView extends ItemView {
 	private crId: string | null = null;
+	private renderSequence = 0;
+	private renderedPersonId: string | null = null;
+	private pendingScrollTop = 0;
+	private documentRefreshTimer: number | null = null;
+
+	private scheduleDocumentRefresh(): void {
+		if (this.documentRefreshTimer !== null) window.clearTimeout(this.documentRefreshTimer);
+		this.documentRefreshTimer = window.setTimeout(() => {
+			this.documentRefreshTimer = null;
+			void this.renderProfile();
+		}, 300);
+	}
+
+	async onClose(): Promise<void> {
+		if (this.documentRefreshTimer !== null) window.clearTimeout(this.documentRefreshTimer);
+		this.documentRefreshTimer = null;
+		this.renderSequence++;
+	}
 
 	constructor(leaf: WorkspaceLeaf, private readonly plugin: CanvasRootsPlugin) {
 		super(leaf);
@@ -52,10 +71,17 @@ export class PersonProfileView extends ItemView {
 		this.registerEvent(this.app.metadataCache.on('changed', () => {
 			void this.renderProfile();
 		}));
+		this.registerEvent(this.app.metadataCache.on('resolve', () => {
+			this.scheduleDocumentRefresh();
+		}));
+		const refresh = () => this.scheduleDocumentRefresh();
+		this.registerEvent(this.app.vault.on('delete', refresh));
+		this.registerEvent(this.app.vault.on('rename', refresh));
 		await this.renderProfile();
 	}
 
 	async showPerson(crId: string): Promise<void> {
+		if (this.crId !== crId) this.pendingScrollTop = 0;
 		this.crId = crId;
 		await this.renderProfile();
 	}
@@ -81,7 +107,11 @@ export class PersonProfileView extends ItemView {
 	}
 
 	private async renderProfile(): Promise<void> {
+		const sequence = ++this.renderSequence;
 		const container = this.contentEl;
+		const personId = this.crId;
+		const scrollTop = container.scrollTop || (this.renderedPersonId === personId ? this.pendingScrollTop : 0);
+		this.pendingScrollTop = scrollTop;
 		container.empty();
 		container.addClass('cr-person-profile-view');
 		if (!this.crId) {
@@ -97,20 +127,50 @@ export class PersonProfileView extends ItemView {
 			? this.app.metadataCache.getFileCache(file)?.frontmatter as Record<string, unknown> | undefined
 			: undefined;
 		const markdown = file ? await this.app.vault.cachedRead(file) : '';
+		const selectedId = this.crId;
 		const data = buildPersonProfile({
 			graph,
-			crId: this.crId,
+			crId: selectedId,
 			frontmatter,
 			markdown,
 			avatarUrl: (item) => this.avatarUrl(item),
 			rootCrId: defaultHeritageRoot(this.plugin.settings.defaultRootPersonCrId, id => !!graph.getPersonByCrId(id)),
 		});
+		// A newer selection may have started while this note was being read.
+		if (sequence !== this.renderSequence) return;
 		if (!data) {
 			container.createDiv({ cls: 'cr-pp-empty', text: 'Pessoa não encontrada.' });
 			return;
 		}
+		if (file) data.documents = collectProfileDocuments(this.app, file, markdown);
 
 		renderPersonProfile(container, data, {
+			onOpenDocument: (path) => {
+				const target = this.app.vault.getAbstractFileByPath(path);
+				if (target instanceof TFile) {
+					void this.app.workspace.getLeaf('tab').openFile(target);
+				} else {
+					new Notice('Documento não encontrado.');
+				}
+			},
+			onToggleTask: file ? (task, done) => {
+				void (async () => {
+					let changed = false;
+					try {
+						await this.app.vault.process(file, content => {
+							const next = setProfileTaskDone(content, task, done);
+							if (next === null) return content;
+							changed = true;
+							return next;
+						});
+						if (!changed) new Notice('A pendência mudou na nota. O perfil foi atualizado.');
+					} catch (error) {
+						console.error(error);
+						new Notice('Não foi possível salvar a pendência.');
+					}
+					if (this.crId === selectedId) await this.renderProfile();
+				})();
+			} : undefined,
 			onOpenNote: () => {
 				void this.openNote();
 			},
@@ -124,6 +184,9 @@ export class PersonProfileView extends ItemView {
 				void this.openTree(view);
 			},
 		});
+		container.scrollTop = this.renderedPersonId === personId ? scrollTop : 0;
+		this.renderedPersonId = personId;
+		this.pendingScrollTop = container.scrollTop;
 	}
 
 	private async openNote(): Promise<void> {

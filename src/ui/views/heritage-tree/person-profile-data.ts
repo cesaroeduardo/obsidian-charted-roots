@@ -4,6 +4,7 @@
  */
 
 import type { PersonNode } from '../../../core/family-graph';
+import type { ProfileDocument } from './person-profile-documents';
 import { parseSocialLinks, type ProfileSocialLink } from './person-profile-social';
 import { birthdayCountdown, formatLifeLabel, presumedDeceasedByAge } from './heritage-dates';
 import { lifeStateOf } from '../../../calendar/birthday-data';
@@ -43,6 +44,8 @@ export interface ProfileTimelineEvent {
 export interface ProfileTask {
 	text: string;
 	done: boolean;
+	lineIndex?: number;
+	raw?: string;
 }
 
 export interface ProfileMiniTree {
@@ -81,6 +84,7 @@ export interface PersonProfileData {
 	timeline: ProfileTimelineEvent[];
 	sources: string[];
 	tasks: ProfileTask[];
+	documents?: ProfileDocument[];
 	filePath: string;
 	kinshipLabel?: string | null;
 	kinshipAffinity?: boolean;
@@ -201,16 +205,53 @@ export function parseSources(markdown: string): string[] {
 }
 
 export function parseTasks(markdown: string): ProfileTask[] {
-	const section = sectionBody(markdown, 'Pendências');
+	const lines = markdown.split('\n');
+	let bodyStart = 0;
+	if (markdown.startsWith('---')) {
+		const end = markdown.indexOf('\n---', 3);
+		if (end >= 0) {
+			const after = markdown.indexOf('\n', end + 1);
+			if (after < 0) return [];
+			bodyStart = markdown.slice(0, after + 1).split('\n').length - 1;
+		}
+	}
+	let start = -1;
+	for (let i = bodyStart; i < lines.length; i++) {
+		if (lines[i].trim().toLowerCase() === '## pendências') {
+			start = i;
+			break;
+		}
+	}
+	if (start < 0) return [];
 	const tasks: ProfileTask[] = [];
-	for (const raw of section.split('\n')) {
+	for (let i = start + 1; i < lines.length; i++) {
+		const raw = lines[i];
+		if (/^##\s+/.test(raw) && !/^###\s+/.test(raw)) break;
 		const item = raw.trim().match(/^[-*]\s+\[([ xX])\]\s+(.*)$/);
 		if (!item) continue;
 		const text = plainText(item[2]);
 		if (!text) continue;
-		tasks.push({ text, done: item[1].toLowerCase() === 'x' });
+		tasks.push({ text, done: item[1].toLowerCase() === 'x', lineIndex: i, raw });
 	}
 	return tasks;
+}
+
+/** Change only the checkbox character of the matching task in the latest note. */
+export function setProfileTaskDone(markdown: string, task: ProfileTask, done: boolean): string | null {
+	const tasks = parseTasks(markdown);
+	let target = tasks.find(item => item.lineIndex === task.lineIndex && item.raw === task.raw);
+	if (!target) {
+		const matches = tasks.filter(item => task.raw !== undefined && item.raw === task.raw);
+		if (matches.length !== 1) return null;
+		target = matches[0];
+	}
+	if (target.lineIndex === undefined) return null;
+	const lines = markdown.split('\n');
+	lines[target.lineIndex] = lines[target.lineIndex].replace(
+		/^(\s*[-*]\s+)\[([ xX])\]/,
+		(_match, prefix: string) => prefix + (done ? '[x]' : '[ ]')
+	);
+	return lines.join('\n');
 }
 
 export function parseInstagram(markdown: string): { handle: string; url: string } | null {

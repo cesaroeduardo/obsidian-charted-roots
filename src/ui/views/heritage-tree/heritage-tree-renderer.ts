@@ -30,8 +30,10 @@ import {
 	type HeritageSpacing,
 } from './heritage-layout';
 import {
-	HERITAGE_ZOOM_BUTTON_FACTOR,
+	HERITAGE_ZOOM_MAX,
 	HERITAGE_ZOOM_MIN,
+	HERITAGE_ZOOM_BUTTON_FACTOR,
+
 	type HeritagePanZoomState,
 	heritageWheelGesture,
 	panBy,
@@ -229,6 +231,32 @@ export class HeritageTreeRenderer {
 		this.state.panX = (vb.width - unscaledW * this.state.scale) / 2;
 		this.state.panY = (vb.height - unscaledH * this.state.scale) / 2;
 		this.applyTransform();
+
+		const body = this.host.ownerDocument.body;
+		const mobile = Platform.isMobile || body.classList.contains('is-mobile');
+		if (mobile && this.model && this.model.view !== 'fan' && this.state.scale < 0.8) {
+			const card = Array.from(this.stageEl.querySelectorAll<HTMLElement>('.cr-ht-card[data-cr-id]'))
+				.find(el => el.dataset.crId === this.model?.rootCrId);
+			if (card) {
+				const previous = this.state.scale;
+				const vr = this.viewportEl.getBoundingClientRect();
+				const cr = card.getBoundingClientRect();
+				const x = (cr.left + cr.width / 2 - vr.left - this.state.panX) / previous;
+				const y = (cr.top + cr.height / 2 - vr.top - this.state.panY) / previous;
+				const scale = 0.85;
+				this.state.scale = scale;
+				let panX = vb.width / 2 - x * scale;
+				let panY = vb.height / 2 - y * scale;
+				if (this.model.view === 'pedigree') {
+					panX = 12 - (x - cr.width / previous / 2) * scale;
+				} else if (this.model.view === 'descendants') {
+					panY = 12 - (y - cr.height / previous / 2) * scale;
+				}
+				this.state.panX = panX;
+				this.state.panY = panY;
+				this.applyTransform();
+			}
+		}
 	}
 
 	goHome(): void {
@@ -251,6 +279,7 @@ export class HeritageTreeRenderer {
 
 	private applyTransform(): void {
 		if (!this.stageEl) return;
+		this.stageEl.style.setProperty('--cr-ht-inverse-scale', String(1 / (this.state.scale || 1)));
 		this.stageEl.style.transform =
 			`translate(${this.state.panX}px, ${this.state.panY}px) scale(${this.state.scale})`;
 	}
@@ -271,8 +300,49 @@ export class HeritageTreeRenderer {
 			this.applyTransform();
 		}, { passive: false });
 
+		const touches = new Map<number, { x: number; y: number }>();
+		let touchMoved = false;
+		let suppressClick = false;
+		let touchOrigin = { x: 0, y: 0 };
+		let baseline = { ...this.state };
+		let baseCenter = { x: 0, y: 0 };
+		let baseDistance = 0;
+
+		const geometry = () => {
+			const points = Array.from(touches.values());
+			if (points.length >= 2) {
+				return {
+					center: { x: (points[0].x + points[1].x) / 2, y: (points[0].y + points[1].y) / 2 },
+					distance: Math.hypot(points[1].x - points[0].x, points[1].y - points[0].y),
+				};
+			}
+			return { center: points[0] ? { ...points[0] } : { x: 0, y: 0 }, distance: 0 };
+		};
+		const resetTouchBaseline = (): void => {
+			const g = geometry();
+			baseline = { ...this.state };
+			baseCenter = g.center;
+			baseDistance = g.distance;
+		};
+
 		viewport.addEventListener('pointerdown', (e) => {
 			this.cancelCameraAnimation();
+			if (e.pointerType === 'touch') {
+				if (touches.size === 0) {
+					touchMoved = false;
+					suppressClick = false;
+					touchOrigin = { x: e.clientX, y: e.clientY };
+				}
+				touches.set(e.pointerId, { x: e.clientX, y: e.clientY });
+				if (touches.size > 1) {
+					touchMoved = true;
+					suppressClick = true;
+				}
+				resetTouchBaseline();
+				return;
+			}
+			if (e.button !== 0) return;
+			suppressClick = false;
 			const target = e.target as Element | null;
 			if (this.search && target && !target.closest('input, select, textarea, button, .cr-ht-card')) {
 				this.host.focus({ preventScroll: true });
@@ -289,15 +359,78 @@ export class HeritageTreeRenderer {
 		});
 
 		viewport.addEventListener('pointermove', (e) => {
+			if (e.pointerType === 'touch') {
+				if (!touches.has(e.pointerId)) return;
+				touches.set(e.pointerId, { x: e.clientX, y: e.clientY });
+				if (!touchMoved && Math.hypot(e.clientX - touchOrigin.x, e.clientY - touchOrigin.y) < 8) return;
+				touchMoved = true;
+				suppressClick = true;
+				this.cancelCameraAnimation();
+				for (const id of touches.keys()) {
+					try {
+						if (!viewport.hasPointerCapture(id)) viewport.setPointerCapture(id);
+					} catch { /* The pointer may already have ended. */ }
+				}
+				const g = geometry();
+				if (touches.size >= 2 && baseDistance > 0) {
+					let scale = baseline.scale * (g.distance / baseDistance);
+					scale = Math.min(HERITAGE_ZOOM_MAX, Math.max(Math.min(HERITAGE_ZOOM_MIN, baseline.scale), scale));
+					const rect = viewport.getBoundingClientRect();
+					const worldX = (baseCenter.x - rect.left - baseline.panX) / baseline.scale;
+					const worldY = (baseCenter.y - rect.top - baseline.panY) / baseline.scale;
+					this.state = {
+						scale,
+						panX: g.center.x - rect.left - worldX * scale,
+						panY: g.center.y - rect.top - worldY * scale,
+					};
+				} else {
+					this.state = {
+						scale: baseline.scale,
+						panX: baseline.panX + g.center.x - baseCenter.x,
+						panY: baseline.panY + g.center.y - baseCenter.y,
+					};
+				}
+				if (e.cancelable) e.preventDefault();
+				this.applyTransform();
+				return;
+			}
 			if (!this.dragging) return;
 			this.state.panX = this.panStartX + (e.clientX - this.dragStartX);
 			this.state.panY = this.panStartY + (e.clientY - this.dragStartY);
 			this.applyTransform();
 		});
 
-		viewport.addEventListener('pointerup', () => {
+		const endTouch = (e: PointerEvent): void => {
+			if (!touches.has(e.pointerId)) return;
+			touches.delete(e.pointerId);
+			if (e.type === 'pointercancel') suppressClick = true;
+			resetTouchBaseline();
+		};
+		viewport.addEventListener('pointerup', (e) => {
+			if (e.pointerType === 'touch') {
+				endTouch(e);
+				return;
+			}
 			this.dragging = false;
 		});
+		viewport.addEventListener('pointercancel', (e) => {
+			if (e.pointerType === 'touch') endTouch(e);
+			else this.dragging = false;
+		});
+		viewport.addEventListener('lostpointercapture', (e) => {
+			if (e.target === viewport && e.pointerType === 'touch') endTouch(e);
+		});
+		viewport.addEventListener('click', (e) => {
+			if (suppressClick && e.detail !== 0) {
+				e.preventDefault();
+				e.stopPropagation();
+				suppressClick = false;
+			}
+		}, true);
+		// Prevent Safari from zooming the whole page while pinching inside the tree.
+		for (const type of ['gesturestart', 'gesturechange', 'gestureend']) {
+			viewport.addEventListener(type, (e) => e.preventDefault(), { passive: false });
+		}
 	}
 
 	private buildChrome(model: HeritageTreeModel): void {
@@ -376,6 +509,7 @@ export class HeritageTreeRenderer {
 			} else {
 				btn.textContent = mode.label;
 			}
+			btn.createSpan({ cls: 'cr-heritage-switcher-label', text: mode.label, attr: { 'aria-hidden': 'true' } });
 			setTooltip(btn, mode.label, { placement: 'bottom' });
 			btn.addEventListener('click', () => this.callbacks.onChangeView?.(mode.id));
 		}
@@ -443,7 +577,8 @@ export class HeritageTreeRenderer {
 			input.value = '';
 			close();
 			this.host.focus({ preventScroll: true });
-			search.select(person.crId);
+			if (search.selectSearchResult) search.selectSearchResult(person.crId);
+			else search.select(person.crId);
 		};
 		const draw = () => {
 			list.empty();
@@ -501,7 +636,17 @@ export class HeritageTreeRenderer {
 
 		input.addEventListener('input', draw);
 		input.addEventListener('focus', () => { if (input.value.trim()) draw(); });
-		input.addEventListener('blur', close);
+		list.addEventListener('pointerdown', (e) => {
+			if ((e.target as Element | null)?.closest('.cr-heritage-search-result')) e.preventDefault();
+		});
+		input.addEventListener('blur', (e) => {
+			const next = e.relatedTarget as Node | null;
+			if (next && list.contains(next)) return;
+			// Touch browsers can blur the input before delivering the result's click.
+			window.setTimeout(() => {
+				if (this.searchInput !== input || input.ownerDocument.activeElement !== input) close();
+			}, 200);
+		});
 		input.addEventListener('keydown', (e) => {
 			if (e.isComposing) return;
 			if (e.key === 'Enter') {

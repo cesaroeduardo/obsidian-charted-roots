@@ -15,7 +15,7 @@ import { MarkdownPostProcessorContext, MarkdownRenderChild, WorkspaceLeaf } from
 import type CanvasRootsPlugin from '../../../main';
 import { DynamicContentService, renderBlockError } from '../services/dynamic-content-service';
 import { resolveChartRootCrId } from '../../core/chart-root-resolver';
-import { openHeritagePersonNote } from '../../ui/views/heritage-tree/heritage-open-note';
+import { openHeritagePersonNote, syncOpenHeritageProfiles } from '../../ui/views/heritage-tree/heritage-open-note';
 import type { PersonNode } from '../../core/family-graph';
 import { defaultHeritageRoot, HeritageNavigator } from '../../ui/views/heritage-tree/heritage-search';
 import { heritageSearchAvatar, heritageSearchPerson } from '../../ui/views/heritage-tree/heritage-search-details';
@@ -128,6 +128,9 @@ export class TreeProcessor {
 					this.plugin.settings.defaultRootPersonCrId,
 					id => !!familyGraph.getPersonByCrId(id)
 				),
+				onSearchSelect: (crId) => {
+					void syncOpenHeritageProfiles(this.plugin.app, crId);
+				},
 			});
 
 			const renderer = new HeritageTreeRenderer(host, {
