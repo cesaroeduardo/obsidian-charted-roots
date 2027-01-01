@@ -49,6 +49,7 @@ import { resolveChartRootCrId } from '../../core/chart-root-resolver';
 import {
 	buildHeritageTreeModel,
 	HeritageTreeRenderer,
+	resolvePersonAvatarFile,
 	type HeritageTreeViewMode,
 } from './heritage-tree';
 
@@ -1211,11 +1212,24 @@ export class FamilyChartView extends ItemView {
 			if (!this.showAvatars) return null;
 			const cached = this.avatarUrlCache.get(person.crId);
 			if (cached) return cached;
-			const mediaService = this.plugin.getMediaService();
-			if (!mediaService || !person.media?.length) return null;
-			const thumbnailFile = mediaService.getFirstThumbnailFile(person.media);
-			if (!thumbnailFile) return null;
-			const url = this.app.vault.getResourcePath(thumbnailFile);
+			const fm = this.app.metadataCache.getFileCache(person.file)?.frontmatter as
+				| Record<string, unknown>
+				| undefined;
+			const file = resolvePersonAvatarFile({
+				frontmatter: fm,
+				mediaFallback: person.media,
+				sourcePath: person.file.path,
+				lookup: {
+					getByPath: (path) => {
+						const found = this.app.vault.getAbstractFileByPath(path);
+						return found instanceof TFile ? found : null;
+					},
+					getFirstLinkpathDest: (linkpath, sourcePath) =>
+						this.app.metadataCache.getFirstLinkpathDest(linkpath, sourcePath),
+				},
+			});
+			if (!file || !(file instanceof TFile)) return null;
+			const url = this.app.vault.getResourcePath(file);
 			this.avatarUrlCache.set(person.crId, url);
 			return url;
 		};
