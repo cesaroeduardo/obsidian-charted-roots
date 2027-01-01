@@ -43,3 +43,5 @@ export { UniverseEntitiesRenderer } from './renderers/universe-entities-renderer
 
 export { UniverseMapsProcessor } from './processors/universe-maps-processor';
 export { UniverseMapsRenderer } from './renderers/universe-maps-renderer';
+
+export { TreeProcessor } from './processors/tree-processor';

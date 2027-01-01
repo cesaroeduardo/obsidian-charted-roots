@@ -796,7 +796,7 @@ function openPersonInFamilyChart(
 	if (crId) {
 		void plugin.activateFamilyChartView(crId);
 	} else {
-		// No cr_id, just open the chart without a specific root
+		// Resolve a default root so the chart never opens empty
 		void plugin.activateFamilyChartView();
 	}
 }

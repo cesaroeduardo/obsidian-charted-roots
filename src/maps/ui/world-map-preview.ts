@@ -9,6 +9,7 @@
 import type { App } from 'obsidian';
 import type { PlaceNode } from '../../models/place';
 import * as L from 'leaflet';
+import { getCartoVoyagerTileUrl } from '../carto-tile-url';
 
 /**
  * Options for rendering the world map preview
@@ -20,6 +21,8 @@ export interface WorldMapPreviewOptions {
 	onClick: () => void;
 	/** Maximum number of markers to display (default: 150) */
 	maxMarkers?: number;
+	/** Optional CARTO Basemaps API key (removes watermark when set) */
+	cartoBasemapsApiKey?: string;
 }
 
 /**
@@ -30,7 +33,7 @@ export function renderWorldMapPreview(
 	app: App,
 	options: WorldMapPreviewOptions
 ): HTMLElement {
-	const { places, onClick, maxMarkers = 150 } = options;
+	const { places, onClick, maxMarkers = 150, cartoBasemapsApiKey } = options;
 
 	// Filter to places with coordinates
 	const placesWithCoords = places.filter(p => p.coordinates?.lat !== undefined && p.coordinates?.long !== undefined);
@@ -57,7 +60,7 @@ export function renderWorldMapPreview(
 		touchZoom: false
 	});
 
-	// Use OpenStreetMap tiles with no-referrer to avoid blocking in Electron (#333)
+	// Use CARTO Voyager tiles with no-referrer (OSM tiles fail in Electron without referrer)
 	const TileLayerNoRef = L.TileLayer.extend({
 		createTile(coords: unknown, done: (err: Error | null, tile: HTMLImageElement) => void): HTMLImageElement {
 			const tile = (L.TileLayer.prototype as unknown as { createTile(c: unknown, d: unknown): HTMLImageElement }).createTile.call(this, coords, done) as HTMLImageElement;
@@ -65,7 +68,7 @@ export function renderWorldMapPreview(
 			return tile;
 		}
 	});
-	new (TileLayerNoRef as unknown as typeof L.TileLayer)('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+	new (TileLayerNoRef as unknown as typeof L.TileLayer)(getCartoVoyagerTileUrl(cartoBasemapsApiKey), {
 		noWrap: true,
 		bounds: L.latLngBounds(L.latLng(-85, -180), L.latLng(85, 180))
 	}).addTo(map);

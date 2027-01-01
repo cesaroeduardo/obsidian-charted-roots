@@ -10,6 +10,7 @@ import * as L from 'leaflet';
 import type { PlaceNode } from '../../models/place';
 import type { SectionRenderOptions } from '../profile-view';
 import { renderProfileSection } from './section-base';
+import { getCartoVoyagerTileUrl } from '../../maps/carto-tile-url';
 
 /** Module-level reference to the active preview map for lifecycle management */
 let activePreviewMap: L.Map | null = null;
@@ -73,7 +74,7 @@ export function renderMapPreviewSection(
 			});
 			map.setView([lat, lon], 12);
 
-			// Use no-referrer to avoid OSM blocking in Electron (#333)
+			// Use CARTO Voyager with no-referrer (OSM tiles fail in Electron without referrer)
 			const TileLayerNoRef = L.TileLayer.extend({
 				createTile(coords: unknown, done: (err: Error | null, tile: HTMLImageElement) => void): HTMLImageElement {
 					const tile = (L.TileLayer.prototype as unknown as { createTile(c: unknown, d: unknown): HTMLImageElement }).createTile.call(this, coords, done) as HTMLImageElement;
@@ -81,9 +82,10 @@ export function renderMapPreviewSection(
 					return tile;
 				}
 			});
-			new (TileLayerNoRef as unknown as typeof L.TileLayer)('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-				maxZoom: 18
-			}).addTo(map);
+			new (TileLayerNoRef as unknown as typeof L.TileLayer)(
+				getCartoVoyagerTileUrl(options.plugin.settings.cartoBasemapsApiKey),
+				{ maxZoom: 18 }
+			).addTo(map);
 
 			// Marker with simple dot icon (matches map-controller pattern)
 			const icon = L.divIcon({

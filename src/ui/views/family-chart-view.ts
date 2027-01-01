@@ -45,6 +45,12 @@ import { arePersonsSpouses } from './family-chart-kinship';
 import { pluralize } from '../../utils/format-utils';
 import { unwrapWikilinkDisplay } from '../../utils/wikilink-resolver';
 import { ensureVisibleLineColor } from '../../utils/color-contrast';
+import { resolveChartRootCrId } from '../../core/chart-root-resolver';
+import {
+	buildHeritageTreeModel,
+	HeritageTreeRenderer,
+	type HeritageTreeViewMode,
+} from './heritage-tree';
 
 const logger = getLogger('FamilyChartView');
 
@@ -135,6 +141,10 @@ interface FamilyChartViewState {
 	showReligion?: boolean;
 	showCaste?: boolean;
 	showPronouns?: boolean;
+	/** MyHeritage-style layout mode */
+	heritageView?: HeritageTreeViewMode;
+	/** Generation depth for heritage layouts */
+	heritageGenerations?: number;
 	[key: string]: unknown;  // Index signature for Record<string, unknown> compatibility
 }
 
@@ -173,6 +183,10 @@ export class FamilyChartView extends ItemView {
 	private asOfDate: string | null = null;
 	// Card style: rectangle (default SVG), circle (HTML circular), compact (text-only), mini (smaller)
 	private cardStyle: CardStyle = 'rectangle';
+	/** Default to MyHeritage-style family view */
+	private heritageView: HeritageTreeViewMode = 'family';
+	private heritageGenerations: number = 5;
+	private heritageRenderer: HeritageTreeRenderer | null = null;
 	// Content-driven card width (#669 follow-up). After a render, the widest
 	// rendered line is measured and, if it exceeds the style's fixed base
 	// width, this override widens the (uniform) card so long names and the
@@ -263,22 +277,31 @@ export class FamilyChartView extends ItemView {
 	async onOpen(): Promise<void> {
 		logger.debug('on-open', 'Opening view', { cardStyle: this.cardStyle, rootPersonId: this.rootPersonId });
 
+		if (!this.heritageView) {
+			this.heritageView = this.plugin.settings.defaultHeritageTreeView || 'family';
+		}
+		if (!this.heritageGenerations) {
+			this.heritageGenerations = this.plugin.settings.defaultHeritageGenerations || 5;
+		}
+
 		// Build UI structure
 		this.buildUI();
 
-		// Initialize chart if we have state
+		// Resolve a root so the chart never opens empty when people exist
+		if (!this.rootPersonId) {
+			const familyGraph = this.plugin.createFamilyGraphService();
+			this.rootPersonId = resolveChartRootCrId({
+				app: this.app,
+				settings: this.plugin.settings,
+				familyGraph,
+				preferredCrId: this.rootPersonId,
+			});
+		}
+
 		if (this.rootPersonId) {
 			void this.initializeChart();
 		} else {
-			// Check for a marked root person before showing empty state
-			const familyGraph = this.plugin.createFamilyGraphService();
-			const { rootPerson } = familyGraph.getMarkedRootPerson();
-			if (rootPerson) {
-				this.rootPersonId = rootPerson.crId;
-				void this.initializeChart();
-			} else {
-				this.showEmptyState();
-			}
+			this.showEmptyState();
 		}
 
 		// Register event handlers
@@ -1173,10 +1196,86 @@ export class FamilyChartView extends ItemView {
 	}
 
 	/**
-	 * Initialize the family-chart instance
+	 * Render MyHeritage-style family / pedigree / fan layouts.
+	 */
+	private async initializeHeritageTree(): Promise<void> {
+		if (!this.chartContainerEl || !this.rootPersonId) return;
+
+		this.contentEl.addClass('is-heritage-mode');
+		this.destroyChart();
+		this.chartContainerEl.empty();
+
+		this.familyGraphService.ensureCacheLoaded();
+
+		const resolveAvatarUrl = (person: PersonNode): string | null => {
+			if (!this.showAvatars) return null;
+			const cached = this.avatarUrlCache.get(person.crId);
+			if (cached) return cached;
+			const mediaService = this.plugin.getMediaService();
+			if (!mediaService || !person.media?.length) return null;
+			const thumbnailFile = mediaService.getFirstThumbnailFile(person.media);
+			if (!thumbnailFile) return null;
+			const url = this.app.vault.getResourcePath(thumbnailFile);
+			this.avatarUrlCache.set(person.crId, url);
+			return url;
+		};
+
+		const model = buildHeritageTreeModel({
+			familyGraph: this.familyGraphService,
+			rootCrId: this.rootPersonId,
+			view: this.heritageView,
+			generations: this.heritageGenerations,
+			resolveAvatarUrl,
+		});
+
+		if (!model) {
+			this.showEmptyState();
+			return;
+		}
+
+		this.heritageRenderer = new HeritageTreeRenderer(this.chartContainerEl, {
+			onSelectPerson: (crId) => this.openInfoPanel(crId),
+			onChangeView: (view) => this.setHeritageView(view),
+			onChangeGenerations: (generations) => {
+				this.heritageGenerations = generations;
+				void this.initializeHeritageTree();
+			},
+			onSearch: () => { void this.openPersonSearch(); },
+			onHome: () => {
+				if (this.rootPersonId) this.setRootPerson(this.rootPersonId);
+			},
+		});
+		this.heritageRenderer.render(model);
+	}
+
+	/**
+	 * Switch MyHeritage layout mode (Família / Pedigree / Leque).
+	 */
+	setHeritageView(view: HeritageTreeViewMode, generations?: number): void {
+		this.heritageView = view;
+		if (generations !== undefined) {
+			this.heritageGenerations = generations;
+		}
+		if (this.rootPersonId && this.chartContainerEl) {
+			void this.initializeChart();
+		}
+	}
+
+	/**
+	 * Initialize the family-chart instance or heritage tree renderer
 	 */
 	private async initializeChart(): Promise<void> {
 		if (!this.chartContainerEl) return;
+
+		// Heritage modes (family / pedigree / fan) are the default first experience
+		if (this.heritageView === 'family' || this.heritageView === 'pedigree' || this.heritageView === 'fan') {
+			await this.initializeHeritageTree();
+			return;
+		}
+
+		this.contentEl.removeClass('is-heritage-mode');
+		this.heritageRenderer?.destroy();
+		this.heritageRenderer = null;
 
 		logger.debug('chart-init', 'Initializing chart', { rootPersonId: this.rootPersonId, cardStyle: this.cardStyle });
 
@@ -1817,21 +1916,20 @@ export class FamilyChartView extends ItemView {
 	}
 
 	/**
-	 * Strict bidirectional sanitization for chartData (#575).
+	 * Bidirectional sanitization for chartData (#575).
 	 *
 	 * family-chart's internal tree construction can freeze (infinite loop,
 	 * not a throw) when asymmetric relationship data reaches it — e.g., a
 	 * person whose `rels.parents` lists P but P's `rels.children` doesn't
-	 * include them. The transformPersonNode pass already filters the children
-	 * direction; this method completes the symmetry by walking every node
-	 * and dropping any parent / child / spouse reference the other side
-	 * doesn't mirror.
+	 * include them.
 	 *
-	 * Warnings are logged so the source data shape can be reviewed via the
-	 * Data Quality view (a future enhancement) or by inspecting the console.
+	 * Prefer healing one-sided links in memory (add the missing reciprocal)
+	 * so vaults that only store child→parent or parent→child still render.
+	 * Drop only dangling refs to people who are not in chartData.
 	 */
 	private dropAsymmetricRelationships(): void {
 		const nodeById = new Map(this.chartData.map(n => [n.id, n]));
+		let healed = 0;
 		let dropped = 0;
 
 		for (const node of this.chartData) {
@@ -1842,12 +1940,8 @@ export class FamilyChartView extends ItemView {
 					return false;
 				}
 				if (!parent.rels.children.includes(node.id)) {
-					logger.warn('sanitize', 'Dropping unreciprocated parent reference', {
-						personId: node.id,
-						parentId,
-					});
-					dropped++;
-					return false;
+					parent.rels.children.push(node.id);
+					healed++;
 				}
 				return true;
 			});
@@ -1859,12 +1953,8 @@ export class FamilyChartView extends ItemView {
 					return false;
 				}
 				if (!child.rels.parents.includes(node.id)) {
-					logger.warn('sanitize', 'Dropping unreciprocated child reference', {
-						personId: node.id,
-						childId,
-					});
-					dropped++;
-					return false;
+					child.rels.parents.push(node.id);
+					healed++;
 				}
 				return true;
 			});
@@ -1876,19 +1966,15 @@ export class FamilyChartView extends ItemView {
 					return false;
 				}
 				if (!spouse.rels.spouses.includes(node.id)) {
-					logger.warn('sanitize', 'Dropping unreciprocated spouse reference', {
-						personId: node.id,
-						spouseId,
-					});
-					dropped++;
-					return false;
+					spouse.rels.spouses.push(node.id);
+					healed++;
 				}
 				return true;
 			});
 		}
 
-		if (dropped > 0) {
-			logger.info('sanitize', `Dropped ${dropped} asymmetric relationship reference(s) before family-chart render. Review the source notes to repair the bidirectional data.`);
+		if (healed > 0 || dropped > 0) {
+			logger.info('sanitize', `Healed ${healed} one-sided relationship(s) and dropped ${dropped} dangling reference(s) before family-chart render.`);
 		}
 	}
 
@@ -5413,6 +5499,9 @@ export class FamilyChartView extends ItemView {
 	 * Destroy the chart instance and clean up
 	 */
 	private destroyChart(): void {
+		this.heritageRenderer?.destroy();
+		this.heritageRenderer = null;
+
 		// Clean up EditTree
 		if (this.f3EditTree) {
 			this.f3EditTree.destroy();
@@ -5567,6 +5656,8 @@ export class FamilyChartView extends ItemView {
 			showReligion: this.showReligion,
 			showCaste: this.showCaste,
 			showPronouns: this.showPronouns,
+			heritageView: this.heritageView,
+			heritageGenerations: this.heritageGenerations,
 		};
 	}
 
@@ -5577,6 +5668,12 @@ export class FamilyChartView extends ItemView {
 
 		if (state.rootPersonId !== undefined) {
 			this.rootPersonId = state.rootPersonId;
+		}
+		if (state.heritageView !== undefined) {
+			this.heritageView = state.heritageView;
+		}
+		if (state.heritageGenerations !== undefined) {
+			this.heritageGenerations = state.heritageGenerations;
 		}
 		if (state.colorScheme !== undefined) {
 			this.colorScheme = state.colorScheme;
@@ -5669,6 +5766,15 @@ export class FamilyChartView extends ItemView {
 		// effective value when the chart (re)initializes, so a stale state can't
 		// cause overlap while the preference still re-asserts when cards shrink
 		// (#373, #374, #669 follow-up).
+
+		// Resolve a default root when state did not include one
+		if (!this.rootPersonId) {
+			this.rootPersonId = resolveChartRootCrId({
+				app: this.app,
+				settings: this.plugin.settings,
+				familyGraph: this.familyGraphService,
+			});
+		}
 
 		// Re-initialize chart if the view is already open (chartContainerEl exists)
 		// If called before onOpen(), the state is just stored and onOpen() will use it

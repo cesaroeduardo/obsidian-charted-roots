@@ -138,6 +138,9 @@ export function renderPreferencesTab(
 	// Display Preferences card
 	renderDisplayPreferencesCard(container, plugin, createCard);
 
+	// Heritage tree / Family Chart defaults
+	renderHeritageTreePreferencesCard(container, plugin, createCard);
+
 	// Integrations card (only shows if Calendarium or other integrations are available)
 	createIntegrationsCard(container, plugin, createCard);
 }
@@ -1679,6 +1682,68 @@ function renderDisplayPreferencesCard(
 				plugin.settings.showPronouns = value;
 				await plugin.saveSettings();
 			}));
+
+	container.appendChild(card);
+}
+
+/**
+ * Default root and layout for the heritage tree / Family Chart.
+ */
+function renderHeritageTreePreferencesCard(
+	container: HTMLElement,
+	plugin: CanvasRootsPlugin,
+	createCard: (options: { title: string; icon?: LucideIconName; subtitle?: string }) => HTMLElement
+): void {
+	const card = createCard({
+		title: 'Árvore genealógica',
+		icon: 'git-fork',
+		subtitle: 'Raiz padrão e layout estilo MyHeritage'
+	});
+	const content = card.querySelector('.crc-card__content') as HTMLElement;
+
+	content.createEl('p', {
+		cls: 'crc-text-muted',
+		text: 'Quando a árvore abre sem uma pessoa explícita, usa este cr_id, depois a nota ativa, depois root_person, depois a primeira pessoa do vault.'
+	});
+
+	new Setting(content)
+		.setName('Pessoa raiz padrão (cr_id)')
+		.setDesc('Exemplo: ernesto-de-cordova')
+		.addText(text => text
+			.setPlaceholder('ernesto-de-cordova')
+			.setValue(plugin.settings.defaultRootPersonCrId || '')
+			.onChange(async (value) => {
+				plugin.settings.defaultRootPersonCrId = value.trim();
+				await plugin.saveSettings();
+			}));
+
+	new Setting(content)
+		.setName('Visão inicial')
+		.setDesc('Família, Pedigree ou Leque')
+		.addDropdown(dropdown => dropdown
+			.addOption('family', 'Família')
+			.addOption('pedigree', 'Pedigree')
+			.addOption('fan', 'Leque')
+			.setValue(plugin.settings.defaultHeritageTreeView || 'family')
+			.onChange(async (value) => {
+				plugin.settings.defaultHeritageTreeView = value as 'family' | 'pedigree' | 'fan';
+				await plugin.saveSettings();
+			}));
+
+	new Setting(content)
+		.setName('Gerações padrão')
+		.setDesc('Profundidade inicial da árvore (3 a 8)')
+		.addDropdown(dropdown => {
+			for (const n of [3, 4, 5, 6, 7, 8]) {
+				dropdown.addOption(String(n), String(n));
+			}
+			dropdown
+				.setValue(String(plugin.settings.defaultHeritageGenerations || 5))
+				.onChange(async (value) => {
+					plugin.settings.defaultHeritageGenerations = Number(value) || 5;
+					await plugin.saveSettings();
+				});
+		});
 
 	container.appendChild(card);
 }

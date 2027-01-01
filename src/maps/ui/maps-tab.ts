@@ -803,6 +803,7 @@ export function renderMapsTab(options: MapsTabOptions): void {
 	// Render the clickable world map preview
 	renderWorldMapPreview(mapViewContent, app, {
 		places,
+		cartoBasemapsApiKey: plugin.settings.cartoBasemapsApiKey,
 		onClick: () => {
 			closeModal();
 			app.commands.executeCommandById('charted-roots:open-map-view');

@@ -1,0 +1,429 @@
+/* MyHeritage-inspired heritage tree (Família / Pedigree / Leque) */
+
+.cr-heritage-tree {
+  --cr-ht-bg: linear-gradient(180deg, #f4f6f8 0%, #e9eef3 100%);
+  --cr-ht-card-bg: #ffffff;
+  --cr-ht-male: #7eb6d9;
+  --cr-ht-female: #e8a0b0;
+  --cr-ht-living: #3ecf8e;
+  --cr-ht-ink: #243041;
+  --cr-ht-muted: #6b7a8c;
+  --cr-ht-line: #c5ced8;
+  --cr-ht-branch-paternal: #b7d7ea;
+  --cr-ht-branch-paternal-gf: #9ec9e6;
+  --cr-ht-branch-paternal-gm: #c5e3c8;
+  --cr-ht-branch-maternal: #f2c4c4;
+  --cr-ht-branch-maternal-gf: #f0b4a8;
+  --cr-ht-branch-maternal-gm: #f3dfb4;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  min-height: 420px;
+  background: var(--cr-ht-bg);
+  overflow: hidden;
+  font-family: "Source Sans 3", "Segoe UI", "Helvetica Neue", sans-serif;
+  color: var(--cr-ht-ink);
+}
+
+.cr-heritage-chrome {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 14px;
+  background: rgba(255, 255, 255, 0.82);
+  backdrop-filter: blur(8px);
+  border-bottom: 1px solid rgba(36, 48, 65, 0.08);
+  z-index: 2;
+  flex-wrap: wrap;
+}
+
+.cr-heritage-chrome-left,
+.cr-heritage-chrome-right {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.cr-heritage-counter {
+  font-size: 13px;
+  color: var(--cr-ht-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.cr-heritage-switcher {
+  display: inline-flex;
+  background: #eef2f6;
+  border-radius: 10px;
+  padding: 3px;
+  gap: 2px;
+}
+
+.cr-heritage-switcher-btn {
+  border: none;
+  background: transparent;
+  color: var(--cr-ht-muted);
+  padding: 6px 12px;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.cr-heritage-switcher-btn.is-active {
+  background: #fff;
+  color: var(--cr-ht-ink);
+  box-shadow: 0 1px 2px rgba(36, 48, 65, 0.08);
+}
+
+.cr-heritage-generations {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  color: var(--cr-ht-muted);
+}
+
+.cr-heritage-generations-select {
+  border: 1px solid var(--cr-ht-line);
+  border-radius: 8px;
+  padding: 4px 8px;
+  background: #fff;
+  color: var(--cr-ht-ink);
+}
+
+.cr-heritage-tool-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border: 1px solid rgba(36, 48, 65, 0.08);
+  border-radius: 999px;
+  background: #fff;
+  color: var(--cr-ht-ink);
+  cursor: pointer;
+}
+
+.cr-heritage-tool-btn:hover {
+  background: #f7fafc;
+}
+
+.cr-heritage-fab {
+  position: absolute;
+  right: 16px;
+  bottom: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  z-index: 3;
+}
+
+.cr-heritage-viewport {
+  position: relative;
+  flex: 1;
+  overflow: hidden;
+  cursor: grab;
+  touch-action: none;
+}
+
+.cr-heritage-viewport:active {
+  cursor: grabbing;
+}
+
+.cr-heritage-stage {
+  transform-origin: 0 0;
+  will-change: transform;
+  padding: 24px;
+}
+
+/* Person cards */
+.cr-ht-card {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 148px;
+  max-width: 220px;
+  padding: 8px 12px 8px 8px;
+  background: var(--cr-ht-card-bg);
+  border: 1.5px solid var(--cr-ht-line);
+  border-radius: 12px;
+  box-shadow: 0 1px 2px rgba(36, 48, 65, 0.04);
+  cursor: pointer;
+  transition:
+    transform 160ms ease,
+    box-shadow 160ms ease;
+}
+
+.cr-ht-card:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 6px 16px rgba(36, 48, 65, 0.1);
+}
+
+.cr-ht-card.is-male {
+  border-color: var(--cr-ht-male);
+}
+
+.cr-ht-card.is-female {
+  border-color: var(--cr-ht-female);
+}
+
+.cr-ht-card.branch-paternal,
+.cr-ht-card.branch-paternal-gf {
+  background: color-mix(in srgb, var(--cr-ht-branch-paternal) 35%, white);
+}
+
+.cr-ht-card.branch-paternal-gm {
+  background: color-mix(in srgb, var(--cr-ht-branch-paternal-gm) 35%, white);
+}
+
+.cr-ht-card.branch-maternal,
+.cr-ht-card.branch-maternal-gf {
+  background: color-mix(in srgb, var(--cr-ht-branch-maternal) 35%, white);
+}
+
+.cr-ht-card.branch-maternal-gm {
+  background: color-mix(in srgb, var(--cr-ht-branch-maternal-gm) 35%, white);
+}
+
+.cr-ht-avatar {
+  position: relative;
+  width: 36px;
+  height: 36px;
+  flex: 0 0 36px;
+}
+
+.cr-ht-avatar img,
+.cr-ht-avatar-placeholder {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  object-fit: cover;
+  background: #d7dee7;
+}
+
+.cr-ht-avatar-placeholder {
+  background:
+    radial-gradient(circle at 50% 38%, #c5ced8 0 28%, transparent 29%),
+    radial-gradient(circle at 50% 88%, #c5ced8 0 34%, transparent 35%), #e4e9ef;
+}
+
+.cr-ht-living-dot {
+  position: absolute;
+  right: -1px;
+  bottom: -1px;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--cr-ht-living);
+  border: 2px solid #fff;
+}
+
+.cr-ht-card-name {
+  font-size: 13px;
+  font-weight: 650;
+  line-height: 1.2;
+}
+
+.cr-ht-card-dates {
+  font-size: 11px;
+  color: var(--cr-ht-muted);
+  margin-top: 2px;
+}
+
+.cr-ht-placeholder {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 120px;
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 1.5px dashed var(--cr-ht-line);
+  border-radius: 12px;
+  color: var(--cr-ht-muted);
+  font-size: 12px;
+  background: rgba(255, 255, 255, 0.45);
+}
+
+/* Family layout */
+.cr-ht-family {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 36px;
+  min-width: max-content;
+  padding: 20px 40px 40px;
+}
+
+.cr-ht-family-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 28px;
+  position: relative;
+}
+
+.cr-ht-couple {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  position: relative;
+}
+
+.cr-ht-couple-link {
+  width: 18px;
+  height: 2px;
+  background: var(--cr-ht-line);
+  position: relative;
+}
+
+.cr-ht-couple-link::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: -3px;
+  width: 8px;
+  height: 8px;
+  margin-left: -4px;
+  border: 1.5px solid var(--cr-ht-line);
+  border-radius: 50%;
+  background: #fff;
+}
+
+.cr-ht-inline-placeholders {
+  display: flex;
+  gap: 8px;
+  margin-left: 8px;
+}
+
+/* Pedigree layout */
+.cr-ht-pedigree-columns {
+  display: flex;
+  align-items: stretch;
+  gap: 28px;
+  min-width: max-content;
+  padding: 20px 40px;
+}
+
+.cr-ht-pedigree-col {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-around;
+  gap: 16px;
+  min-width: 180px;
+}
+
+.cr-ht-pedigree-slot {
+  display: flex;
+  align-items: center;
+  min-height: 56px;
+}
+
+.cr-ht-pedigree-empty {
+  width: 100%;
+  height: 48px;
+}
+
+/* Fan chart */
+.cr-ht-fan {
+  display: flex;
+  justify-content: center;
+  padding: 12px 24px 36px;
+}
+
+.cr-ht-fan-svg {
+  overflow: visible;
+}
+
+.cr-ht-fan-segment {
+  fill: #ffffff;
+  stroke: #d5dde6;
+  stroke-width: 1;
+  cursor: pointer;
+  transition: fill 160ms ease;
+}
+
+.cr-ht-fan-segment:hover {
+  filter: brightness(0.97);
+}
+
+.cr-ht-fan-segment.branch-paternal,
+.cr-ht-fan-segment.branch-paternal-gf {
+  fill: var(--cr-ht-branch-paternal);
+}
+
+.cr-ht-fan-segment.branch-paternal-gm {
+  fill: var(--cr-ht-branch-paternal-gm);
+}
+
+.cr-ht-fan-segment.branch-maternal,
+.cr-ht-fan-segment.branch-maternal-gf {
+  fill: var(--cr-ht-branch-maternal);
+}
+
+.cr-ht-fan-segment.branch-maternal-gm {
+  fill: var(--cr-ht-branch-maternal-gm);
+}
+
+.cr-ht-fan-root-circle {
+  fill: #fff;
+  stroke: var(--cr-ht-line);
+  stroke-width: 2;
+}
+
+.cr-ht-fan-root-name {
+  font-size: 13px;
+  font-weight: 700;
+  fill: var(--cr-ht-ink);
+}
+
+.cr-ht-fan-root-dates {
+  font-size: 11px;
+  fill: var(--cr-ht-muted);
+}
+
+.cr-ht-fan-label {
+  font-size: 10px;
+  fill: var(--cr-ht-ink);
+  pointer-events: none;
+}
+
+.cr-ht-fan-label.is-placeholder {
+  fill: var(--cr-ht-muted);
+  font-size: 14px;
+}
+
+/* Embedded note block */
+.cr-heritage-tree.is-embedded {
+  min-height: 520px;
+  border: 1px solid rgba(36, 48, 65, 0.08);
+  border-radius: 14px;
+}
+
+/* When heritage mode owns the family-chart view container */
+.cr-family-chart-view.is-heritage-mode .cr-fcv-toolbar {
+  display: none;
+}
+
+.cr-family-chart-view.is-heritage-mode .cr-fcv-chart-container {
+  padding: 0;
+  overflow: hidden;
+}
+
+@media (max-width: 720px) {
+  .cr-heritage-chrome {
+    padding: 8px 10px;
+  }
+
+  .cr-ht-card {
+    min-width: 128px;
+  }
+
+  .cr-heritage-fab {
+    right: 10px;
+    bottom: 10px;
+  }
+}

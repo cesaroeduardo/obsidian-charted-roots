@@ -409,11 +409,21 @@ export class ControlCenterModal extends Modal {
 			case 'media-manager':
 				new MediaManagerModal(this.app, this.plugin).open();
 				break;
-			case 'family-chart':
-				// Open family chart leaf
-				void this.plugin.activateFamilyChartView(undefined, true, true);
+			case 'family-chart': {
+				// Open family chart with a resolved default root so it never starts empty
+				void import('../core/chart-root-resolver').then(({ resolveChartRootCrId }) => {
+					const familyGraph = this.plugin.createFamilyGraphService();
+					const crId = resolveChartRootCrId({
+						app: this.app,
+						settings: this.plugin.settings,
+						familyGraph,
+						ignoreActiveNote: true,
+					}) ?? undefined;
+					void this.plugin.activateFamilyChartView(crId, true, true);
+				});
 				this.close();
 				break;
+			}
 			case 'create-family':
 				// Import and open family creation wizard
 				void import('./family-creation-wizard').then(({ FamilyCreationWizardModal }) => {
