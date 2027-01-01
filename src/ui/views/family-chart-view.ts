@@ -46,6 +46,8 @@ import { pluralize } from '../../utils/format-utils';
 import { unwrapWikilinkDisplay } from '../../utils/wikilink-resolver';
 import { ensureVisibleLineColor } from '../../utils/color-contrast';
 import { resolveChartRootCrId } from '../../core/chart-root-resolver';
+import { openHeritagePersonNote } from './heritage-tree/heritage-open-note';
+import { defaultHeritageRoot, HeritageNavigator } from './heritage-tree/heritage-search';
 import {
 	buildHeritageTreeModel,
 	HeritageTreeRenderer,
@@ -188,6 +190,7 @@ export class FamilyChartView extends ItemView {
 	private heritageView: HeritageTreeViewMode = 'family';
 	private heritageGenerations: number = 5;
 	private heritageRenderer: HeritageTreeRenderer | null = null;
+	private heritageCenterPersonId: string | null = null;
 	// Content-driven card width (#669 follow-up). After a render, the widest
 	// rendered line is measured and, if it exceeds the style's fixed base
 	// width, this override widens the (uniform) card so long names and the
@@ -1248,8 +1251,15 @@ export class FamilyChartView extends ItemView {
 		}
 
 		this.heritageRenderer = new HeritageTreeRenderer(this.chartContainerEl, {
-			onSelectPerson: (crId) => {
-				void this.openPersonNote(crId);
+			onSelectPerson: (crId, options) => {
+				void openHeritagePersonNote({
+					app: this.app,
+					graph: this.familyGraphService,
+					crId,
+					preference: this.plugin.settings.heritageTreeClickOpen,
+					newTab: options?.newTab,
+					sourceLeaf: this.leaf,
+				});
 			},
 			onFocusPerson: (crId) => {
 				this.setRootPerson(crId);
@@ -1263,8 +1273,13 @@ export class FamilyChartView extends ItemView {
 			onHome: () => {
 				if (this.rootPersonId) this.setRootPerson(this.rootPersonId);
 			},
-		}, { spacing: this.plugin.settings.heritageTreeSpacing });
+		}, { spacing: this.plugin.settings.heritageTreeSpacing, search: this.getHeritageNavigator() });
 		this.heritageRenderer.render(model);
+		const centerId = this.heritageCenterPersonId;
+		this.heritageCenterPersonId = null;
+		if (centerId && model.view === 'family') {
+			this.heritageRenderer.centerOnPerson(centerId);
+		}
 	}
 
 	/**
@@ -5861,8 +5876,36 @@ export class FamilyChartView extends ItemView {
 	 * Set the root person and refresh the chart
 	 */
 	setRootPerson(crId: string): void {
+		if (this.heritageView === 'family' || this.heritageView === 'pedigree' || this.heritageView === 'fan') {
+			this.getHeritageNavigator().navigate(crId, false);
+			return;
+		}
 		this.rootPersonId = crId;
 		void this.initializeChart();
+	}
+
+	private heritageNavigator: HeritageNavigator | null = null;
+
+	private getHeritageNavigator(): HeritageNavigator {
+		if (!this.heritageNavigator) {
+			this.heritageNavigator = new HeritageNavigator({
+				getPeople: () => {
+					this.familyGraphService.ensureCacheLoaded();
+					return this.familyGraphService.getAllPeople();
+				},
+				getCurrent: () => this.rootPersonId,
+				setCurrent: (crId, center) => {
+					this.rootPersonId = crId;
+					this.heritageCenterPersonId = center ? crId : null;
+					void this.initializeChart();
+				},
+				getDefault: () => defaultHeritageRoot(
+					this.plugin.settings.defaultRootPersonCrId,
+					id => !!this.familyGraphService.getPersonByCrId(id)
+				),
+			});
+		}
+		return this.heritageNavigator;
 	}
 }
 

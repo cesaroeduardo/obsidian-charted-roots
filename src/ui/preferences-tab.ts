@@ -1758,5 +1758,17 @@ function renderHeritageTreePreferencesCard(
 				await plugin.saveSettings();
 			}));
 
+	new Setting(content)
+		.setName('Abrir nota ao clicar')
+		.setDesc('Onde abrir a nota da pessoa ao clicar em um card. Cmd ou Ctrl + clique abre em uma nova aba.')
+		.addDropdown(dropdown => dropdown
+			.addOption('sidebar', 'Sidebar')
+			.addOption('tab', 'Nova aba')
+			.setValue(plugin.settings.heritageTreeClickOpen || 'sidebar')
+			.onChange(async (value) => {
+				plugin.settings.heritageTreeClickOpen = value === 'tab' ? 'tab' : 'sidebar';
+				await plugin.saveSettings();
+			}));
+
 	container.appendChild(card);
 }

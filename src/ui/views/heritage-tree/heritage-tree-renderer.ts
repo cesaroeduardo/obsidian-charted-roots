@@ -8,6 +8,11 @@ import type { HeritagePersonCard, HeritagePlaceholder, HeritageTreeModel, Herita
 import { formatLifeLabel } from './heritage-tree-model';
 import { avatarInitials } from './heritage-avatar';
 import {
+	heritageSearchYears,
+	searchHeritagePeople,
+	type HeritageSearchController,
+} from './heritage-search';
+import {
 	fitText,
 	heritageSpacingCssVars,
 	heritageSpacingMetrics,
@@ -28,7 +33,7 @@ import {
 } from './heritage-zoom';
 
 export interface HeritageTreeRendererCallbacks {
-	onSelectPerson?: (crId: string) => void;
+	onSelectPerson?: (crId: string, options?: { newTab?: boolean }) => void;
 	onFocusPerson?: (crId: string) => void;
 	onChangeView?: (view: HeritageTreeViewMode) => void;
 	onChangeGenerations?: (generations: number) => void;
@@ -51,15 +56,50 @@ export class HeritageTreeRenderer {
 	private lastClickCrId: string | null = null;
 	private lastClickAt = 0;
 	private spacing: HeritageSpacing;
+	private search: HeritageSearchController | null = null;
+	private searchInput: HTMLInputElement | null = null;
+	private shortcutDoc: Document | null = null;
+	private pointerInside = false;
+	private animationFrame: number | null = null;
+	private highlightTimer: number | null = null;
+	private hostShortcutsBound = false;
+
+	private onShortcut = (e: KeyboardEvent): void => {
+		if (!this.searchInput || !this.host.isConnected) return;
+		if (!(e.metaKey || e.ctrlKey) || e.altKey || e.shiftKey || e.key.toLowerCase() !== 'f') return;
+		const target = e.target as Node | null;
+		const inside = !!target && this.host.contains(target);
+		const doc = this.host.ownerDocument;
+		const active = doc.activeElement;
+		const editingElsewhere = !inside && !!active && (
+			active.matches('input, textarea, select, [contenteditable="true"]') ||
+			!!active.closest('.cm-editor')
+		);
+		const leaf = this.host.closest('.workspace-leaf');
+		const activeFullView = !this.host.hasClass('is-embedded') && !!leaf &&
+			leaf.classList.contains('mod-active') && !editingElsewhere &&
+			(active === doc.body || !active || leaf.contains(active));
+		const hovering = this.pointerInside && !editingElsewhere && (active === doc.body || !active);
+		if (!inside && !activeFullView && !hovering) return;
+		e.preventDefault();
+		e.stopPropagation();
+		this.searchInput.focus();
+		this.searchInput.select();
+	};
 
 	constructor(
 		host: HTMLElement,
 		callbacks: HeritageTreeRendererCallbacks = {},
-		options: { spacing?: string } = {}
+		options: { spacing?: string; search?: HeritageSearchController } = {}
 	) {
 		this.host = host;
 		this.callbacks = callbacks;
 		this.spacing = normalizeHeritageSpacing(options.spacing);
+		this.search = options.search ?? null;
+		if (this.search) {
+			this.shortcutDoc = this.host.ownerDocument;
+			this.shortcutDoc.addEventListener('keydown', this.onShortcut, true);
+		}
 	}
 
 	setSpacing(spacing: string | undefined): void {
@@ -76,9 +116,16 @@ export class HeritageTreeRenderer {
 
 	render(model: HeritageTreeModel): void {
 		this.model = model;
+		this.clearSearchEffects();
 		this.host.empty();
 		this.host.addClass('cr-heritage-tree');
 		this.applySpacingVars();
+		if (this.search && !this.hostShortcutsBound) {
+			this.hostShortcutsBound = true;
+			if (!this.host.hasAttribute('tabindex')) this.host.setAttribute('tabindex', '-1');
+			this.host.addEventListener('pointerenter', () => { this.pointerInside = true; });
+			this.host.addEventListener('pointerleave', () => { this.pointerInside = false; });
+		}
 
 		this.buildChrome(model);
 		this.viewportEl = this.host.createDiv({ cls: 'cr-heritage-viewport' });
@@ -99,7 +146,11 @@ export class HeritageTreeRenderer {
 		}
 
 		this.applyTransform();
-		requestAnimationFrame(() => this.fitToView());
+		const viewport = this.viewportEl;
+		requestAnimationFrame(() => {
+			if (this.viewportEl !== viewport) return;
+			this.fitToView();
+		});
 	}
 
 	setCallbacks(callbacks: HeritageTreeRendererCallbacks): void {
@@ -107,6 +158,10 @@ export class HeritageTreeRenderer {
 	}
 
 	destroy(): void {
+		this.clearSearchEffects();
+		this.shortcutDoc?.removeEventListener('keydown', this.onShortcut, true);
+		this.shortcutDoc = null;
+		this.searchInput = null;
 		this.host.empty();
 		this.stageEl = null;
 		this.viewportEl = null;
@@ -123,6 +178,7 @@ export class HeritageTreeRenderer {
 
 	fitToView(): void {
 		if (!this.viewportEl || !this.stageEl) return;
+		this.cancelCameraAnimation();
 		const vb = this.viewportEl.getBoundingClientRect();
 		const content = this.stageEl.firstElementChild as HTMLElement | null;
 		if (!content) return;
@@ -150,6 +206,7 @@ export class HeritageTreeRenderer {
 	}
 
 	private zoomButtons(factor: number): void {
+		this.cancelCameraAnimation();
 		if (!this.viewportEl) {
 			this.state = zoomAtPoint(this.state, 0, 0, factor);
 		} else {
@@ -168,6 +225,7 @@ export class HeritageTreeRenderer {
 	private bindPanZoom(viewport: HTMLElement): void {
 		viewport.addEventListener('wheel', (e) => {
 			e.preventDefault();
+			this.cancelCameraAnimation();
 			const rect = viewport.getBoundingClientRect();
 			const cursorX = e.clientX - rect.left;
 			const cursorY = e.clientY - rect.top;
@@ -176,6 +234,11 @@ export class HeritageTreeRenderer {
 		}, { passive: false });
 
 		viewport.addEventListener('pointerdown', (e) => {
+			this.cancelCameraAnimation();
+			const target = e.target as Element | null;
+			if (this.search && target && !target.closest('input, select, textarea, button, .cr-ht-card')) {
+				this.host.focus({ preventScroll: true });
+			}
 			if ((e.target as HTMLElement).closest('.cr-ht-card, .cr-ht-placeholder, button, select, input')) {
 				return;
 			}
@@ -240,12 +303,34 @@ export class HeritageTreeRenderer {
 			this.callbacks.onChangeGenerations?.(value);
 		});
 
-		const searchBtn = right.createEl('button', {
-			cls: 'cr-heritage-tool-btn',
-			attr: { 'aria-label': 'Procurar uma pessoa' },
-		});
-		setIcon(searchBtn, 'search');
-		searchBtn.addEventListener('click', () => this.callbacks.onSearch?.());
+		if (this.search) {
+			const nav = right.createDiv({ cls: 'cr-heritage-nav' });
+			const back = nav.createEl('button', {
+				cls: 'cr-heritage-nav-btn',
+				attr: { type: 'button', 'aria-label': 'Voltar para a pessoa anterior', title: 'Voltar' },
+			});
+			setIcon(back.createSpan({ cls: 'cr-heritage-nav-icon' }), 'arrow-left');
+			back.createSpan({ text: 'Voltar' });
+			back.disabled = !this.search.canGoBack();
+			back.addEventListener('click', () => this.search?.back());
+
+			const home = nav.createEl('button', {
+				cls: 'cr-heritage-nav-btn',
+				text: 'Voltar para a raiz padrão',
+				attr: { type: 'button', title: 'Voltar para a raiz padrão' },
+			});
+			home.disabled = !this.search.hasDefault();
+			home.addEventListener('click', () => this.search?.goToDefault());
+
+			this.buildSearch(left);
+		} else {
+			const searchBtn = right.createEl('button', {
+				cls: 'cr-heritage-tool-btn',
+				attr: { 'aria-label': 'Procurar uma pessoa' },
+			});
+			setIcon(searchBtn, 'search');
+			searchBtn.addEventListener('click', () => this.callbacks.onSearch?.());
+		}
 
 		const tools = this.host.createDiv({ cls: 'cr-heritage-fab' });
 		const fitBtn = tools.createEl('button', { cls: 'cr-heritage-tool-btn', attr: { 'aria-label': 'Ajustar à tela' } });
@@ -268,7 +353,192 @@ export class HeritageTreeRenderer {
 		zoomOutBtn.addEventListener('click', () => this.zoomOut());
 	}
 
-	private handleCardActivate(crId: string): void {
+	private buildSearch(parent: HTMLElement): void {
+		const search = this.search;
+		if (!search) return;
+		parent.addClass('cr-heritage-chrome-left');
+		const chrome = parent.parentElement;
+		const wrap = (chrome ?? parent).createDiv({ cls: 'cr-heritage-search' });
+		// Place the search between the view switcher and the other controls.
+		const right = chrome?.querySelector('.cr-heritage-chrome-right');
+		if (chrome && right) chrome.insertBefore(wrap, right);
+
+		const field = wrap.createDiv({ cls: 'cr-heritage-search-field' });
+		setIcon(field.createSpan({ cls: 'cr-heritage-search-icon' }), 'search');
+		const input = field.createEl('input', {
+			cls: 'cr-heritage-search-input',
+			attr: {
+				type: 'text',
+				placeholder: 'Buscar pessoa… (Cmd/Ctrl+F)',
+				'aria-label': 'Buscar pessoa',
+				autocomplete: 'off',
+				role: 'combobox',
+				'aria-autocomplete': 'list',
+				'aria-expanded': 'false',
+			},
+		});
+		this.searchInput = input;
+		const list = wrap.createDiv({ cls: 'cr-heritage-search-results', attr: { role: 'listbox' } });
+		list.hidden = true;
+		let results: ReturnType<typeof searchHeritagePeople> = [];
+		let activeIndex = 0;
+
+		const close = () => {
+			list.hidden = true;
+			input.setAttribute('aria-expanded', 'false');
+		};
+		const choose = (index: number) => {
+			const person = results[index];
+			if (!person) return;
+			input.value = '';
+			close();
+			this.host.focus({ preventScroll: true });
+			search.select(person.crId);
+		};
+		const draw = () => {
+			list.empty();
+			if (!input.value.trim()) {
+				results = [];
+				close();
+				return;
+			}
+			results = searchHeritagePeople(search.getPeople(), input.value);
+			activeIndex = 0;
+			if (results.length === 0) {
+				list.createDiv({ cls: 'cr-heritage-search-empty', text: 'Nenhuma pessoa encontrada' });
+			}
+			results.forEach((person, index) => {
+				const item = list.createEl('button', {
+					cls: `cr-heritage-search-result${index === activeIndex ? ' is-active' : ''}`,
+					attr: { type: 'button', role: 'option', 'aria-selected': String(index === activeIndex) },
+				});
+				item.createSpan({ cls: 'cr-heritage-search-name', text: person.name });
+				const years = heritageSearchYears(person);
+				if (years) item.createSpan({ cls: 'cr-heritage-search-years', text: years });
+				item.addEventListener('mousedown', (e) => e.preventDefault());
+				item.addEventListener('click', () => choose(index));
+			});
+			list.hidden = false;
+			input.setAttribute('aria-expanded', 'true');
+		};
+
+		input.addEventListener('input', draw);
+		input.addEventListener('focus', () => { if (input.value.trim()) draw(); });
+		input.addEventListener('blur', close);
+		input.addEventListener('keydown', (e) => {
+			if (e.isComposing) return;
+			if (e.key === 'Enter') {
+				e.preventDefault();
+				e.stopPropagation();
+				if (input.value.trim()) {
+					if (list.hidden) draw();
+					choose(activeIndex);
+				}
+			} else if (e.key === 'Escape') {
+				e.preventDefault();
+				e.stopPropagation();
+				input.value = '';
+				results = [];
+				list.empty();
+				close();
+			} else if ((e.key === 'ArrowDown' || e.key === 'ArrowUp') && results.length > 0) {
+				e.preventDefault();
+				e.stopPropagation();
+				activeIndex = (activeIndex + (e.key === 'ArrowDown' ? 1 : -1) + results.length) % results.length;
+				Array.from(list.querySelectorAll('.cr-heritage-search-result')).forEach((item, i) => {
+					item.classList.toggle('is-active', i === activeIndex);
+					item.setAttribute('aria-selected', String(i === activeIndex));
+					if (i === activeIndex) item.scrollIntoView({ block: 'nearest' });
+				});
+			}
+		});
+	}
+
+	/** Move the camera to a family card with animation and highlight it briefly. */
+	centerOnPerson(crId: string): void {
+		const win = this.host.ownerDocument.defaultView ?? window;
+		const start = () => {
+			if (!this.viewportEl || !this.stageEl || !this.model) return;
+			if (this.model.view !== 'family') return;
+			const cards = Array.from(this.stageEl.querySelectorAll<HTMLElement>('.cr-ht-card[data-cr-id]'));
+			const card = cards.find(c => c.dataset.crId === crId);
+			if (!card) return;
+
+			this.cancelCameraAnimation();
+			const vb = this.viewportEl.getBoundingClientRect();
+			const cb = card.getBoundingClientRect();
+			const currentScale = this.state.scale || 1;
+			const localX = (cb.left + cb.width / 2 - vb.left - this.state.panX) / currentScale;
+			const localY = (cb.top + cb.height / 2 - vb.top - this.state.panY) / currentScale;
+			const targetScale = Math.max(currentScale, 1);
+			const from = { ...this.state };
+			const to: HeritagePanZoomState = {
+				scale: targetScale,
+				panX: vb.width / 2 - localX * targetScale,
+				panY: vb.height / 2 - localY * targetScale,
+			};
+
+			this.stageEl.querySelectorAll('.is-search-highlight').forEach(el => el.classList.remove('is-search-highlight'));
+			card.classList.add('is-search-highlight');
+			if (this.highlightTimer !== null) win.clearTimeout(this.highlightTimer);
+			this.highlightTimer = win.setTimeout(() => {
+				card.classList.remove('is-search-highlight');
+				this.highlightTimer = null;
+			}, 3500);
+
+			const reduceMotion = win.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
+			if (reduceMotion) {
+				this.state = to;
+				this.applyTransform();
+				return;
+			}
+			const started = win.performance.now();
+			const duration = 550;
+			const step = (now: number) => {
+				const t = Math.min(1, Math.max(0, (now - started) / duration));
+				const eased = 1 - Math.pow(1 - t, 3);
+				this.state = {
+					scale: from.scale + (to.scale - from.scale) * eased,
+					panX: from.panX + (to.panX - from.panX) * eased,
+					panY: from.panY + (to.panY - from.panY) * eased,
+				};
+				this.applyTransform();
+				if (t < 1) {
+					this.animationFrame = win.requestAnimationFrame(step);
+				} else {
+					this.animationFrame = null;
+				}
+			};
+			this.animationFrame = win.requestAnimationFrame(step);
+		};
+		// Wait for the initial fit and the family layout.
+		win.requestAnimationFrame(() => win.requestAnimationFrame(start));
+	}
+
+	private cancelCameraAnimation(): void {
+		if (this.animationFrame !== null) {
+			const win = this.host.ownerDocument.defaultView ?? window;
+			win.cancelAnimationFrame(this.animationFrame);
+			this.animationFrame = null;
+		}
+	}
+
+	private clearSearchEffects(): void {
+		this.cancelCameraAnimation();
+		if (this.highlightTimer !== null) {
+			const win = this.host.ownerDocument.defaultView ?? window;
+			win.clearTimeout(this.highlightTimer);
+			this.highlightTimer = null;
+		}
+	}
+
+	private handleCardActivate(crId: string, event?: { metaKey?: boolean; ctrlKey?: boolean }): void {
+		if (event && (event.metaKey || event.ctrlKey)) {
+			this.lastClickCrId = null;
+			this.lastClickAt = 0;
+			this.callbacks.onSelectPerson?.(crId, { newTab: true });
+			return;
+		}
 		const now = Date.now();
 		const isDouble = this.lastClickCrId === crId && now - this.lastClickAt < 400;
 		this.lastClickCrId = crId;
@@ -327,7 +597,7 @@ export class HeritageTreeRenderer {
 
 		el.addEventListener('click', (e) => {
 			e.stopPropagation();
-			this.handleCardActivate(card.crId);
+			this.handleCardActivate(card.crId, e);
 		});
 		el.addEventListener('keydown', (e) => {
 			if (e.key === 'Enter' || e.key === ' ') {
@@ -738,7 +1008,7 @@ export class HeritageTreeRenderer {
 				rootGroup.appendChild(dates);
 			}
 
-			rootGroup.addEventListener('click', () => this.handleCardActivate(root.crId));
+			rootGroup.addEventListener('click', (e) => this.handleCardActivate(root.crId, e));
 		}
 		svg.appendChild(rootGroup);
 
@@ -760,7 +1030,7 @@ export class HeritageTreeRenderer {
 				path.setAttribute('d', this.describeArc(cx, cy, r0, r1, a0, a1));
 				path.setAttribute('class', `cr-ht-fan-segment branch-${branch}`);
 				if (person) {
-					path.addEventListener('click', () => this.handleCardActivate(person.crId));
+					path.addEventListener('click', (e) => this.handleCardActivate(person.crId, e));
 				}
 				svg.appendChild(path);
 
