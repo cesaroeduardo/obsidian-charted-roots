@@ -177,6 +177,66 @@ export function formatLifeLabel(card: HeritagePersonCard, today: Date = new Date
 	return '†';
 }
 
+export function formatCardYear(value: string | number | null | undefined): string {
+	const parsed = parseLifeDate(value);
+	if (parsed) return String(parsed.year);
+	return value === undefined || value === null ? '' : String(value).trim();
+}
+
+/** Year-only life dates displayed on tree cards and in the fan chart. */
+export function formatCardLifeLabel(card: HeritagePersonCard): string {
+	const birth = parseLifeDate(card.birthDate || card.birthYear);
+	const death = parseLifeDate(card.deathDate || card.deathYear);
+	if (card.isLiving) return birth ? String(birth.year) : '';
+	if (birth && death) return String(birth.year) + ' – ' + String(death.year);
+	if (birth) return String(birth.year) + ' – ?';
+	if (death) return '† ' + String(death.year);
+	return '†';
+}
+
+/** Year-only dates with a deceased marker and age, for non-fan tree cards. */
+export function formatTreeCardLifeLabel(card: HeritagePersonCard, today: Date = new Date()): string {
+	const birth = parseLifeDate(card.birthDate || card.birthYear);
+	const death = parseLifeDate(card.deathDate || card.deathYear);
+	const base = formatCardLifeLabel(card);
+	const label = !card.isLiving && birth ? '† ' + base : base;
+	if (!birth || (!card.isLiving && !death)) return label;
+	const age = ageLabel(birth, card.isLiving ? {
+		year: today.getFullYear(),
+		month: today.getMonth() + 1,
+		day: today.getDate(),
+		approximate: false,
+		uncertainBound: false,
+	} : death!);
+	if (!age) return label;
+	const numericAge = age.replace(/^~/, '').replace(/ anos?$/, '');
+	return label + ' (' + numericAge + ')';
+}
+
+export function formatClassicCardDates(
+	birthDate: string | number | null | undefined,
+	deathDate: string | number | null | undefined,
+	living?: boolean,
+): { birth: string; death: string; both: string } {
+	const birth = formatCardYear(birthDate);
+	const death = formatCardYear(deathDate);
+	const deceased = !!death || living === false ||
+		presumedDeceasedByAge(birthDate ? String(birthDate) : null, deathDate ? String(deathDate) : null);
+	const both = formatTreeCardLifeLabel({
+		birthDate: birthDate ? String(birthDate) : null,
+		deathDate: deathDate ? String(deathDate) : null,
+		birthYear: null,
+		deathYear: null,
+		isLiving: !deceased,
+	} as HeritagePersonCard);
+	if (!deceased) return { birth: both, death: '', both };
+	return {
+		birth: birth ? '† ' + birth : '',
+		death: death ? '† ' + death : '†',
+		both,
+	};
+}
+
 /** Compact description below a person's name in the fan chart. */
 export function formatFanLifeLabel(card: HeritagePersonCard, today: Date = new Date()): string {
 	const birth = parseLifeDate(card.birthDate || card.birthYear);
@@ -192,39 +252,18 @@ export function formatFanLifeLabel(card: HeritagePersonCard, today: Date = new D
 	return '† ' + String(death!.year);
 }
 
-/** Progressive date details for each generation of the horizontal pedigree. */
 export function formatPedigreeDates(card: HeritagePersonCard, generation: number): string[] {
 	if (generation >= 4) return [];
-	const birth = parseLifeDate(card.birthDate || card.birthYear);
-	const death = parseLifeDate(card.deathDate || card.deathYear);
-
-	if (generation === 0) {
-		return birth ? ['Nasceu: ' + birth.text] : [];
-	}
-	if (generation <= 2) {
-		const lines: string[] = [];
-		if (birth) lines.push(birth.text);
-		if (death) lines.push('† ' + death.text);
-		else if (!card.isLiving) lines.push('?');
-		return lines;
-	}
-	if (birth && death) return [String(birth.year) + ' - ' + String(death.year)];
-	if (birth) return [card.isLiving ? String(birth.year) : String(birth.year) + ' – ?'];
-	if (death) return ['† ' + String(death.year)];
-	return card.isLiving ? [] : ['†'];
+	const label = formatTreeCardLifeLabel(card);
+	return label ? [label] : [];
 }
 
 /** Fixed date slots keep every card in the same generation aligned. */
 export function pedigreeDateSlots(card: HeritagePersonCard, generation: number): string[] {
-	const lines = formatPedigreeDates(card, generation);
 	if (generation >= 4) return [];
+	const lines = formatPedigreeDates(card, generation);
 	if (generation === 0 || generation === 3) return [lines[0] ?? ''];
-	const birth = parseLifeDate(card.birthDate || card.birthYear);
-	const death = parseLifeDate(card.deathDate || card.deathYear);
-	return [
-		birth ? birth.text : '',
-		death ? '† ' + death.text : !card.isLiving ? '?' : '',
-	];
+	return [lines[0] ?? '', ''];
 }
 
 /** Countdown to the next birthday, using calendar days rather than elapsed hours. */

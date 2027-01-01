@@ -630,3 +630,240 @@ body.is-mobile .cr-person-profile .cr-pp-union > button.cr-pp-union-partner {
   width: auto;
   max-width: none;
 }
+
+/* Clip fallback silhouettes and photos to circular avatars at every size. */
+.cr-heritage-tree .cr-ht-avatar,
+.cr-heritage-tree .cr-heritage-search-avatar,
+.cr-heritage-tree .cr-heritage-home-avatar,
+.cr-birthday-view .cr-bday-avatar,
+.cr-birthday-view .cr-bday-face,
+.cr-person-profile .cr-pp-avatar,
+.cr-person-profile .cr-pp-mini,
+.cr-person-profile .cr-pp-tree-avatar,
+:is(.cr-heritage-tree, .cr-birthday-view, .cr-person-profile) :has(> .cr-sex-silhouette) {
+  box-sizing: border-box;
+  border-radius: 50%;
+  overflow: hidden;
+  isolation: isolate;
+}
+
+:is(.cr-heritage-tree, .cr-birthday-view, .cr-person-profile) .cr-sex-silhouette,
+.cr-sex-silhouette.cr-sex-silhouette {
+  display: block;
+  flex: 0 0 auto;
+  box-sizing: border-box;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+  max-width: 100%;
+  max-height: 100%;
+  overflow: hidden;
+  border-radius: 50%;
+  clip-path: circle(50% at 50% 50%);
+}
+
+:is(.cr-heritage-tree, .cr-birthday-view, .cr-person-profile) .cr-sex-silhouette > svg,
+.cr-sex-silhouette.cr-sex-silhouette > svg {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  height: 100%;
+  max-width: 100%;
+  max-height: 100%;
+  overflow: hidden;
+  border-radius: 50%;
+}
+
+/* Navigation between the family chart and the birthday calendar. */
+.cr-heritage-tree .cr-heritage-chrome button.cr-heritage-nav-btn.cr-heritage-calendar-btn {
+  justify-content: center;
+  flex: 0 0 32px;
+  box-sizing: border-box;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+}
+
+.cr-heritage-tree .cr-heritage-calendar-btn svg,
+.cr-birthday-view .cr-bday-tree-btn svg {
+  width: 16px;
+  height: 16px;
+}
+
+.cr-birthday-view .cr-bday-header button.cr-bday-nav.cr-bday-tree-btn {
+  box-sizing: border-box;
+  width: 36px;
+  min-width: 36px;
+  padding: 0;
+}
+
+:is(body.is-mobile, body.is-phone, .cr-mobile, .cr-phone)
+  .cr-heritage-tree
+  .cr-heritage-chrome.has-calendar {
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+
+:is(body.is-mobile, body.is-phone, .cr-mobile, .cr-phone)
+  .cr-heritage-tree
+  .cr-heritage-chrome.has-calendar
+  > .cr-heritage-chrome-right {
+  grid-column: 1 / -1;
+  grid-row: 2;
+}
+
+:is(body.is-mobile, body.is-phone, .cr-mobile, .cr-phone)
+  .cr-heritage-tree
+  .cr-heritage-chrome.has-calendar
+  > button.cr-heritage-nav-btn.cr-heritage-calendar-btn {
+  grid-column: 2;
+  grid-row: 1;
+  align-self: center;
+  flex: none;
+  width: 46px;
+  min-width: 46px;
+  height: 46px;
+  min-height: 46px;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+}
+
+:is(body.is-mobile, body.is-phone, .cr-mobile, .cr-phone)
+  .cr-birthday-view
+  .cr-bday-header
+  button.cr-bday-nav.cr-bday-tree-btn {
+  box-sizing: border-box;
+  width: 44px;
+  min-width: 44px;
+  height: 44px;
+  padding: 0;
+}
+
+:is(body.is-mobile, body.is-phone, .cr-mobile, .cr-phone) .cr-fcv-toolbar button.cr-fcv-btn {
+  min-width: 44px;
+  min-height: 44px;
+  touch-action: manipulation;
+}
+
+/* Birthday calendar filter bar. */
+.cr-birthday-view.cr-birthday-view .cr-bday-filters {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  box-sizing: border-box;
+  margin: 0 20px 16px;
+  padding: 8px 12px;
+  border: 1px solid var(--background-modifier-border);
+  border-radius: 10px;
+  background: var(--background-secondary);
+}
+
+.cr-birthday-view.cr-birthday-view .cr-bday-filter-group,
+.cr-birthday-view.cr-birthday-view .cr-bday-checks {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  min-width: 0;
+}
+
+.cr-birthday-view.cr-birthday-view label.cr-bday-check,
+.cr-birthday-view.cr-birthday-view button.cr-bday-switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  box-sizing: border-box;
+  min-height: 32px;
+  height: auto;
+  margin: 0;
+  padding: 0;
+  color: var(--text-normal);
+  font-size: var(--font-ui-small, 13px);
+  font-weight: 400;
+  line-height: 1.3;
+  white-space: nowrap;
+  cursor: pointer;
+  user-select: none;
+}
+
+.cr-birthday-view.cr-birthday-view button.cr-bday-switch {
+  margin-left: auto;
+}
+
+.cr-birthday-view.cr-birthday-view label.cr-bday-check input[type="checkbox"] {
+  flex: 0 0 auto;
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  align-self: center;
+  vertical-align: middle;
+  cursor: pointer;
+}
+
+.cr-birthday-view.cr-birthday-view .cr-bday-check > span,
+.cr-birthday-view.cr-birthday-view .cr-bday-switch-label {
+  display: block;
+  margin: 0;
+  padding: 0;
+  line-height: 1.3;
+}
+
+.cr-birthday-view.cr-birthday-view .cr-bday-switch .checkbox-container {
+  flex: 0 0 auto;
+  align-self: center;
+  margin: 0;
+}
+
+.cr-birthday-view.cr-birthday-view .cr-bday-check input[type="checkbox"]:focus-visible,
+.cr-birthday-view.cr-birthday-view button.cr-bday-switch:focus-visible {
+  outline: 2px solid var(--interactive-accent);
+  outline-offset: 3px;
+}
+
+:is(body.is-mobile, body.is-phone, .cr-mobile, .cr-phone)
+  .cr-birthday-view.cr-birthday-view
+  .cr-bday-filters {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0;
+  margin: 4px 10px 12px;
+  padding: 2px 12px;
+}
+
+:is(body.is-mobile, body.is-phone, .cr-mobile, .cr-phone)
+  .cr-birthday-view.cr-birthday-view
+  .cr-bday-checks {
+  gap: 0 16px;
+}
+
+:is(body.is-mobile, body.is-phone, .cr-mobile, .cr-phone)
+  .cr-birthday-view.cr-birthday-view
+  label.cr-bday-check {
+  min-width: 44px;
+  min-height: 44px;
+  touch-action: manipulation;
+}
+
+:is(body.is-mobile, body.is-phone, .cr-mobile, .cr-phone)
+  .cr-birthday-view.cr-birthday-view
+  label.cr-bday-check
+  input[type="checkbox"] {
+  width: 20px;
+  height: 20px;
+}
+
+:is(body.is-mobile, body.is-phone, .cr-mobile, .cr-phone)
+  .cr-birthday-view.cr-birthday-view
+  button.cr-bday-switch {
+  width: 100%;
+  min-height: 44px;
+  margin: 0;
+  justify-content: space-between;
+  border-top: 1px solid var(--background-modifier-border);
+  border-radius: 0;
+  touch-action: manipulation;
+}
