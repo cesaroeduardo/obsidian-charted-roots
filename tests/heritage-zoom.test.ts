@@ -37,7 +37,7 @@ describe('heritage zoomAtPoint', () => {
 	});
 
 	it('clamps to min/max scale', () => {
-		expect(clampHeritageScale(0.01)).toBe(HERITAGE_ZOOM_MIN);
+		expect(clampHeritageScale(0.001)).toBe(HERITAGE_ZOOM_MIN);
 		expect(clampHeritageScale(99)).toBe(HERITAGE_ZOOM_MAX);
 		const atMin = zoomAtPoint({ scale: HERITAGE_ZOOM_MIN, panX: 0, panY: 0 }, 10, 10, 0.5);
 		expect(atMin.scale).toBe(HERITAGE_ZOOM_MIN);
@@ -56,6 +56,25 @@ describe('heritage zoomAtPoint', () => {
 
 	it('maps wheel delta to zoom factor', () => {
 		expect(wheelZoomFactor(100)).toBeLessThan(1);
+		expect(wheelZoomFactor(100)).toBe(1 / 1.25);
+		expect(wheelZoomFactor(-100)).toBe(1.08);
 		expect(wheelZoomFactor(-100)).toBeGreaterThan(1);
+	});
+});
+
+describe('heritage zoom out limit', () => {
+	it('allows zooming out to 5%', () => {
+		expect(HERITAGE_ZOOM_MIN).toBe(0.05);
+		const before = { scale: 0.35, panX: 20, panY: 10 };
+		const after = zoomAtPoint(before, 120, 80, 0.01);
+		expect(after.scale).toBe(0.05);
+		expect((120 - after.panX) / after.scale).toBeCloseTo((120 - before.panX) / before.scale, 6);
+		expect((80 - after.panY) / after.scale).toBeCloseTo((80 - before.panY) / before.scale, 6);
+	});
+
+	it('zooms in smoothly after fitting a very large tree below the minimum', () => {
+		const fitted = { scale: 0.02, panX: 0, panY: 0 };
+		expect(zoomAtPoint(fitted, 100, 100, 0.5)).toEqual(fitted);
+		expect(zoomAtPoint(fitted, 100, 100, 1.15).scale).toBeCloseTo(0.023, 6);
 	});
 });

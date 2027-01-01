@@ -3,6 +3,7 @@ import {
 	fitText,
 	heritageSpacingMetrics,
 	layoutFamilyUnits,
+	type FamilyLayoutLink,
 	normalizeHeritageSpacing,
 	splitPersonName,
 } from '../src/ui/views/heritage-tree/heritage-layout';
@@ -112,5 +113,88 @@ describe('fitText', () => {
 		const out = fitText('Amarante', 50, measure);
 		expect(out.endsWith('…')).toBe(true);
 		expect(measure(out)).toBeLessThanOrEqual(50);
+	});
+});
+
+describe('family layout with direct ancestors and siblings', () => {
+	it('keeps a direct-line parent within the sibling group of both families across generations', () => {
+		// Root: child. Parents: father + mother. Both parents have siblings.
+		// The grandfather also has siblings and another family with a half-sibling.
+		const single = 208;
+		const couple = 452;
+		const gap = 64;
+		const unit = (id: string, generation: number, order: number, width = couple) =>
+			({ id, generation, order, width });
+		const units = [
+			unit('father-grandparents', -3, 4),
+			unit('mother-grandparents', -3, 8),
+			unit('father-parents', -2, 4),
+			unit('father-uncle', -2, 10001, single),
+			unit('mother-parents', -2, 6),
+			unit('mother-aunt', -2, 10002, single),
+			unit('other-parent', -2, 10003, single),
+			unit('root-parents', -1, 2),
+			unit('father-sister', -1, 10004, single),
+			unit('half-sister', -1, 10005, single),
+			unit('mother-sister', -1, 10006, single),
+			unit('mother-brother', -1, 10007, single),
+			unit('root', 0, 1, single),
+			unit('root-brother', 0, 10008, single),
+		];
+		const links: FamilyLayoutLink[] = [
+			{ parentId: 'father-grandparents', childId: 'father-parents' },
+			{ parentId: 'father-grandparents', childId: 'father-uncle' },
+			{ parentId: 'mother-grandparents', childId: 'mother-parents' },
+			{ parentId: 'mother-grandparents', childId: 'mother-aunt' },
+			// The father's family is listed first, as in the heritage renderer.
+			{ parentId: 'father-parents', childId: 'root-parents', childSide: 'left' },
+			{ parentId: 'mother-parents', childId: 'root-parents', childSide: 'right' },
+			{ parentId: 'father-parents', childId: 'father-sister' },
+			{ parentId: 'father-parents', childId: 'half-sister' },
+			{ parentId: 'other-parent', childId: 'half-sister' },
+			{ parentId: 'mother-parents', childId: 'mother-sister' },
+			{ parentId: 'mother-parents', childId: 'mother-brother' },
+			{ parentId: 'root-parents', childId: 'root' },
+			{ parentId: 'root-parents', childId: 'root-brother' },
+		];
+		const result = layoutFamilyUnits(units, links, gap);
+		const byId = new Map(units.map(u => [u.id, u]));
+		const center = (id: string) => result.left.get(id)! + byId.get(id)!.width / 2;
+		const row = (generation: number) => units
+			.filter(u => u.generation === generation)
+			.sort((a, b) => result.left.get(a.id)! - result.left.get(b.id)!)
+			.map(u => u.id);
+
+		expect(result.left.size).toBe(units.length);
+		for (const generation of [-3, -2, -1, 0]) {
+			const ids = row(generation);
+			for (let i = 1; i < ids.length; i++) {
+				const prev = byId.get(ids[i - 1])!;
+				expect(result.left.get(ids[i])! - (result.left.get(prev.id)! + prev.width))
+					.toBeGreaterThanOrEqual(gap - 0.01);
+			}
+		}
+
+		const parentsRow = row(-1);
+		const coupleIndex = parentsRow.indexOf('root-parents');
+		const motherSiblings = ['mother-sister', 'mother-brother'].map(id => parentsRow.indexOf(id));
+		const fatherSiblings = ['father-sister', 'half-sister'].map(id => parentsRow.indexOf(id));
+		// The couple sits between the two sibling groups, next to both.
+		expect(Math.min(...motherSiblings.map(i => Math.abs(i - coupleIndex)))).toBe(1);
+		expect(Math.min(...fatherSiblings.map(i => Math.abs(i - coupleIndex)))).toBe(1);
+		expect(motherSiblings.every(i => i > coupleIndex) || motherSiblings.every(i => i < coupleIndex)).toBe(true);
+
+		const grandparentsRow = row(-2);
+		expect(Math.abs(grandparentsRow.indexOf('father-parents') - grandparentsRow.indexOf('father-uncle'))).toBe(1);
+		expect(Math.abs(grandparentsRow.indexOf('mother-parents') - grandparentsRow.indexOf('mother-aunt'))).toBe(1);
+
+		const motherKids = ['root-parents', 'mother-sister', 'mother-brother'].map(center);
+		const fatherKids = ['root-parents', 'father-sister', 'half-sister'].map(center);
+		// Both families must be placed above the span containing their own children.
+		expect(center('mother-parents')).toBeGreaterThanOrEqual(Math.min(...motherKids));
+		expect(center('mother-parents')).toBeLessThanOrEqual(Math.max(...motherKids));
+		expect(center('father-parents')).toBeGreaterThanOrEqual(Math.min(...fatherKids));
+		expect(center('father-parents')).toBeLessThanOrEqual(Math.max(...fatherKids));
+		expect(center('root-parents')).toBeCloseTo((center('root') + center('root-brother')) / 2, 5);
 	});
 });

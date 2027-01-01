@@ -8,7 +8,7 @@
  * GitHub: https://github.com/banisterious/obsidian-charted-roots
  *
  * BUILD INFORMATION:
- * - Generated: 2027-01-01 15:37:31 UTC
+ * - Generated: 2027-01-01 17:09:48 UTC
  * - Components: 51 files
  * - Build System: Node.js CSS Build Script v1.0.0
  *
@@ -18726,7 +18726,7 @@ settings:
    COMPONENT: HERITAGE-TREE.CSS
    ========================================================================== */
 
-/* Component Size: 562 lines, 11.8 KB */
+/* Component Size: 717 lines, 14.53 KB */
 
 /* Heritage tree — inherits Obsidian theme tokens (e.g. "mono black / Monochrome Charcoal").
    Sex/branch colors are thin accents only; cards stay neutral for WCAG AA contrast. */
@@ -18741,8 +18741,6 @@ settings:
   --cr-ht-border: var(--background-modifier-border);
   --cr-ht-accent: var(--interactive-accent);
   --cr-ht-on-accent: var(--text-on-accent);
-  --cr-ht-male: color-mix(in srgb, var(--text-muted) 70%, var(--text-normal));
-  --cr-ht-female: color-mix(in srgb, var(--text-muted) 55%, var(--text-normal));
   --cr-ht-living: var(--color-green, #3ecf8e);
   --cr-ht-line: var(--background-modifier-border);
   --cr-ht-branch-paternal: color-mix(in srgb, var(--text-muted) 18%, transparent);
@@ -18899,11 +18897,13 @@ settings:
   padding: 24px;
 }
 
-/* Person cards — neutral surface, sex as thin left accent only */
+/* Person cards — neutral surface with a uniform border */
 .cr-ht-card {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 12px;
+  row-gap: 0;
   box-sizing: border-box;
   width: var(--cr-ht-card-width);
   min-width: var(--cr-ht-card-width);
@@ -18926,14 +18926,6 @@ settings:
   background: color-mix(in srgb, var(--cr-ht-card-bg) 88%, var(--cr-ht-accent));
 }
 
-.cr-ht-card.is-male {
-  border-left: 3px solid var(--cr-ht-male);
-}
-
-.cr-ht-card.is-female {
-  border-left: 3px solid var(--cr-ht-female);
-}
-
 .cr-ht-card.branch-paternal,
 .cr-ht-card.branch-paternal-gf,
 .cr-ht-card.branch-paternal-gm,
@@ -18951,7 +18943,7 @@ settings:
 .cr-ht-card.branch-maternal-gm::after {
   content: "";
   position: absolute;
-  /* keep layout simple — branch accent lives in sex border + living dot */
+  /* keep layout simple */
 }
 
 .cr-ht-avatar {
@@ -19003,7 +18995,7 @@ settings:
 
 .cr-ht-card-text {
   min-width: 0;
-  flex: 1;
+  flex: 1 1 0;
 }
 
 /* Full name: given name on the first line, surnames below. */
@@ -19031,10 +19023,24 @@ settings:
 }
 
 .cr-ht-card-dates {
+  box-sizing: border-box;
+  flex: 0 0 100%;
+  width: 100%;
+  max-width: 100%;
   font-size: 11px;
+  line-height: 1.35;
   color: var(--cr-ht-muted);
-  margin-top: 2px;
+  margin-top: 6px;
   font-weight: 500;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.cr-ht-card-date-part {
+  display: inline-block;
+  max-width: 100%;
+  white-space: nowrap;
+  overflow-wrap: normal;
 }
 
 .cr-ht-placeholder {
@@ -19288,6 +19294,155 @@ settings:
     right: 10px;
     bottom: 10px;
   }
+}
+
+/* Inline heritage search and root navigation */
+.cr-heritage-tree:focus {
+  outline: none;
+}
+
+.cr-heritage-search {
+  position: relative;
+  flex: 1 1 260px;
+  min-width: 200px;
+  max-width: 480px;
+}
+
+.cr-heritage-search-field {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 10px;
+  background: var(--cr-ht-card-bg);
+  border: 1px solid var(--cr-ht-border);
+  border-radius: 8px;
+}
+
+.cr-heritage-search-field:focus-within {
+  border-color: var(--cr-ht-accent);
+  box-shadow: 0 0 0 1px var(--cr-ht-accent);
+}
+
+.cr-heritage-search-icon,
+.cr-heritage-nav-icon {
+  display: inline-flex;
+  align-items: center;
+  flex: 0 0 auto;
+}
+
+.cr-heritage-search-icon svg,
+.cr-heritage-nav-icon svg {
+  width: 16px;
+  height: 16px;
+}
+
+.cr-heritage-search .cr-heritage-search-input {
+  flex: 1;
+  min-width: 0;
+  width: 100%;
+  height: 34px;
+  padding: 0;
+  border: none;
+  box-shadow: none;
+  outline: none;
+  background: transparent;
+  color: var(--cr-ht-ink);
+  font-size: 14px;
+}
+
+.cr-heritage-search-results {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  right: 0;
+  z-index: 10;
+  max-height: 320px;
+  overflow-y: auto;
+  padding: 4px;
+  background: var(--cr-ht-card-bg);
+  border: 1px solid var(--cr-ht-border);
+  border-radius: 8px;
+  box-shadow: var(--shadow-l);
+}
+
+.cr-heritage-search-results[hidden] {
+  display: none;
+}
+
+.cr-heritage-search-result {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  min-height: 34px;
+  padding: 6px 10px;
+  border: none;
+  border-radius: 6px;
+  box-shadow: none;
+  background: transparent;
+  color: var(--cr-ht-ink);
+  text-align: left;
+  white-space: normal;
+  cursor: pointer;
+}
+
+.cr-heritage-search-result:hover,
+.cr-heritage-search-result.is-active {
+  background: color-mix(in srgb, var(--cr-ht-card-bg) 85%, var(--cr-ht-accent));
+}
+
+.cr-heritage-search-name {
+  font-weight: 600;
+}
+
+.cr-heritage-search-years {
+  flex: 0 0 auto;
+  color: var(--cr-ht-muted);
+  font-size: 12px;
+}
+
+.cr-heritage-search-empty {
+  padding: 8px 10px;
+  color: var(--cr-ht-muted);
+  font-size: 13px;
+}
+
+.cr-heritage-nav {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.cr-heritage-nav-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 32px;
+  padding: 0 10px;
+  border: 1px solid var(--cr-ht-border);
+  border-radius: 8px;
+  box-shadow: none;
+  background: var(--cr-ht-card-bg);
+  color: var(--cr-ht-ink);
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.cr-heritage-nav-btn:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.cr-ht-card.is-search-highlight {
+  position: relative;
+  z-index: 2;
+  border-color: var(--cr-ht-accent);
+  outline: 3px solid var(--cr-ht-accent);
+  outline-offset: 3px;
+  box-shadow: 0 0 0 10px color-mix(in srgb, var(--cr-ht-accent) 25%, transparent);
 }
 
 
@@ -41912,10 +42067,10 @@ body.cr-media-linker-active .suggestion-container {
    ========================================================================== */
 
 /*
- * Build completed: 2027-01-01 15:37:31 UTC
+ * Build completed: 2027-01-01 17:09:48 UTC
  * Components processed: 51
- * Total lines: 41434
- * Total size: 851.95 KB
+ * Total lines: 41589
+ * Total size: 854.68 KB
  * Build duration: 0.01 seconds
  *
  * Component breakdown:
@@ -41939,7 +42094,7 @@ body.cr-media-linker-active .suggestion-container {
  * - folder-scan.css: 155 lines, 2.6 KB
  * - relationship-calculator.css: 302 lines, 5.27 KB
  * - family-chart-view.css: 1551 lines, 40.94 KB
- * - heritage-tree.css: 562 lines, 11.8 KB
+ * - heritage-tree.css: 717 lines, 14.53 KB
  * - family-chart-export.css: 699 lines, 14.78 KB
  * - report-wizard.css: 908 lines, 19.89 KB
  * - book-builder.css: 373 lines, 7.45 KB
