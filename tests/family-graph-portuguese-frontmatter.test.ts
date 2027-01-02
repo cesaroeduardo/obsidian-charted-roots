@@ -420,4 +420,125 @@ describe('Portuguese frontmatter fixture (Ernesto vault)', () => {
 		expect(model!.visibleCount).toBeGreaterThanOrEqual(3);
 		expect(model!.totalPeople).toBe(5);
 	});
+
+	it('resolves built-in PT-BR aliases out of the box with default settings and empty peopleFolder', () => {
+		const app = new App();
+		const filho = makeTFile({
+			path: '02 - Areas/Familia/Arvore/Pessoas/Lucas Mendes.md',
+			basename: 'Lucas Mendes',
+			extension: 'md',
+		});
+		const pai = makeTFile({
+			path: '02 - Areas/Familia/Arvore/Pessoas/Carlos Mendes.md',
+			basename: 'Carlos Mendes',
+			extension: 'md',
+		});
+		const mae = makeTFile({
+			path: 'Outro/Pasta/Helena Costa.md',
+			basename: 'Helena Costa',
+			extension: 'md',
+		});
+		app.vault.files.set(filho.path, filho);
+		app.vault.files.set(pai.path, pai);
+		app.vault.files.set(mae.path, mae);
+
+		app.metadataCache._setFrontmatter(pai, {
+			cr_type: 'person',
+			cr_id: 'carlos-mendes',
+			name: 'Carlos Mendes',
+			nascimento: '1950-04-10',
+			falecimento: '2020-08-15',
+			local_nascimento: 'Passo Fundo, RS',
+			local_falecimento: 'Porto Alegre, RS',
+			sepultamento: '2020-08-16',
+			local_sepultamento: 'Cemiterio Municipal',
+			apelido: 'Carlinhos',
+			profissao: 'Carpinteiro',
+			religiao: 'Catolica',
+			conjuge: ['[[Helena Costa]]'],
+			filhos: ['[[Lucas Mendes]]'],
+		});
+		app.metadataCache._setFrontmatter(mae, {
+			cr_type: 'person',
+			cr_id: 'helena-costa',
+			name: 'Helena Costa',
+			'cônjuge': ['[[Carlos Mendes]]'],
+			'profissão': 'Professora',
+			'religião': 'Catolica',
+			filhos: ['[[Lucas Mendes]]'],
+		});
+		app.metadataCache._setFrontmatter(filho, {
+			cr_type: 'person',
+			cr_id: 'lucas-mendes',
+			name: 'Lucas Mendes',
+			pai: '[[Carlos Mendes]]',
+			'mãe': '[[Helena Costa]]',
+		});
+
+		// Default settings: no propertyAliases configured, empty peopleFolder
+		const service = new FamilyGraphService(app);
+		service.setSettings({
+			...DEFAULT_SETTINGS,
+			peopleFolder: '',
+			propertyAliases: {},
+		});
+		service.ensureCacheLoaded();
+
+		// All notes found anywhere in the vault
+		expect(service.getAllPeople().length).toBe(3);
+
+		const lucasNode = service.getPersonByCrId('lucas-mendes');
+		expect(lucasNode?.fatherCrId).toBe('carlos-mendes');
+		expect(lucasNode?.motherCrId).toBe('helena-costa');
+
+		const carlosNode = service.getPersonByCrId('carlos-mendes');
+		expect(carlosNode?.birthDate).toBe('1950-04-10');
+		expect(carlosNode?.deathDate).toBe('2020-08-15');
+		expect(carlosNode?.birthPlace).toBe('Passo Fundo, RS');
+		expect(carlosNode?.deathPlace).toBe('Porto Alegre, RS');
+		expect(carlosNode?.burialDate).toBe('2020-08-16');
+		expect(carlosNode?.burialPlace).toBe('Cemiterio Municipal');
+		expect(carlosNode?.nickname).toBe('Carlinhos');
+		expect(carlosNode?.occupation).toBe('Carpinteiro');
+		expect(carlosNode?.religion).toBe('Catolica');
+		expect(carlosNode?.spouseCrIds).toEqual(['helena-costa']);
+		expect(carlosNode?.childrenCrIds).toEqual(['lucas-mendes']);
+
+		const helenaNode = service.getPersonByCrId('helena-costa');
+		expect(helenaNode?.spouseCrIds).toEqual(['carlos-mendes']);
+		expect(helenaNode?.occupation).toBe('Professora');
+		expect(helenaNode?.religion).toBe('Catolica');
+	});
+
+	it('lets explicit user propertyAliases override built-in PT-BR aliases', () => {
+		const app = new App();
+		const filho = makeTFile({ path: 'Pessoas/Filho.md', basename: 'Filho', extension: 'md' });
+		const paiA = makeTFile({ path: 'Pessoas/Pai A.md', basename: 'Pai A', extension: 'md' });
+		const paiB = makeTFile({ path: 'Pessoas/Pai B.md', basename: 'Pai B', extension: 'md' });
+		app.vault.files.set(filho.path, filho);
+		app.vault.files.set(paiA.path, paiA);
+		app.vault.files.set(paiB.path, paiB);
+
+		app.metadataCache._setFrontmatter(paiA, { cr_type: 'person', cr_id: 'pai-a', name: 'Pai A' });
+		app.metadataCache._setFrontmatter(paiB, { cr_type: 'person', cr_id: 'pai-b', name: 'Pai B' });
+		app.metadataCache._setFrontmatter(filho, {
+			cr_type: 'person',
+			cr_id: 'filho-override',
+			name: 'Filho',
+			genitor: '[[Pai A]]',
+			pai: '[[Pai B]]',
+		});
+
+		const service = new FamilyGraphService(app);
+		service.setPropertyAliases({ genitor: 'father', pai: 'stepfather' });
+		service.setSettings({
+			...DEFAULT_SETTINGS,
+			propertyAliases: { genitor: 'father', pai: 'stepfather' },
+		});
+		service.ensureCacheLoaded();
+
+		const node = service.getPersonByCrId('filho-override');
+		expect(node?.fatherCrId).toBe('pai-a');
+		expect(node?.stepfatherCrIds).toEqual(['pai-b']);
+	});
 });

@@ -1095,6 +1095,67 @@ export const ALL_PROPERTY_METADATA: PropertyMetadata[] = [
 ];
 
 /**
+ * Built-in PT-BR property aliases used as read fallbacks when neither the
+ * canonical property nor an explicit user alias matches.
+ * Explicit user `propertyAliases` always take precedence over these defaults.
+ */
+export const BUILTIN_PROPERTY_ALIASES: Readonly<Record<string, string>> = {
+	pai: 'father',
+	mae: 'mother',
+	'mãe': 'mother',
+	conjuge: 'spouse',
+	'cônjuge': 'spouse',
+	filhos: 'child',
+	nascimento: 'born',
+	falecimento: 'died',
+	local_nascimento: 'birth_place',
+	local_falecimento: 'death_place',
+	apelido: 'nickname',
+	profissao: 'occupation',
+	'profissão': 'occupation',
+	religiao: 'religion',
+	'religião': 'religion',
+	sepultamento: 'burial_date',
+	local_sepultamento: 'burial_place',
+};
+
+/**
+ * Resolve a frontmatter property value using canonical name, explicit user
+ * aliases, and built-in PT-BR fallback aliases (in that precedence order).
+ */
+export function resolvePropertyWithAliases<T = unknown>(
+	frontmatter: Record<string, unknown>,
+	canonicalProperty: string,
+	userAliases?: Record<string, string>
+): T | undefined {
+	// 1. Canonical property takes precedence
+	if (frontmatter[canonicalProperty] !== undefined) {
+		return frontmatter[canonicalProperty] as T;
+	}
+
+	// 2. Explicit user aliases take precedence over built-in defaults
+	if (userAliases) {
+		for (const [userProp, mappedCanonical] of Object.entries(userAliases)) {
+			if (mappedCanonical === canonicalProperty && frontmatter[userProp] !== undefined) {
+				return frontmatter[userProp] as T;
+			}
+		}
+	}
+
+	// 3. Built-in PT-BR fallback aliases (skip any key explicitly remapped by user)
+	for (const [builtinProp, mappedCanonical] of Object.entries(BUILTIN_PROPERTY_ALIASES)) {
+		if (userAliases && Object.prototype.hasOwnProperty.call(userAliases, builtinProp)) {
+			continue;
+		}
+		if (mappedCanonical === canonicalProperty && frontmatter[builtinProp] !== undefined) {
+			return frontmatter[builtinProp] as T;
+		}
+	}
+
+	return undefined;
+}
+
+/**
  * Service for resolving property aliases
  */
 export class PropertyAliasService {
@@ -1120,19 +1181,7 @@ export class PropertyAliasService {
 	 * @returns The property value, or undefined if not found
 	 */
 	resolve(frontmatter: Record<string, unknown>, canonicalProperty: string): unknown {
-		// Canonical property takes precedence
-		if (frontmatter[canonicalProperty] !== undefined) {
-			return frontmatter[canonicalProperty];
-		}
-
-		// Check aliases - find user property that maps to this canonical property
-		for (const [userProp, mappedCanonical] of Object.entries(this.aliases)) {
-			if (mappedCanonical === canonicalProperty && frontmatter[userProp] !== undefined) {
-				return frontmatter[userProp];
-			}
-		}
-
-		return undefined;
+		return resolvePropertyWithAliases(frontmatter, canonicalProperty, this.aliases);
 	}
 
 	/**

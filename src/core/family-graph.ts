@@ -13,6 +13,7 @@ import { FolderFilterService } from './folder-filter';
 import { PersonIndexService } from './person-index-service';
 import type { CanvasRootsSettings, ValueAliasSettings } from '../settings';
 import { CANONICAL_GENDERS, BUILTIN_SYNONYMS } from './value-alias-service';
+import { resolvePropertyWithAliases } from './property-alias-service';
 import { parseMediaRefs } from './media-service';
 import { isSourceNote, isEventNote, isPlaceNote, isOrganizationNote, isProofSummaryNote, isUniverseNote, isCitationNote, isPersonNote } from '../utils/note-type-detection';
 import { computeCollectionDateRange, type DisplayDateRange } from './collection-date-range';
@@ -352,19 +353,7 @@ export class FamilyGraphService {
 	 * Canonical property takes precedence over aliased property
 	 */
 	private resolveProperty<T>(fm: Record<string, unknown>, canonicalProperty: string): T | undefined {
-		// Canonical property takes precedence
-		if (fm[canonicalProperty] !== undefined) {
-			return fm[canonicalProperty] as T;
-		}
-
-		// Check aliases - find user property that maps to this canonical property
-		for (const [userProp, canonicalProp] of Object.entries(this.propertyAliases)) {
-			if (canonicalProp === canonicalProperty && fm[userProp] !== undefined) {
-				return fm[userProp] as T;
-			}
-		}
-
-		return undefined;
+		return resolvePropertyWithAliases<T>(fm, canonicalProperty, this.propertyAliases);
 	}
 
 	/**

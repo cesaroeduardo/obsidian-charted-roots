@@ -17,6 +17,7 @@ import { PersonIndexService } from './person-index-service';
 import { CanvasRootsSettings } from '../settings';
 import { ALL_NOTE_TYPES, NoteType } from '../utils/note-type-detection';
 import { CANONICAL_SEX_VALUES, CanonicalSex, BUILTIN_SYNONYMS } from './value-alias-service';
+import { BUILTIN_PROPERTY_ALIASES } from './property-alias-service';
 import { SchemaService } from '../schemas/services/schema-service';
 import type { SchemaNote } from '../schemas/types/schema-types';
 import type CanvasRootsPlugin from '../../main';
@@ -761,6 +762,15 @@ export class DataQualityService {
 		for (const [userProp, canonicalProp] of Object.entries(aliases)) {
 			if (accepted.has(canonicalProp) && fm[userProp] !== undefined) {
 				return fm[userProp];
+			}
+		}
+
+		for (const [builtinProp, canonicalProp] of Object.entries(BUILTIN_PROPERTY_ALIASES)) {
+			if (Object.prototype.hasOwnProperty.call(aliases, builtinProp)) {
+				continue;
+			}
+			if (accepted.has(canonicalProp) && fm[builtinProp] !== undefined) {
+				return fm[builtinProp];
 			}
 		}
 
